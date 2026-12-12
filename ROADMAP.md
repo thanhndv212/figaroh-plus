@@ -188,7 +188,7 @@ scope, dependencies and closure policy are in the
 | M1.2 estimation | D3–D4 dynamic truth/comparison; C2 calibration truth/holdout | ✅ **C2, D3, D4** all cleared |
 | M1.3 export | D6 inertial export; C3 geometric export | ✅ **C3, D6** both cleared |
 | M1.4 integrated workflows | W3 minimum contracts, S1 minimum reports, D7 dynamic reference, C4 calibration reference, U1 verified onboarding | ✅ **W3, S1, C4, D7, U1** |
-| M0 code quality and reliability (2026-11-12 review) | Q1 correctness fixes, Q2 fail loudly, Q3 tooling; then Q4 structure and performance; Q5 breaking removals | In progress: Q1.1 released in 1.2.1 (2026-11-15); Q1.2–Q1.4, Q2.1–Q2.4 and Q3 merged into `devel` for 1.3.0; Q2.5 and Q2.6 open (row 2026-12-12) |
+| M0 code quality and reliability (2026-11-12 review) | Q1 correctness fixes, Q2 fail loudly, Q3 tooling; then Q4 structure and performance; Q5 breaking removals | In progress: Q1.1 released in 1.2.1 (2026-11-15); Q1.2–Q1.4, Q2 and Q3 in 1.3.0 ([tracker #279](https://github.com/thanhndv212/figaroh-plus/issues/279)); Q4 next |
 | M2 follow-up | S2 uncertainty, S3 experiment-design improvements, S4 selective composition; W3 is prerequisite groundwork | ✅ W3 groundwork done; S2 in progress; S3, S4 blocked (except S3 bug #90, ready) |
 | M3 backend parity | B1 capabilities and measured parity; broader ports need separately reviewed packages | Planned; M1 accepted, not started |
 | Optional nonlinear research | D5 and linked production #23–#25 when that path is approved; excluded from baseline M1 closure | D5 cleared; LC1 released in 1.2.0 (2026-11-13), tracker #20 closed |
@@ -258,7 +258,7 @@ feature in the minor release after its go decision and never holds a release.
 | 1.1.0 | Calibration estimation improvements and C5 follow-up fixes | none (fixes and additions since 1.0.2; maintainer decision 2026-10-29) | Released 2026-10-29 ([tracker #228](https://github.com/thanhndv212/figaroh-plus/issues/228)); examples tag `v1.1.0` |
 | 1.2.0 | Opt-in log-Cholesky physical fit (optional research path, after its go decision) | LC1: #23–#25, #234, examples #11 | Released 2026-11-13 ([tracker #240](https://github.com/thanhndv212/figaroh-plus/issues/240)); examples tag `v1.2.0`; tracker #20 closed |
 | 1.2.1 | Hotfix: active-joint row selection | Q1.1 | Released 2026-11-15 from `main` ([tracker #251](https://github.com/thanhndv212/figaroh-plus/issues/251)) |
-| 1.3.0 | Correctness and reliability (M0) | Q1.2–Q1.4, Q2 (including Q2.6 mass plausibility, #237), Q3 | In progress: Q2.5 and Q2.6 remain; releasing it unblocks the examples pin for Q2.2–Q2.4 |
+| 1.3.0 | Correctness and reliability (M0) | Q1.2–Q1.4, Q2 (including Q2.6 mass plausibility, #237), Q3 | Release PR open ([tracker #279](https://github.com/thanhndv212/figaroh-plus/issues/279)); releasing it unblocks the examples pin for Q2.2–Q2.4 and Q2.6 |
 | 1.4.0 | Structure and performance without breaking callers (M0, overlapping M2) | Q4; Q4.2 typed contracts designed with S4 | Planned, after 1.3.0 |
 | 1.4 and later | M2 composable calibration and identification | S2, S3, S4 | Later |
 | 2.0.0 | Removal of deprecated features | Q5 | Later; needs one released minor carrying the deprecation warnings |
