@@ -33,7 +33,8 @@ identification of robots, including the
 ## physical_fit
 
 Direct LMI effort fit over all standard parameters (public since #61;
-`figaroh.identification._physical_comparator` remains as an alias).
+`figaroh.identification._physical_comparator` remains as a deprecated alias
+until 2.0).
 
 ::: figaroh.identification.physical_fit
     options:

@@ -28,13 +28,14 @@ Public API
 reconstruct_theta_r        — core nullspace projection
 reconstruct_from_base      — labeled convenience wrapper
 run_reconstruction         — pipeline entry point (mode A + alternation loop)
-run_option_a_reconstruction — alias for run_reconstruction (backward compat)
+run_option_a_reconstruction — deprecated alias for run_reconstruction (removed in 2.0)
 reconstruct_full_parameters — unified entry point (nullspace | sdp | auto)
 """
 
 from __future__ import annotations
 
 import logging
+import warnings
 from dataclasses import dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
@@ -795,5 +796,16 @@ def run_reconstruction(
     return payload, full_param_dict, pc_already_applied
 
 
-# Backward-compat alias: run_reconstruction already implements mode-A only
-run_option_a_reconstruction = run_reconstruction
+def run_option_a_reconstruction(*args, **kwargs):
+    """Deprecated alias of :func:`run_reconstruction`.
+
+    ``run_reconstruction`` already implements mode A only. Deprecated in 1.3
+    (#269, plan item Q2.5) and removed in 2.0.
+    """
+    warnings.warn(
+        "run_option_a_reconstruction is deprecated and will be removed in "
+        "2.0; use run_reconstruction, which takes the same arguments.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return run_reconstruction(*args, **kwargs)

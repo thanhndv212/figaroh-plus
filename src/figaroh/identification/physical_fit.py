@@ -40,7 +40,8 @@ Typical use::
 Every solve returns a :class:`SolveRecord` that states the solver status,
 the base residual and per-link feasibility, so a caller can decide whether
 the estimate is usable. The module was promoted from the private
-``_physical_comparator``; that name remains as a re-export shim.
+``_physical_comparator``; that name remains as a deprecated re-export
+shim until 2.0.
 """
 
 from __future__ import annotations

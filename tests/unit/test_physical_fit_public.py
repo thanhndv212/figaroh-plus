@@ -1,6 +1,7 @@
 """The direct LMI effort fit is a public module; the old name is a shim."""
 
 import importlib
+import warnings
 
 import pytest
 
@@ -32,6 +33,9 @@ def test_public_module_documented():
 
 def test_shim_reexports_same_objects():
     pf = importlib.import_module("figaroh.identification.physical_fit")
-    sh = importlib.import_module("figaroh.identification._physical_comparator")
+    # Deprecated alias; its warning is tested in test_q25_deprecations.py.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        sh = importlib.import_module("figaroh.identification._physical_comparator")
     for n in NAMES:
         assert getattr(sh, n) is getattr(pf, n)
