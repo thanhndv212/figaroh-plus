@@ -61,6 +61,7 @@ from .physical_fit import (
     _link_indices,
     _make_record,
     _solve_core,
+    link_mass_bounds,
 )
 from .reconstruction import _INERTIAL_KEYS
 
@@ -188,11 +189,11 @@ def _detect(
             reasons.append("pseudo_inertia_margin")
         if p10[0] < p.policy.mass_min - lo_tol:
             reasons.append("mass_min")
-        if p.policy.mass_ratio_bounds is not None:
-            lo, hi = p.policy.mass_ratio_bounds
-            m0 = float(p.theta_prior[idx["m"]])
-            if not (lo * m0 - lo_tol <= p10[0] <= hi * m0 + lo_tol):
-                reasons.append("mass_ratio_bounds")
+        limits = link_mass_bounds(p, idx)
+        if limits is not None and not (
+            limits[0] - lo_tol <= p10[0] <= limits[1] + lo_tol
+        ):
+            reasons.append("mass_ratio_bounds")
         links[joint] = {"min_eig": min_eig, "mass": float(p10[0]), "active": reasons}
     active = [j for j, v in links.items() if v["active"]]
     return {

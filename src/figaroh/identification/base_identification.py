@@ -2438,6 +2438,25 @@ class BaseIdentification(ABC):
                         "    repaired start links: "
                         + ", ".join(sorted(lc["start_repairs"]))
                     )
+            plaus = pfit.get("mass_plausibility")
+            if plaus:
+                lo, hi = plaus["window"]
+                print(
+                    f"    mass ratio to nominal (window {lo:g}..{hi:g}, "
+                    f"{plaus['window_source']}):"
+                )
+                for link, v in plaus["per_link"].items():
+                    ratio = "n/a" if v["ratio"] is None else f"x{v['ratio']:.3g}"
+                    flags = []
+                    if v["bound"]:
+                        flags.append(f"{v['bound']} bound active")
+                    if link in plaus["implausible_links"]:
+                        flags.append("IMPLAUSIBLE")
+                    print(
+                        f"      {link:22s} {v['mass']:.4g} / "
+                        f"{v['nominal_mass']:.4g}  {ratio}"
+                        + (f"  [{', '.join(flags)}]" if flags else "")
+                    )
 
         print("=" * 70)
 
