@@ -186,6 +186,8 @@ Pick the template (`manipulator_robot.yaml` for fixed-base arms, `humanoid_robot
     Chooses which result is reported and exported: `fit`, `reconstruction` or `physical_fit`. `physical_fit` is a research path.
 
     `physical_fit: {method: log_cholesky}` swaps its direct LMI fit for the experimental boundary-aware log-Cholesky fit; options such as `stop_rms`, `max_nfev`, `max_seconds`, `branch` and `repair_start` go under `physical_fit.log_cholesky`. It reports which branch ran and why it stopped; a fit that does not converge is rejected, and the base fit stays under its usual keys. `second_solver` and the top-level `max_seconds` are refused with this method.
+
+    `physical_fit.mass_ratio_bounds: [lo, hi]` holds every link mass between `lo` and `hi` times its nominal (URDF) mass, in both methods. The nominal mass is taken as is, even when the nominal link is not physically consistent; a link whose nominal mass is at most `mass_min` gets no ratio bound. `result["physical_fit"]["mass_plausibility"]` lists each link's identified/nominal ratio and the bound it sits on, and the quality reports show it. Without bounds, ratios outside 0.1–10 are logged as implausible. This is reported only: it does not reject the fit, change `verify()` or block export.
 </div>
 
 If the log warns that the regressor is ill-conditioned, set `problem.qr_relative_tolerance: 1e-4`. All keys: [Config keys](../concepts/config_parameters.md).

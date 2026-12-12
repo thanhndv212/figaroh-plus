@@ -422,7 +422,8 @@ def _consistency_section(result: Dict[str, Any]) -> str:
     pc = result.get("physical consistency")
     recon = result.get("reconstruction")
     selected = result.get("selected")
-    if pc is None and recon is None and not isinstance(selected, dict):
+    plaus = (result.get("physical_fit") or {}).get("mass_plausibility")
+    if pc is None and recon is None and not isinstance(selected, dict) and not plaus:
         return (
             '<p class="muted">Physical-consistency projection and '
             "full-parameter reconstruction were not enabled for this "
@@ -455,7 +456,43 @@ def _consistency_section(result: Dict[str, Any]) -> str:
         )
     if isinstance(selected, dict):
         html += _selected_block(selected)
+    if plaus:
+        html += _mass_plausibility_block(plaus)
     return html
+
+
+def _mass_plausibility_block(plaus: Dict[str, Any]) -> str:
+    """Physical-fit masses against the nominal ones, per link (#237)."""
+
+    def _num(x, fmt):
+        return "n/a" if x is None else format(x, fmt)
+
+    bad = set(plaus.get("implausible_links", []))
+    rows = "".join(
+        "<tr>"
+        f"<td>{_esc(link)}</td>"
+        f'<td class="num">{_num(v["mass"], ".4g")}</td>'
+        f'<td class="num">{_num(v["nominal_mass"], ".4g")}</td>'
+        f'<td class="num">{_num(v["ratio"], ".3g")}</td>'
+        f"<td>{_esc(v['bound'] + ' bound' if v['bound'] else '')}"
+        f"{' implausible' if link in bad else ''}</td>"
+        "</tr>"
+        for link, v in plaus.get("per_link", {}).items()
+    )
+    lo, hi = plaus["window"]
+    source = (
+        "configured mass_ratio_bounds"
+        if plaus.get("window_source") == "mass_ratio_bounds"
+        else "default window; set physical_fit.mass_ratio_bounds to constrain"
+    )
+    return (
+        f'<h3>Mass plausibility</h3><p class="muted">Physical-fit mass over '
+        f"nominal mass; window {lo:g}&ndash;{hi:g} ({_esc(source)}). Reported "
+        "only: it does not change acceptance.</p>"
+        '<table class="data"><thead><tr><th>Link</th><th>Mass</th>'
+        "<th>Nominal</th><th>Ratio</th><th>Note</th></tr></thead>"
+        f"<tbody>{rows}</tbody></table>"
+    )
 
 
 def _selected_block(selected: Dict[str, Any]) -> str:
