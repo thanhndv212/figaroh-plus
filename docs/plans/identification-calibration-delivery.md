@@ -199,7 +199,7 @@ authoritative; refresh this table when a tracker closes.
 | LC1 log-Cholesky production | ✅ **Cleared** (optional) | 2026-11-13 | Go gate #155 recorded go (closed 2026-11-05); #23, #24, #25 and the follow-up fix #234 are closed and on `devel`; examples #11 is closed. Released as 1.2.0 on 2026-11-13 (#240, examples tag `v1.2.0`). Tracker #20 closed 2026-11-13 |
 | S3, B1 | Blocked | — | S3 and B1 wait on S2 and M1 acceptance |
 | S4 composition (M2) | Blocked | — | W3 cleared; still waits on accepted M1 references |
-| Q1 correctness, Q2 fail loudly, Q3 tooling (row 2026-11-15) | In progress | Q1: [#245](https://github.com/thanhndv212/figaroh-plus/issues/245), [#253](https://github.com/thanhndv212/figaroh-plus/issues/253), [#247](https://github.com/thanhndv212/figaroh-plus/issues/247), [#249](https://github.com/thanhndv212/figaroh-plus/issues/249); Q2.1 [#264](https://github.com/thanhndv212/figaroh-plus/issues/264); Q3: [#258](https://github.com/thanhndv212/figaroh-plus/issues/258), [#259](https://github.com/thanhndv212/figaroh-plus/issues/259), [#254](https://github.com/thanhndv212/figaroh-plus/issues/254), [#274](https://github.com/thanhndv212/figaroh-plus/issues/274) | Q1.1 is merged into `main` for 1.2.1 (tag and upload pending); the rest is merged into `devel` for 1.3.0. Open: Q2.2 [#262](https://github.com/thanhndv212/figaroh-plus/issues/262), Q2.3 [#267](https://github.com/thanhndv212/figaroh-plus/issues/267) and Q2.4 [#266](https://github.com/thanhndv212/figaroh-plus/issues/266) are merged in core and close when [examples #190](https://github.com/thanhndv212/figaroh-examples/issues/190), [examples #194](https://github.com/thanhndv212/figaroh-examples/issues/194) and [examples #193](https://github.com/thanhndv212/figaroh-examples/issues/193) merge, which needs a released 1.3.0 for the examples pin; Q2.5 [#269](https://github.com/thanhndv212/figaroh-plus/issues/269) awaits a scope decision; Q3.4 [#274](https://github.com/thanhndv212/figaroh-plus/issues/274) is in review. Q4 starts after Q2 merges; Q5 after a released minor with Q2.5's warnings |
+| Q1 correctness, Q2 fail loudly, Q3 tooling (row 2026-12-12) | In progress | Q1: [#245](https://github.com/thanhndv212/figaroh-plus/issues/245), [#253](https://github.com/thanhndv212/figaroh-plus/issues/253), [#247](https://github.com/thanhndv212/figaroh-plus/issues/247), [#249](https://github.com/thanhndv212/figaroh-plus/issues/249); Q2.1 [#264](https://github.com/thanhndv212/figaroh-plus/issues/264); Q3: [#258](https://github.com/thanhndv212/figaroh-plus/issues/258), [#259](https://github.com/thanhndv212/figaroh-plus/issues/259), [#254](https://github.com/thanhndv212/figaroh-plus/issues/254), [#274](https://github.com/thanhndv212/figaroh-plus/issues/274) | Q1.1 released in 1.2.1 (2026-11-15, tracker #251); the other Q1 items, Q2.1 and Q3 are merged into `devel` for 1.3.0. Open: Q2.2 [#262](https://github.com/thanhndv212/figaroh-plus/issues/262), Q2.3 [#267](https://github.com/thanhndv212/figaroh-plus/issues/267) and Q2.4 [#266](https://github.com/thanhndv212/figaroh-plus/issues/266) are merged in core and close when [examples #190](https://github.com/thanhndv212/figaroh-examples/issues/190), [examples #194](https://github.com/thanhndv212/figaroh-examples/issues/194) and [examples #193](https://github.com/thanhndv212/figaroh-examples/issues/193) merge, which needs a released 1.3.0 for the examples pin; Q2.5 [#269](https://github.com/thanhndv212/figaroh-plus/issues/269) scope decided 2026-12-12 (decision 5 below); Q2.6 [#237](https://github.com/thanhndv212/figaroh-plus/issues/237) is ready, paired with [examples #182](https://github.com/thanhndv212/figaroh-examples/issues/182). Q4 starts after Q2 merges; Q5 after a released minor with Q2.5's warnings |
 | Q4 structure/performance, Q5 removals | Planned (2026-11-12) | — | Q4 waits on Q1–Q3 (1.4.0); Q5 waits on a released minor with the deprecation warnings (2.0.0) |
 
 **Gate summary:** M0's delivery roster (W1, W2, W4) and M1.1 (D1, D2, C1)
@@ -440,7 +440,8 @@ Q1.2 are plan references, not issue numbers.
 | Q2.2 | `assert` used as validation becomes explicit exceptions; base exception renamed `FigarohError` with `FigarohExampleError` kept as a deprecated alias | `examples/__init__.py` and `tests/test_error_handling.py` use the old name | 1.3.0 |
 | Q2.3 | Library output goes through `figaroh.*` loggers; no handler on a global logger; `solve()` printing and plotting by default is deprecated with a warning | about 20 example files pass `plotting=` and the calibration scripts rely on the printed report; call reports explicitly | 1.3.0 |
 | Q2.4 | Random data, waypoint and initial-guess generators accept a seed or `Generator` | example scripts that generate data or trajectories pass a recorded seed | 1.3.0 |
-| Q2.5 | Deprecation warnings for everything Q5 removes | Replace any deprecated usage the new warnings report in examples; none needed if there is none | 1.3.0 |
+| Q2.5 | Deprecation warnings for everything Q5 removes. Scope (decision 5): `DeprecationWarning` on the `_physical_comparator` module and `run_option_a_reconstruction`; a changelog note for optional dependencies moving to extras | None: no example uses either shim (checked on examples `894107c`) | 1.3.0 |
+| Q2.6 | Expose `physical_fit.mass_ratio_bounds` in the identification config and report per-link mass plausibility against the URDF masses ([#237](https://github.com/thanhndv212/figaroh-plus/issues/237), found in LC1 validation) | TIAGo sets bounds and refits on recorded data ([examples #182](https://github.com/thanhndv212/figaroh-examples/issues/182)) | 1.3.0 |
 | **Q3 — Tooling** (M0) | | | |
 | Q3.1 | Packaging metadata: declare or make optional the solver dependencies, remove `MANIFEST.in` and empty tables, single-source the version | align `environment.yml` and `requirements.txt`; clean-install check | 1.3.0 |
 | Q3.2 | pytest `pythonpath` and shared fixtures instead of `sys.path` edits, coverage reported in CI, type checking on new modules, refreshed hook revisions | same hook revisions and coverage report in examples CI | 1.3.0 |
@@ -452,7 +453,7 @@ Q1.2 are plan references, not issue numbers.
 | Q4.3 | Move reporting, plotting and the physical-consistency step out of `BaseIdentification` and `BaseCalibration` with numerical parity | robot subclasses in `examples/<robot>/utils/` keep working; reference numbers unchanged | 1.4.0 |
 | Q4.4 | Vectorized decimation, regressor built for active joints only, no explicit normal-equation inverse | None expected: results must be identical | 1.4.0 |
 | **Q5 — Breaking removals** | | | |
-| Q5.1 | Remove the 1.0 shims, the legacy result keys and the exception alias; `solve()` neither prints nor plots by default; optional dependencies move to extras | migration PR and the `figaroh>=2.0,<2.1` pin | 2.0.0 |
+| Q5.1 | Remove the 1.0 shims, the Q2.5 shims and the exception alias; `solve()` neither prints nor plots by default; optional dependencies move to extras | migration PR and the `figaroh>=2.0,<2.1` pin | 2.0.0 |
 
 ### Order and gates
 
@@ -479,6 +480,17 @@ workflows and export invariants). Each package clears under the
    released first, the patch is 1.2.1.
 4. **Raising where the code used to fall back** (Q1.3, Q2.1): raise where the
    returned numbers were not what was asked for, warn first elsewhere.
+
+### Maintainer decision (2026-12-12): Q2.5 scope
+
+5. **What 2.0 removes beyond the 1.0 list** ([#269](https://github.com/thanhndv212/figaroh-plus/issues/269#issuecomment-7650067137)).
+   The space-separated `self.result` keys are not removed in 2.0. They stay
+   the result API until Q4.2's typed results replace them, with the old keys
+   kept as a deprecated view. The `_physical_comparator` module and
+   `run_option_a_reconstruction` have no example users and are deprecated in
+   1.3. The legacy QR/regressor helpers, the `calibration_tools` re-exports
+   and `Robot.geom_model` are used by examples and stay; they are revisited
+   in Q4.1 and Q4.2. Q2.6 (#237) joins 1.3.0.
 
 ## GitHub delivery register
 
