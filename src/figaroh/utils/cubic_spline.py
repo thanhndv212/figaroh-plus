@@ -94,6 +94,8 @@ import numpy as np
 from matplotlib import pyplot as plt
 import pinocchio as pin
 
+from figaroh.tools.rng import RandomSource, resolve_rng
+
 # Configure logger for this module
 logger = logging.getLogger(__name__)
 logger.addHandler(logging.NullHandler())
@@ -185,7 +187,6 @@ class CubicSpline:
                 Defaults to 0.
 
         Raises:
-            AssertionError: If joint names are not found in robot model
 
         Examples:
             ```python
@@ -254,23 +255,26 @@ class CubicSpline:
     ):
         """Generate cubic splines on active joints"""
         # dimensions
-        assert (
-            self.dim_q == waypoints.shape
-        ), "(Pos) Check size \
-                                        (num_active_joints,num_waypoints)!"
+        if self.dim_q != waypoints.shape:
+            raise ValueError(
+                "Position waypoints must have shape (num_active_joints, "
+                f"num_waypoints) = {self.dim_q}, got {waypoints.shape}"
+            )
         self.pc = ndcurves.piecewise()  # set piecewise object to join segments
 
         # C_2 continuous at waypoints
         if vel_waypoints is not None and acc_waypoints is not None:
             # dimensions
-            assert (
-                self.dim_v == vel_waypoints.shape
-            ), "(Vel) Check size\
-                                        (num_active_joints, num_waypoints)!"
-            assert (
-                self.dim_v == acc_waypoints.shape
-            ), "(Acc) Check size\
-                                        (num_active_joints, num_waypoints)!"
+            if self.dim_v != vel_waypoints.shape:
+                raise ValueError(
+                    "Velocity waypoints must have shape (num_active_joints, "
+                    f"num_waypoints) = {self.dim_v}, got {vel_waypoints.shape}"
+                )
+            if self.dim_v != acc_waypoints.shape:
+                raise ValueError(
+                    "Acceleration waypoints must have shape (num_active_joints, "
+                    f"num_waypoints) = {self.dim_v}, got {acc_waypoints.shape}"
+                )
 
             # make exact cubic WITH constraints on vel and acc on both ends
             for i in range(self.num_waypoints - 1):
@@ -362,7 +366,7 @@ class CubicSpline:
                 Where N = int(total_time * freq) + 1
 
         Raises:
-            AssertionError: If waypoint dimensions don't match active joints
+            ValueError: If waypoint dimensions don't match active joints
 
         Examples:
             Position-only trajectory:
@@ -578,7 +582,14 @@ class WaypointsGeneration(CubicSpline):
         cause numerical issues in spline generation.
     """
 
-    def __init__(self, robot, num_waypoints: int, active_joints: list, soft_lim=0):
+    def __init__(
+        self,
+        robot,
+        num_waypoints: int,
+        active_joints: list,
+        soft_lim=0,
+        rng: RandomSource = None,
+    ):
         """
         Initialize waypoint generation for cubic spline trajectories.
 
@@ -592,6 +603,9 @@ class WaypointsGeneration(CubicSpline):
             active_joints (list): List of joint names to include in trajectory
             soft_lim (float, optional): Soft limit reduction factor (0-1).
                 Defaults to 0.
+            rng (optional): Random source for :meth:`gen_rand_wp`: ``None``
+                (NumPy's global state, as before), a seed or an
+                ``np.random.Generator``; see :mod:`figaroh.tools.rng`.
 
         Note:
             The soft_lim parameter affects the base CubicSpline initialization
@@ -599,6 +613,7 @@ class WaypointsGeneration(CubicSpline):
             set_soft_limit_pool() for custom pool limits.
         """
         super().__init__(robot, num_waypoints, active_joints, soft_lim=0)
+        self.rng = resolve_rng(rng)
 
         self.n_set = 10  # size of waypoints pool
         self.pool_q = np.zeros((self.n_set, len(self.act_idxq)))
@@ -612,10 +627,11 @@ class WaypointsGeneration(CubicSpline):
         """
         if soft_limit_pool is None:
             soft_limit_pool = self.soft_limit_pool_default
-        assert np.array(soft_limit_pool).shape == (
-            3,
-            len(self.act_idxq),
-        ), "input a vector of soft limit pool with a shape of (3, len(activejoints)"
+        if np.array(soft_limit_pool).shape != (3, len(self.act_idxq)):
+            raise ValueError(
+                "soft_limit_pool must have shape (3, len(active joints)) = "
+                f"(3, {len(self.act_idxq)}), got {np.array(soft_limit_pool).shape}"
+            )
         lim_q = soft_limit_pool[0, :]
         lim_dq = soft_limit_pool[1, :]
         lim_ddq = soft_limit_pool[2, :]
@@ -693,7 +709,7 @@ class WaypointsGeneration(CubicSpline):
             for i in range(len(self.act_idxq)):
                 repeat_ = True
                 while repeat_:
-                    wps_rand[range(1, self.num_waypoints), i] = np.random.choice(
+                    wps_rand[range(1, self.num_waypoints), i] = self.rng.choice(
                         self.pool_q[:, i], self.num_waypoints - 1
                     )
                     repeat_ = self.check_repeat_wp(
@@ -703,7 +719,7 @@ class WaypointsGeneration(CubicSpline):
             for i in range(len(self.act_idxq)):
                 repeat_ = True
                 while repeat_:
-                    wps_rand[:, i] = np.random.choice(
+                    wps_rand[:, i] = self.rng.choice(
                         self.pool_q[:, i], self.num_waypoints
                     )
                     repeat_ = self.check_repeat_wp(list(wps_rand[:, i]))
@@ -713,8 +729,8 @@ class WaypointsGeneration(CubicSpline):
                 for i in range(len(self.act_idxv)):
                     repeat_ = True
                     while repeat_:
-                        vel_wps_rand[range(1, self.num_waypoints), i] = (
-                            np.random.choice(self.pool_dq[:, i], self.num_waypoints - 1)
+                        vel_wps_rand[range(1, self.num_waypoints), i] = self.rng.choice(
+                            self.pool_dq[:, i], self.num_waypoints - 1
                         )
                         repeat_ = self.check_repeat_wp(
                             list(vel_wps_rand[range(1, self.num_waypoints), i])
@@ -724,7 +740,7 @@ class WaypointsGeneration(CubicSpline):
                 for i in range(len(self.act_idxv)):
                     repeat_ = True
                     while repeat_:
-                        vel_wps_rand[:, i] = np.random.choice(
+                        vel_wps_rand[:, i] = self.rng.choice(
                             self.pool_dq[:, i], self.num_waypoints
                         )
                         repeat_ = self.check_repeat_wp(list(vel_wps_rand[:, i]))
@@ -734,10 +750,8 @@ class WaypointsGeneration(CubicSpline):
                 for i in range(len(self.act_idxv)):
                     repeat_ = True
                     while repeat_:
-                        acc_wps_rand[range(1, self.num_waypoints), i] = (
-                            np.random.choice(
-                                self.pool_ddq[:, i], self.num_waypoints - 1
-                            )
+                        acc_wps_rand[range(1, self.num_waypoints), i] = self.rng.choice(
+                            self.pool_ddq[:, i], self.num_waypoints - 1
                         )
                         repeat_ = self.check_repeat_wp(
                             list(acc_wps_rand[range(1, self.num_waypoints), i])
@@ -747,7 +761,7 @@ class WaypointsGeneration(CubicSpline):
                 for i in range(len(self.act_idxv)):
                     repeat_ = True
                     while repeat_:
-                        acc_wps_rand[:, i] = np.random.choice(
+                        acc_wps_rand[:, i] = self.rng.choice(
                             self.pool_ddq[:, i], self.num_waypoints
                         )
                         repeat_ = self.check_repeat_wp(list(acc_wps_rand[:, i]))

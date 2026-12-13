@@ -368,6 +368,7 @@ def run_physical_fit(identif) -> Dict[str, Any]:
             prior=_nominal_vector(identif),
             policy=pf.PhysicalPolicy(
                 mass_min=float(cfg["mass_min"]),
+                mass_ratio_bounds=cfg["mass_ratio_bounds"],
                 prior_weight=float(cfg["prior_weight"]),
             ),
             row_weight=getattr(identif, "_wls_row_weight", None),
@@ -388,6 +389,11 @@ def run_physical_fit(identif) -> Dict[str, Any]:
                 solvers.append(second)
                 record = pf.solve_direct_effort_fit(problem, solver=second, **opts)
                 steps.append(f"{second}: {record.solver_status}")
+        bounds = problem.policy.mass_ratio_bounds
+        record.notes["mass_ratio_bounds"] = None if bounds is None else list(bounds)
+        if record.theta is not None:
+            outcome["mass_plausibility"] = pf.mass_plausibility(problem, record.theta)
+            _log_implausible_masses(outcome["mass_plausibility"])
         outcome["record"] = record
         outcome["psd_eig_tol"] = problem.policy.feas_tol
         outcome["accepted"] = bool(
@@ -409,11 +415,36 @@ def run_physical_fit(identif) -> Dict[str, Any]:
     return outcome
 
 
+def _log_implausible_masses(plausibility: Dict[str, Any]) -> None:
+    """Warn about links whose identified/nominal mass ratio is outside the
+    plausibility window. Reported only: the fit is not rejected for it."""
+    bad = plausibility["implausible_links"]
+    if not bad:
+        return
+    per = plausibility["per_link"]
+    lo, hi = plausibility["window"]
+    logger.warning(
+        "physical fit: identified mass outside %g..%g x nominal (%s) on %s; "
+        "set physical_fit.mass_ratio_bounds to constrain it",
+        lo,
+        hi,
+        plausibility["window_source"],
+        ", ".join(
+            f"{j} ({per[j]['mass']:.4g} vs {per[j]['nominal_mass']:.4g}, "
+            f"x{per[j]['ratio']:.3g})"
+            for j in bad
+        ),
+    )
+
+
 def physical_fit_result(out: Dict[str, Any]) -> Dict[str, Any]:
     """The ``result["physical_fit"]`` entry for a :func:`run_physical_fit`
     outcome: verdict, method, solver status, elapsed time, objective,
-    per-link feasibility and the log-Cholesky summary when present."""
+    per-link feasibility, the configured ``mass_ratio_bounds``, per-link
+    ``mass_plausibility`` (when the fit produced an estimate) and the
+    log-Cholesky summary when present."""
     record = out.get("record")
+    bounds = (out.get("config") or {}).get("mass_ratio_bounds")
     info = {
         "status": "accepted" if out["accepted"] else "rejected",
         "method": out.get("method", "direct"),
@@ -423,7 +454,10 @@ def physical_fit_result(out: Dict[str, Any]) -> Dict[str, Any]:
         "runtime_s": None if record is None else float(record.runtime_s),
         "objective_value": None if record is None else record.objective_value,
         "feasibility": {} if record is None else record.as_dict()["feasibility"],
+        "mass_ratio_bounds": None if bounds is None else [float(b) for b in bounds],
     }
+    if "mass_plausibility" in out:
+        info["mass_plausibility"] = out["mass_plausibility"]
     if "log_cholesky" in out:
         info["log_cholesky"] = out["log_cholesky"]
     return info

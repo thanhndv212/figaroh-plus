@@ -40,7 +40,8 @@ Typical use::
 Every solve returns a :class:`SolveRecord` that states the solver status,
 the base residual and per-link feasibility, so a caller can decide whether
 the estimate is usable. The module was promoted from the private
-``_physical_comparator``; that name remains as a re-export shim.
+``_physical_comparator``; that name remains as a deprecated re-export
+shim until 2.0.
 """
 
 from __future__ import annotations
@@ -110,6 +111,10 @@ class PhysicalPolicy:
     pseudo-inertia eigenvalue tolerance of the acceptance test,
     ``base_rel_tol`` the relative base residual allowed for the exact
     objective and ``prior_weight`` the Tikhonov weight towards the prior.
+    ``mass_ratio_bounds`` ``(lo, hi)`` constrains every link mass to
+    ``lo * m0 <= m <= hi * m0``, ``m0`` being the link's mass in the prior
+    (raw, never repaired). Links whose prior mass is at most ``mass_min``
+    have no ratio and get no such bound (:func:`link_mass_bounds`).
     """
 
     mass_min: float = 1e-6
@@ -117,6 +122,50 @@ class PhysicalPolicy:
     feas_tol: float = -1e-8
     base_rel_tol: float = 1e-6
     prior_weight: float = 1e-6
+
+    def __post_init__(self):
+        if self.mass_ratio_bounds is not None:
+            object.__setattr__(
+                self,
+                "mass_ratio_bounds",
+                check_mass_ratio_bounds(self.mass_ratio_bounds),
+            )
+
+
+# A mass within this relative distance of its ratio bound is reported as on
+# it. Interior-point solvers stop short of a bound: cvxopt leaves an active
+# mass bound about 1e-4 relative inside it on the sample manipulator.
+MASS_BOUND_ACTIVE_RTOL = 1e-3
+
+# A ratio outside its window by more than this relative amount is outside it
+# (allowing for solver accuracy on a configured bound).
+MASS_RATIO_RTOL = 1e-6
+
+# Identified/nominal mass ratios outside this window are reported as
+# implausible when no ``mass_ratio_bounds`` are configured (#237). A
+# diagnostic only: it constrains nothing and gates nothing.
+MASS_PLAUSIBILITY_WINDOW = (0.1, 10.0)
+
+
+def check_mass_ratio_bounds(value) -> Tuple[float, float]:
+    """Validate ``(lo, hi)`` ratio bounds: finite, ``0 <= lo < hi``.
+
+    Raises:
+        ValueError: anything else, naming ``mass_ratio_bounds``.
+    """
+    try:
+        if isinstance(value, (str, bytes)) or len(value) != 2:
+            raise TypeError
+        lo, hi = (float(v) for v in value)
+    except (TypeError, ValueError):
+        raise ValueError(
+            f"mass_ratio_bounds must be a pair [lo, hi] of numbers, got {value!r}"
+        ) from None
+    if not (np.isfinite(lo) and np.isfinite(hi) and 0.0 <= lo < hi):
+        raise ValueError(
+            f"mass_ratio_bounds must satisfy 0 <= lo < hi (finite), got {value!r}"
+        )
+    return (lo, hi)
 
 
 @dataclass(frozen=True)
@@ -493,11 +542,10 @@ def _solve_core(
             m = theta[idx["m"]]
             if bounds:
                 prob.add_constraint(m >= p.policy.mass_min)
-                if p.policy.mass_ratio_bounds is not None:
-                    lo, hi = p.policy.mass_ratio_bounds
-                    m0 = float(p.theta_prior[idx["m"]])
-                    prob.add_constraint(m >= lo * m0)
-                    prob.add_constraint(m <= hi * m0)
+                ratio = link_mass_bounds(p, idx)
+                if ratio is not None:
+                    prob.add_constraint(m >= ratio[0])
+                    prob.add_constraint(m <= ratio[1])
             Ixx, Ixy, Ixz = theta[idx["Ixx"]], theta[idx["Ixy"]], theta[idx["Ixz"]]
             Iyy, Iyz, Izz = theta[idx["Iyy"]], theta[idx["Iyz"]], theta[idx["Izz"]]
             ht = 0.5 * (Ixx + Iyy + Izz)
@@ -609,7 +657,7 @@ def solve_per_link_projection(
                 mass_min=p.policy.mass_min,
                 psd_eig_tol=p.policy.feas_tol,
                 solver=solver,
-                mass_bounds=_mass_bounds(p, idx),
+                mass_bounds=link_mass_bounds(p, idx),
             )
             if rep.status == "error":
                 raise RuntimeError(f"link {j}: {rep.message}")
@@ -624,12 +672,68 @@ def solve_per_link_projection(
     return _make_record(p, "per_link_projection", solver=solver, raw=raw)
 
 
-def _mass_bounds(p: ComparatorProblem, idx) -> Optional[Tuple[float, float]]:
+def link_mass_bounds(p: ComparatorProblem, idx) -> Optional[Tuple[float, float]]:
+    """The mass interval ``(lo * m0, hi * m0)`` one link is held to.
+
+    ``None`` without ``policy.mass_ratio_bounds``, or when the link's prior
+    mass ``m0`` is at most ``policy.mass_min``: a ratio to a (near) zero
+    mass means nothing, and ``hi * m0`` would contradict ``mass_min``.
+    """
     if p.policy.mass_ratio_bounds is None:
         return None
     m0 = float(p.theta_prior[idx["m"]])
+    if m0 <= p.policy.mass_min:
+        return None
     lo, hi = p.policy.mass_ratio_bounds
     return (lo * m0, hi * m0)
+
+
+def mass_plausibility(p: ComparatorProblem, theta: np.ndarray) -> Dict[str, Any]:
+    """Identified against prior (nominal) mass, per link (#237).
+
+    Returns ``per_link`` (``mass``, ``nominal_mass``, ``ratio`` or ``None``
+    for a link without a nominal mass, and ``bound``: ``"lower"``,
+    ``"upper"`` or ``None``: the ratio bound the mass is on, within
+    :data:`MASS_BOUND_ACTIVE_RTOL`),
+    ``active_bounds`` (links on a bound), ``window`` and ``window_source``
+    (the configured ``mass_ratio_bounds``, else
+    :data:`MASS_PLAUSIBILITY_WINDOW`) and ``implausible_links`` (ratio
+    outside the window by more than :data:`MASS_RATIO_RTOL`).
+    """
+    theta = np.asarray(theta, dtype=float)
+    bounds = p.policy.mass_ratio_bounds
+    window = bounds if bounds is not None else MASS_PLAUSIBILITY_WINDOW
+    per_link: Dict[str, Dict[str, Any]] = {}
+    for j, idx in _link_indices(p).items():
+        m = float(theta[idx["m"]])
+        m0 = float(p.theta_prior[idx["m"]])
+        ratio = m / m0 if m0 > p.policy.mass_min else None
+        bound = None
+        limits = link_mass_bounds(p, idx)
+        if limits is not None:
+            if m <= limits[0] * (1 + MASS_BOUND_ACTIVE_RTOL):
+                bound = "lower"
+            elif m >= limits[1] * (1 - MASS_BOUND_ACTIVE_RTOL):
+                bound = "upper"
+        per_link[j] = {
+            "mass": _f(m),
+            "nominal_mass": _f(m0),
+            "ratio": _f(ratio),
+            "bound": bound,
+        }
+    lo = window[0] * (1 - MASS_RATIO_RTOL)
+    hi = window[1] * (1 + MASS_RATIO_RTOL)
+    return {
+        "per_link": per_link,
+        "active_bounds": [j for j, v in per_link.items() if v["bound"]],
+        "window": [float(window[0]), float(window[1])],
+        "window_source": "default" if bounds is None else "mass_ratio_bounds",
+        "implausible_links": [
+            j
+            for j, v in per_link.items()
+            if v["ratio"] is not None and not lo <= v["ratio"] <= hi
+        ],
+    }
 
 
 # ---------------------------------------------------------------------------

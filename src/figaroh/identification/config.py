@@ -122,6 +122,7 @@ PHYSICAL_FIT_DEFAULTS = {
     "solver": "cvxopt",
     "second_solver": None,
     "mass_min": 1e-6,
+    "mass_ratio_bounds": None,
     "prior_weight": 1e-6,
     "max_seconds": None,
     "log_cholesky": None,
@@ -144,6 +145,11 @@ def check_physical_fit_config(cfg):
             method does not support, or invalid option values.
     """
     cfg = dict(cfg)
+    if cfg.get("mass_ratio_bounds") is not None:
+        # [lo, hi]: each link mass within lo..hi times its nominal mass (#237)
+        from figaroh.identification.physical_fit import check_mass_ratio_bounds
+
+        cfg["mass_ratio_bounds"] = check_mass_ratio_bounds(cfg["mass_ratio_bounds"])
     method = str(cfg.get("method") or "direct").strip().lower()
     if method not in PHYSICAL_FIT_METHODS:
         raise ValueError(

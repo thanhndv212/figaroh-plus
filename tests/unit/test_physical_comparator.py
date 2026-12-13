@@ -10,8 +10,10 @@ import pytest
 pin = pytest.importorskip("pinocchio")
 pytest.importorskip("picos")
 
-from figaroh.identification import _physical_comparator as pcmp  # noqa: E402
-from figaroh.identification._physical_comparator import (  # noqa: E402
+# The comparator now lives in the public ``physical_fit``; the
+# ``_physical_comparator`` alias is deprecated (test_q25_deprecations.py).
+from figaroh.identification import physical_fit as pcmp  # noqa: E402
+from figaroh.identification.physical_fit import (  # noqa: E402
     FixedExtras,
     build_problem,
     diagnose_exact,

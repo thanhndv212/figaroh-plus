@@ -50,7 +50,7 @@ means that module is public too and is listed on its own line.
 - `figaroh.calibration.parameter`: `get_joint_offset`, `get_fullparam_offset`, `add_base_name`, `add_pee_name`, `add_eemarker_frame`, `FULL_PARAMTPL`, `JOINT_OFFSETTPL`, `ELAS_TPL`, `EE_TPL`, `BASE_TPL`
 - `figaroh.calibration.data_loader`: `read_config_data`, `load_data`, `get_idxq_from_jname`
 
-- `figaroh.identification`: `identification_tools`, `parameter`, `physical_fit`, `BaseIdentification`, `BaseResult`, `ReconstructionResult`, `prior_vector_from_dict`, `reconstruct_from_base`, `reconstruct_full_parameters`, `reconstruct_theta_r`, `run_reconstruction`, `run_option_a_reconstruction`, `ProjectionReport`, `RobotProjectionReport`, `check_p10_feasibility`, `is_feasible_link`, `p10_by_joint_from_param_dict`, `param_dict_with_p10_by_joint`, `project_link`, `project_p10_lmi`, `project_robot_p10_lmi`, `pseudo_inertia_matrix_from_p10`, `CADConstraints`, `add_mass_bounds`, `add_com_bounds`, `add_symmetry_constraints`, `bounds_from_urdf`, `build_cad_constraints_from_config`
+- `figaroh.identification`: `identification_tools`, `parameter`, `physical_fit`, `BaseIdentification`, `BaseResult`, `ReconstructionResult`, `prior_vector_from_dict`, `reconstruct_from_base`, `reconstruct_full_parameters`, `reconstruct_theta_r`, `run_reconstruction`, `run_option_a_reconstruction` (deprecated), `ProjectionReport`, `RobotProjectionReport`, `check_p10_feasibility`, `is_feasible_link`, `p10_by_joint_from_param_dict`, `param_dict_with_p10_by_joint`, `project_link`, `project_p10_lmi`, `project_robot_p10_lmi`, `pseudo_inertia_matrix_from_p10`, `CADConstraints`, `add_mass_bounds`, `add_com_bounds`, `add_symmetry_constraints`, `bounds_from_urdf`, `build_cad_constraints_from_config`
 - `figaroh.identification.identification_tools`: `base_param_from_standard`, `relative_stdev`, `index_in_base_params`, `weigthed_least_squares`, `calculate_first_second_order_differentiation`, `low_pass_filter_data`
 - `figaroh.identification.parameter`: `reorder_inertial_parameters`, `add_standard_additional_parameters`, `add_custom_parameters`, `get_standard_parameters`, `get_parameter_info`
 - `figaroh.identification.physical_fit`: `FixedExtras`, `PhysicalPolicy`, `ComparatorProblem`, `SolveRecord`, `build_problem`, `solve_exact_reconstruction`, `solve_direct_effort_fit`, `solve_per_link_projection`, `diagnose_exact`
@@ -79,9 +79,9 @@ means that module is public too and is listed on its own line.
 - `figaroh.tools.robotcollisions`: `add_non_adjacent_pairs`, `CollisionManager`, `CollisionWrapper`
 - `figaroh.tools.robotipopt`: `IPOPTConfig`, `BaseOptimizationProblem`, `RobotIPOPTSolver`, `TrajectoryOptimizationProblem`, `create_trajectory_solver`
 
-- `figaroh.utils`: `config_parser`, `error_handling`, `ResultsManager`, `FigarohExampleError`, `CalibrationError`, `IdentificationError`, `handle_calibration_errors`, `handle_identification_errors`, `validate_input_data`, `setup_example_logging`
+- `figaroh.utils`: `config_parser`, `error_handling`, `ResultsManager`, `FigarohError`, `FigarohExampleError`, `CalibrationError`, `IdentificationError`, `handle_calibration_errors`, `handle_identification_errors`, `validate_input_data`, `setup_example_logging`
 - `figaroh.utils.config_parser`: `UnifiedConfigParser`, `create_task_config`, `parse_configuration`, `get_param_from_yaml`, `is_unified_config`, `ConfigurationError`
-- `figaroh.utils.error_handling`: `FigarohExampleError`, `RobotInitializationError`, `ConfigurationError`, `DataProcessingError`, `CalibrationError`, `IdentificationError`, `ValidationError`, `validate_robot_config`, `validate_trajectory_data`, `validate_numeric_range`, `validate_robot_initialization`, `validate_input_data`, `handle_calibration_errors`, `handle_identification_errors`, `safe_execute`, `setup_example_logging`, `ErrorContext`
+- `figaroh.utils.error_handling`: `FigarohError`, `FigarohExampleError`, `RobotInitializationError`, `ConfigurationError`, `DataProcessingError`, `CalibrationError`, `IdentificationError`, `ValidationError`, `validate_robot_config`, `validate_trajectory_data`, `validate_numeric_range`, `validate_robot_initialization`, `validate_input_data`, `handle_calibration_errors`, `handle_identification_errors`, `safe_execute`, `setup_example_logging`, `ErrorContext`
 
 Notes on judgement calls:
 
@@ -159,7 +159,7 @@ may change or disappear in any release.
 ## Deprecated
 
 These names still work but emit a `DeprecationWarning`. Each is deprecated
-in 1.0 and scheduled for removal in 2.0.
+in 1.0 unless noted and scheduled for removal in 2.0.
 
 - `figaroh.tools.qrdecomposition.QR_pivoting` and `double_QR`: use
   `QRDecomposer.decompose_with_pivoting` and
@@ -175,7 +175,15 @@ in 1.0 and scheduled for removal in 2.0.
   `figaroh.utils.results_manager`: use the `ResultsManager` methods of the
   same names;
 - the flat `physical_consistency_enabled` identification config key: use
-  `physical_consistency.enabled`.
+  `physical_consistency.enabled`;
+- `FigarohExampleError` in `figaroh.utils` and
+  `figaroh.utils.error_handling` (deprecated in 1.3, warns when the name is
+  looked up): use `FigarohError`, which is the same class;
+- `figaroh.identification.run_option_a_reconstruction` (deprecated in 1.3,
+  warns on call): use `run_reconstruction`, which takes the same arguments;
+- the internal module `figaroh.identification._physical_comparator`
+  (deprecated in 1.3, warns on first import): import
+  `figaroh.identification.physical_fit`, which it aliases.
 
 ## Removed in 1.0
 

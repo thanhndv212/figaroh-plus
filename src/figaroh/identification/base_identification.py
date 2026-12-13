@@ -56,6 +56,21 @@ logger = logging.getLogger(__name__)
 logger.addHandler(logging.NullHandler())
 
 
+def _correlation(measured, estimated):
+    """Pearson correlation of two series, NaN when it is undefined.
+
+    Undefined means fewer than two samples or a constant series; reporting
+    1.0 there (as before #264) read as a perfect fit.
+    """
+    measured = np.ravel(measured)
+    estimated = np.ravel(estimated)
+    if measured.size < 2 or measured.size != estimated.size:
+        return float("nan")
+    if np.ptp(measured) == 0 or np.ptp(estimated) == 0:
+        return float("nan")
+    return float(np.corrcoef(measured, estimated)[0, 1])
+
+
 class BaseIdentification(ABC):
     """
     Base class for robot dynamic parameter identification.
@@ -156,10 +171,11 @@ class BaseIdentification(ABC):
         decimate=True,
         decimation_factor=10,
         zero_tolerance=0.001,
-        plotting=True,
+        plotting=None,
         save_results=False,
         html_report=False,
         wls=False,
+        report=None,
     ):
         """Main solving method for dynamic parameter identification.
 
@@ -171,58 +187,46 @@ class BaseIdentification(ABC):
             decimate (bool): Whether to apply decimation to reduce data size
             decimation_factor (int): Factor for signal decimation (default: 10)
             zero_tolerance (float): Tolerance for eliminating zero columns
-            plotting (bool): Whether to generate plots
+            plotting (bool): Whether to generate plots. Unset (``None``)
+                means True with a ``FutureWarning``: from 2.0 the default
+                is False.
             save_results (bool): Whether to save parameters to file
             html_report (bool): If True, also export an HTML diagnostic
-                report (see :meth:`export_html_report`) after the terminal
-                quality report is printed.
+                report (see :meth:`export_html_report`).
             wls (bool): If True, refine the OLS base-parameter estimate with
                 iteratively-weighted least squares (Gautier, 1997) before
                 computing quality metrics — see
                 :meth:`_apply_weighted_least_squares`. Relative standard
                 deviations from the WLS fit are stored under
                 ``self.result["wls_std_deviations"]``.
+            report (bool): If True, print the terminal quality report
+                (:meth:`print_quality_report`). Unset (``None``) means True
+                with a ``FutureWarning``: from 2.0 the default is False.
 
         Returns:
             ndarray: Base parameters phi_base
 
         Raises:
-            AssertionError: If prerequisites not met (dynamic_regressor, standard_parameter)
+            RuntimeError: If prerequisites not met (dynamic_regressor, standard_parameter)
             ValueError: If data shapes are incompatible
             np.linalg.LinAlgError: If QR decomposition fails
         """
+        from figaroh.tools._deprecation import resolve_changing_defaults
+
+        flags = resolve_changing_defaults(
+            f"{type(self).__name__}.solve",
+            {"plotting": plotting, "report": report},
+        )
+        plotting, report = flags["plotting"], flags["report"]
+
         logger.info(
             f"Starting {self.__class__.__name__} dynamic parameter identification..."
         )
 
-        self._run_started_at = datetime.now(timezone.utc).isoformat()
-        self._decimate_used = decimate
-
-        # Validate prerequisites
-        self._validate_prerequisites()
-
-        # Step 1: Eliminate zero columns
-        regressor_reduced, active_params = self._eliminate_zero_columns(zero_tolerance)
-
-        # Step 2: Apply decimation if requested
-        if decimate:
-            tau_processed, W_processed = self._apply_decimation(
-                regressor_reduced, decimation_factor
-            )
-        else:
-            tau_processed, W_processed = self._prepare_undecimated_data(
-                regressor_reduced
-            )
-
-        # Step 2b: leave out masked samples (after filtering/decimation)
-        tau_processed, W_processed = self._mask_rows(
-            tau_processed, W_processed, decimation_factor if decimate else 1
+        # Steps 1-2: rows, regressor and active parameters of this run
+        tau_processed, W_processed, active_params = self._prepare_fit(
+            decimate, decimation_factor, zero_tolerance
         )
-
-        # Step 2c: keep only the joints whose effort enters the fit
-        tau_processed, W_processed = self._select_fit_rows(tau_processed, W_processed)
-
-        self._reset_solve_state(tau_processed, W_processed, active_params)
 
         # Step 3: Calculate base parameters
         from figaroh.tools.stages import record_stage
@@ -262,8 +266,8 @@ class BaseIdentification(ABC):
         if wls_std is not None:
             self.result["wls_std_deviations"] = wls_std
 
-        # Print quality report
-        self.print_quality_report()
+        if report:
+            self.print_quality_report()
 
         # Step 5: Optional plotting
         if plotting:
@@ -278,6 +282,46 @@ class BaseIdentification(ABC):
             self.export_html_report()
 
         return self.phi_base
+
+    def _prepare_fit(self, decimate, decimation_factor, zero_tolerance):
+        """Start a run and return the rows that enter its fit.
+
+        Shared by :meth:`solve` and :meth:`solve_with_custom_solver`, so
+        both fit the same rows: zero columns eliminated, decimated or not,
+        masked samples left out, and only the joints of :meth:`fit_joints`.
+
+        Returns:
+            tuple: ``(tau, regressor, active_parameters)``.
+        """
+        self._run_started_at = datetime.now(timezone.utc).isoformat()
+        self._run_finished_at = None
+        self._decimate_used = decimate
+
+        self._validate_prerequisites()
+
+        # Step 1: Eliminate zero columns
+        regressor_reduced, active_params = self._eliminate_zero_columns(zero_tolerance)
+
+        # Step 2: Apply decimation if requested
+        if decimate:
+            tau_processed, W_processed = self._apply_decimation(
+                regressor_reduced, decimation_factor
+            )
+        else:
+            tau_processed, W_processed = self._prepare_undecimated_data(
+                regressor_reduced
+            )
+
+        # Step 2b: leave out masked samples (after filtering/decimation)
+        tau_processed, W_processed = self._mask_rows(
+            tau_processed, W_processed, decimation_factor if decimate else 1
+        )
+
+        # Step 2c: keep only the joints whose effort enters the fit
+        tau_processed, W_processed = self._select_fit_rows(tau_processed, W_processed)
+
+        self._reset_solve_state(tau_processed, W_processed, active_params)
+        return tau_processed, W_processed, active_params
 
     def _reset_solve_state(self, tau, W, active_params):
         """Start a solve: keep its rows, drop what an earlier solve left.
@@ -321,11 +365,12 @@ class BaseIdentification(ABC):
         Args:
             method (str): Solving method ('lstsq', 'ridge', 'lasso',
                 'constrained', etc.)
-            regularization (str): Regularization type ('l1', 'l2',
-                'elastic_net')
-            alpha (float): Regularization strength
-            constraints (dict): Linear constraints
-            bounds (tuple): Box constraints on parameters
+            regularization (str): Optional check on the penalty the method
+                applies ('l1', 'l2', 'elastic_net'); the method selects it
+            alpha (float): Regularization strength (ridge, lasso,
+                elastic_net, tikhonov)
+            constraints (dict): Linear constraints ('constrained')
+            bounds (tuple): Box constraints on parameters ('constrained')
             decimate (bool): Whether to apply decimation
             decimation_factor (int): Decimation factor if decimate=True
             zero_tolerance (float): Tolerance for eliminating zero columns
@@ -335,6 +380,10 @@ class BaseIdentification(ABC):
 
         Returns:
             ndarray: Identified base parameters
+
+        Raises:
+            ValueError: If an option is given that the method does not use
+            RuntimeError: If the constrained solve does not converge
 
         Example:
             >>> # Ridge regression with L2 regularization
@@ -351,26 +400,10 @@ class BaseIdentification(ABC):
             f"with custom solver..."
         )
 
-        # Validate prerequisites
-        self._validate_prerequisites()
+        from figaroh.tools.stages import record_stage
 
-        # Step 1: Eliminate zero columns
-        regressor_reduced, active_params = self._eliminate_zero_columns(zero_tolerance)
-
-        # Step 2: Apply decimation if requested
-        if decimate:
-            tau_processed, W_processed = self._apply_decimation(
-                regressor_reduced, decimation_factor
-            )
-        else:
-            tau_processed, W_processed = self._prepare_undecimated_data(
-                regressor_reduced
-            )
-        tau_processed, W_processed = self._select_fit_rows(tau_processed, W_processed)
-
-        self._reset_solve_state(tau_processed, W_processed, active_params)
-
-        # Step 3: Solve using custom solver
+        # Built first: an option the method does not use is refused before
+        # the previous run's state is touched
         solver = LinearSolver(
             method=method,
             regularization=regularization,
@@ -381,57 +414,57 @@ class BaseIdentification(ABC):
             **solver_kwargs,
         )
 
-        # # Solve for reduced parameters
-        # phi_reduced = solver.solve(W_processed, tau_processed)
-
-        # # Map back to full parameter space
-        # phi_full = np.zeros(len(self.standard_parameter))
-        # active_indices = [
-        #     i for i, active in enumerate(active_params.values()) if active
-        # ]
-        # phi_full[active_indices] = phi_reduced
-
-        # Step 4: Compute base parameters using QR decomposition
-        from figaroh.tools.qrdecomposition import QRDecomposer
-
-        W_base, _, base_parameters, _, phi_std = QRDecomposer().double_decomposition(
-            tau_processed, W_processed, active_params, self.standard_parameter
+        # Steps 1-2: the same rows as solve()
+        tau_processed, W_processed, active_params = self._prepare_fit(
+            decimate, decimation_factor, zero_tolerance
         )
-        phi_base = solver.solve(W_base, tau_processed)
-        base_param_dict = {
-            param: phi_base[i] for i, param in enumerate(base_parameters)
-        }
 
-        # Store results
-        self.dynamic_regressor_base = W_base
+        # Step 3: the base regressor of solve(), fitted by the chosen method
+        try:
+            results = self._calculate_base_parameters(
+                tau_processed, W_processed, active_params
+            )
+            W_base = results["base_regressor"]
+            phi_base = np.asarray(solver.solve(W_base, tau_processed))
+        except Exception as e:
+            record_stage(self, "fit", "failed", f"{type(e).__name__}: {e}")
+            raise
+
         self.phi_base = phi_base
-        self.params_base = list(base_param_dict.keys())
         self.tau_identif = W_base @ phi_base
-        self.tau_noised = tau_processed
+        results.update(
+            phi_base=phi_base,
+            base_param_dict=dict(zip(results["base_param_dict"], phi_base)),
+            tau_estimated=self.tau_identif,
+            solver_info=solver.solver_info,
+            solver_method=method,
+            regularization=regularization,
+            alpha=alpha,
+        )
 
-        # Step 5: Compute quality metrics and store
+        # Step 4: Compute quality metrics and store
+        self._run_finished_at = datetime.now(timezone.utc).isoformat()
         self._compute_quality_metrics()
-
-        results = {
-            "base_regressor": W_base,
-            "base_param_dict": base_param_dict,
-            "base_parameters": base_parameters,
-            "phi_base": phi_base,
-            "tau_estimated": self.tau_identif,
-            "tau_processed": tau_processed,
-            "solver_info": solver.solver_info,
-            "solver_method": method,
-            "regularization": regularization,
-            "alpha": alpha,
-        }
-
+        record_stage(
+            self,
+            "fit",
+            "ok",
+            f"custom solver: {method}",
+            {
+                "effort_rmse": (float(self.rms_error), "N·m or N (stacked joints)"),
+                "rows": len(self.tau_noised),
+                "base_parameters": len(self.phi_base),
+            },
+        )
         self._store_results(results)
+        self.result["solver_method"] = method
+        self.result["solver_info"] = solver.solver_info
 
-        # Step 6: Optional plotting
+        # Step 5: Optional plotting
         if plotting:
             self.plot_results()
 
-        # Step 7: Optional parameter saving
+        # Step 6: Optional parameter saving
         if save_results:
             self.save_results()
 
@@ -884,18 +917,12 @@ class BaseIdentification(ABC):
         identif_stats = _stats(tau_val_identif)
 
         def _improvement(before, after):
+            # Undefined without a nominal error to improve on.
             if before > 0:
                 return (before - after) / before * 100
-            return 0.0
+            return float("nan")
 
-        correlation = 1.0
-        if rows.sum() > 1:
-            try:
-                correlation = float(
-                    np.corrcoef(tau_val_measured[rows], tau_val_identif[rows])[0, 1]
-                )
-            except (np.linalg.LinAlgError, ValueError):
-                correlation = 1.0
+        correlation = _correlation(tau_val_measured[rows], tau_val_identif[rows])
 
         # Per-joint raw torque series (joint-major blocks of size n_val,
         # same convention as _compute_per_joint_stats) — feeds verify()'s
@@ -1278,19 +1305,20 @@ class BaseIdentification(ABC):
         """Validate that required data is available for calculation.
 
         Raises:
-            AssertionError: If required attributes are not set
+            RuntimeError: If required attributes are not set
         """
-        assert (
-            hasattr(self, "dynamic_regressor") and self.dynamic_regressor is not None
-        ), (
-            "Regressor matrix not calculated. " "Call calculate_full_regressor() first."
-        )
-        assert (
-            hasattr(self, "standard_parameter") and self.standard_parameter is not None
-        ), ("Standard parameters not loaded. " "Call calculate_full_regressor() first.")
-        assert (
-            hasattr(self, "processed_data") and self.processed_data is not None
-        ), "Data not processed. Call process_data() first."
+        if getattr(self, "dynamic_regressor", None) is None:
+            raise RuntimeError(
+                "Regressor matrix not calculated. "
+                "Call calculate_full_regressor() first."
+            )
+        if getattr(self, "standard_parameter", None) is None:
+            raise RuntimeError(
+                "Standard parameters not loaded. "
+                "Call calculate_full_regressor() first."
+            )
+        if getattr(self, "processed_data", None) is None:
+            raise RuntimeError("Data not processed. Call process_data() first.")
 
     def _eliminate_zero_columns(self, zero_tolerance):
         """Eliminate columns with near-zero values from regressor matrix.
@@ -1646,14 +1674,7 @@ class BaseIdentification(ABC):
         residuals = self.tau_noised - self.tau_identif
         self.rms_error = np.sqrt(np.mean(residuals**2))
 
-        if len(self.tau_noised) > 1 and len(self.tau_identif) > 1:
-            try:
-                correlation_matrix = np.corrcoef(self.tau_noised, self.tau_identif)
-                self.correlation = correlation_matrix[0, 1]
-            except (np.linalg.LinAlgError, ValueError):
-                self.correlation = 1.0
-        else:
-            self.correlation = 1.0
+        self.correlation = _correlation(self.tau_noised, self.tau_identif)
 
     def _store_results(self, identif_results):
         """Store calculation results in instance attributes.
@@ -2027,20 +2048,19 @@ class BaseIdentification(ABC):
             }
             return
 
-        # Project using SDP (requires picos backend)
-        try:
-            from figaroh.identification.cad_constraints import (
-                build_cad_constraints_from_config,
-            )
+        # Project using SDP (requires picos backend). A constraint block that
+        # cannot be built is an error: projecting without it would return
+        # parameters the configuration did not ask for.
+        from figaroh.identification.cad_constraints import (
+            build_cad_constraints_from_config,
+        )
 
-            pc_cad_cfg = pc_cfg.get("cad_constraints", {})
-            if not isinstance(pc_cad_cfg, dict):
-                pc_cad_cfg = {}
-            pc_cad_cst = build_cad_constraints_from_config(
-                pc_cad_cfg, model=getattr(self, "model", None)
-            )
-        except Exception:
-            pc_cad_cst = None
+        pc_cad_cfg = pc_cfg.get("cad_constraints", {})
+        if not isinstance(pc_cad_cfg, dict):
+            pc_cad_cfg = {}
+        pc_cad_cst = build_cad_constraints_from_config(
+            pc_cad_cfg, model=getattr(self, "model", None)
+        )
 
         try:
             projected_p10_by_joint, robot_report = project_robot_p10_lmi(
@@ -2417,6 +2437,25 @@ class BaseIdentification(ABC):
                     print(
                         "    repaired start links: "
                         + ", ".join(sorted(lc["start_repairs"]))
+                    )
+            plaus = pfit.get("mass_plausibility")
+            if plaus:
+                lo, hi = plaus["window"]
+                print(
+                    f"    mass ratio to nominal (window {lo:g}..{hi:g}, "
+                    f"{plaus['window_source']}):"
+                )
+                for link, v in plaus["per_link"].items():
+                    ratio = "n/a" if v["ratio"] is None else f"x{v['ratio']:.3g}"
+                    flags = []
+                    if v["bound"]:
+                        flags.append(f"{v['bound']} bound active")
+                    if link in plaus["implausible_links"]:
+                        flags.append("IMPLAUSIBLE")
+                    print(
+                        f"      {link:22s} {v['mass']:.4g} / "
+                        f"{v['nominal_mass']:.4g}  {ratio}"
+                        + (f"  [{', '.join(flags)}]" if flags else "")
                     )
 
         print("=" * 70)
@@ -2866,70 +2905,69 @@ class BaseIdentification(ABC):
             _basic_plots()
 
     def save_results(self, output_dir="results"):
-        """Save identification results using unified results manager."""
+        """Save identification results using unified results manager.
+
+        Returns:
+            dict: format or file name -> path written; ``None`` when there
+            is no result yet.
+
+        Raises:
+            Exception: Whatever the writer raised. A failed save is not
+                reported as a return value.
+        """
         if not hasattr(self, "result") or self.result is None:
             logger.warning("No identification results to save. Run solve() first.")
             return
 
         # Use pre-initialized results manager if available
         if hasattr(self, "results_manager") and self.results_manager is not None:
-            try:
-                # Save using unified manager with self.result data
-                saved_files = self.results_manager.save_results(
-                    output_dir=output_dir, save_formats=["yaml", "csv", "npz"]
-                )
+            # Save using unified manager with self.result data
+            saved_files = self.results_manager.save_results(
+                output_dir=output_dir, save_formats=["yaml", "csv", "npz"]
+            )
 
-                logger.info("Identification results saved using ResultsManager")
-                for fmt, path in saved_files.items():
-                    logger.info(f"  {fmt}: {path}")
+            logger.info("Identification results saved using ResultsManager")
+            for fmt, path in saved_files.items():
+                logger.info(f"  {fmt}: {path}")
 
-                return saved_files
+            return saved_files
 
-            except Exception as e:
-                logger.error(f"Error saving with ResultsManager: {e}")
-                logger.info("Falling back to basic saving...")
+        # Basic saving when no ResultsManager was set up
+        import os
+        import yaml
+        import datetime
 
-        # Fallback to basic saving if ResultsManager not available
-        try:
-            import os
-            import yaml
-            import datetime
+        os.makedirs(output_dir, exist_ok=True)
 
-            os.makedirs(output_dir, exist_ok=True)
+        # Extract data from self.result dictionary
+        parameter_values = self.result.get("base parameters values", np.array([]))
+        parameter_names = self.result.get("base parameters names", [])
+        condition_number = self.result.get("condition number", 0)
+        rmse_norm = self.result.get("rmse norm (N/m)", 0)
+        std_dev_param = self.result.get("std dev of estimated param", np.array([]))
 
-            # Extract data from self.result dictionary
-            parameter_values = self.result.get("base parameters values", np.array([]))
-            parameter_names = self.result.get("base parameters names", [])
-            condition_number = self.result.get("condition number", 0)
-            rmse_norm = self.result.get("rmse norm (N/m)", 0)
-            std_dev_param = self.result.get("std dev of estimated param", np.array([]))
+        results_dict = {
+            "base_parameters": (
+                parameter_values.tolist()
+                if hasattr(parameter_values, "tolist")
+                else parameter_values
+            ),
+            "parameter_names": [str(p) for p in parameter_names],
+            "condition_number": float(condition_number),
+            "rmse_norm": float(rmse_norm),
+            "standard_deviation": (
+                std_dev_param.tolist()
+                if hasattr(std_dev_param, "tolist")
+                else std_dev_param
+            ),
+        }
 
-            results_dict = {
-                "base_parameters": (
-                    parameter_values.tolist()
-                    if hasattr(parameter_values, "tolist")
-                    else parameter_values
-                ),
-                "parameter_names": [str(p) for p in parameter_names],
-                "condition_number": float(condition_number),
-                "rmse_norm": float(rmse_norm),
-                "standard_deviation": (
-                    std_dev_param.tolist()
-                    if hasattr(std_dev_param, "tolist")
-                    else std_dev_param
-                ),
-            }
+        robot_name = self.__class__.__name__.lower().replace("identification", "")
+        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"{robot_name}_identification_results_{timestamp}.yaml"
 
-            robot_name = self.__class__.__name__.lower().replace("identification", "")
-            timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-            filename = f"{robot_name}_identification_results_{timestamp}.yaml"
+        with open(os.path.join(output_dir, filename), "w") as f:
+            yaml.dump(results_dict, f, default_flow_style=False)
 
-            with open(os.path.join(output_dir, filename), "w") as f:
-                yaml.dump(results_dict, f, default_flow_style=False)
-
-            logger.info(f"Results saved to {output_dir}/{filename}")
-            return {filename: os.path.join(output_dir, filename)}
-
-        except Exception as e:
-            logger.error(f"Error in fallback saving: {e}")
-            return None
+        logger.info(f"Results saved to {output_dir}/{filename}")
+        return {filename: os.path.join(output_dir, filename)}

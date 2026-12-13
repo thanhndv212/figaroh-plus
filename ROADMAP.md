@@ -123,10 +123,11 @@ No tracker or issue exists yet.
 
 **Log-Cholesky release first (maintainer decision, 2026-11-12).** The LC1 work
 is complete on `devel`: go gate #155, production issues #23–#25, the follow-up
-fix #234 and examples #11 are all closed. Tracker
-[#20](https://github.com/thanhndv212/figaroh-plus/issues/20) is still open. Its
-closing review and the 1.2.0 release come before any Q package. The fit stays
-opt-in and experimental; `direct` remains the default.
+fix #234 and examples #11 are all closed. It was released as
+1.2.0 on 2026-11-13 ([tracker #240](https://github.com/thanhndv212/figaroh-plus/issues/240)).
+Tracker [#20](https://github.com/thanhndv212/figaroh-plus/issues/20) closed the
+same day. The fit stays opt-in and experimental;
+`direct` remains the default.
 
 **Core/examples pairing (maintainer instruction, 2026-11-12).** A core
 development or fix is paired with work in `figaroh-examples` whenever an
@@ -187,10 +188,10 @@ scope, dependencies and closure policy are in the
 | M1.2 estimation | D3–D4 dynamic truth/comparison; C2 calibration truth/holdout | ✅ **C2, D3, D4** all cleared |
 | M1.3 export | D6 inertial export; C3 geometric export | ✅ **C3, D6** both cleared |
 | M1.4 integrated workflows | W3 minimum contracts, S1 minimum reports, D7 dynamic reference, C4 calibration reference, U1 verified onboarding | ✅ **W3, S1, C4, D7, U1** |
-| M0 code quality and reliability (2026-11-12 review) | Q1 correctness fixes, Q2 fail loudly, Q3 tooling; then Q4 structure and performance; Q5 breaking removals | Planned (2026-11-12): no trackers yet; next after the 1.2.0 log-Cholesky release, starting with the Q1.1 hotfix |
+| M0 code quality and reliability (2026-11-12 review) | Q1 correctness fixes, Q2 fail loudly, Q3 tooling; then Q4 structure and performance; Q5 breaking removals | In progress: Q1.1 released in 1.2.1 (2026-11-15); Q1.2–Q1.4, Q2 and Q3 in 1.3.0 ([tracker #279](https://github.com/thanhndv212/figaroh-plus/issues/279)); Q4 next |
 | M2 follow-up | S2 uncertainty, S3 experiment-design improvements, S4 selective composition; W3 is prerequisite groundwork | ✅ W3 groundwork done; S2 in progress; S3, S4 blocked (except S3 bug #90, ready) |
 | M3 backend parity | B1 capabilities and measured parity; broader ports need separately reviewed packages | Planned; M1 accepted, not started |
-| Optional nonlinear research | D5 and linked production #23–#25 when that path is approved; excluded from baseline M1 closure | D5 cleared; LC1 in review: #155 go, #23–#25 and #234 closed, tracker #20 open; ships in 1.2.0 |
+| Optional nonlinear research | D5 and linked production #23–#25 when that path is approved; excluded from baseline M1 closure | D5 cleared; LC1 released in 1.2.0 (2026-11-13), tracker #20 closed |
 | Calibration studies (after M1) | C5: every calibration study to the TIAGo mocap standard | ✅ **C5** accepted 2026-10-26 (#167) |
 | Optional identification research | D8: #157–#161 and examples #115; excluded from baseline M1 | Open, planned |
 
@@ -255,9 +256,9 @@ feature in the minor release after its go decision and never holds a release.
 | 1.0.1 | Documentation and housekeeping | none (no library code) | Released 2026-10-12; examples `v1.0.0` remains the pair |
 | 1.0.2 | Documentation | none (no library code) | Released 2026-10-13; examples `v1.0.0` remains the pair |
 | 1.1.0 | Calibration estimation improvements and C5 follow-up fixes | none (fixes and additions since 1.0.2; maintainer decision 2026-10-29) | Released 2026-10-29 ([tracker #228](https://github.com/thanhndv212/figaroh-plus/issues/228)); examples tag `v1.1.0` |
-| 1.2.0 | Opt-in log-Cholesky physical fit (optional research path, after its go decision) | LC1: #23–#25, #234, examples #11 | Release PR open ([tracker #240](https://github.com/thanhndv212/figaroh-plus/issues/240), maintainer decision 2026-11-12); needs the tracker #20 closing review; examples pin `figaroh>=1.2,<1.3`, tag `v1.2.0` |
-| 1.2.1 | Hotfix: active-joint row selection | Q1.1 | Planned, from `main` after 1.2.0 |
-| 1.3.0 | Correctness and reliability (M0) | Q1.2–Q1.4, Q2, Q3 | Planned, after 1.2.1 |
+| 1.2.0 | Opt-in log-Cholesky physical fit (optional research path, after its go decision) | LC1: #23–#25, #234, examples #11 | Released 2026-11-13 ([tracker #240](https://github.com/thanhndv212/figaroh-plus/issues/240)); examples tag `v1.2.0`; tracker #20 closed |
+| 1.2.1 | Hotfix: active-joint row selection | Q1.1 | Released 2026-11-15 from `main` ([tracker #251](https://github.com/thanhndv212/figaroh-plus/issues/251)) |
+| 1.3.0 | Correctness and reliability (M0) | Q1.2–Q1.4, Q2 (including Q2.6 mass plausibility, #237), Q3 | Release PR open ([tracker #279](https://github.com/thanhndv212/figaroh-plus/issues/279)); releasing it unblocks the examples pin for Q2.2–Q2.4 and Q2.6 |
 | 1.4.0 | Structure and performance without breaking callers (M0, overlapping M2) | Q4; Q4.2 typed contracts designed with S4 | Planned, after 1.3.0 |
 | 1.4 and later | M2 composable calibration and identification | S2, S3, S4 | Later |
 | 2.0.0 | Removal of deprecated features | Q5 | Later; needs one released minor carrying the deprecation warnings |
@@ -297,8 +298,8 @@ no example records that instead.
 | ✅ Full inertial URDF export | M1 correctness | **Merged in D6** (#60, PR #138). Original gate: first moments and inertia tensors survive export/reload; mass/CoM conventions and inertia reference frames are tested |
 | ✅ End-to-end reference example | M1 | Calibration side ✅ done in C4; dynamic side ✅ **done in D7** (#42). Original gate: connect the existing projection, reconstruction, verification, export and archive APIs; demonstrate improvement on held-out data |
 | Identification and solver correctness fixes (Q1.1–Q1.4) | M0 / Q1 | Regression test that fails before the fix; paired examples change where an example is affected (Q1.1, Q1.4); wrench-mode defect reproduced before it is fixed |
-| Failures reported instead of hidden; library logging; seeded randomness (Q2.1–Q2.5) | M0 / Q2 | No silent fallback on the reference workflows; affected examples updated |
-| Packaging, test and CI configuration (Q3.1–Q3.3) | M0 / Q3 | Clean install; coverage reported on hosted CI; documentation statements match metadata |
+| Failures reported instead of hidden; library logging; seeded randomness; implausible physical fits reported (Q2.1–Q2.6) | M0 / Q2 | No silent fallback on the reference workflows; affected examples updated; TIAGo physical fit within its configured mass bounds |
+| Packaging, test and CI configuration; contributor workflow (Q3.1–Q3.4) | M0 / Q3 | Clean install; coverage reported on hosted CI; documentation statements match metadata; changelog entries no longer conflict between PRs |
 | Typed results, class splits, performance (Q4.1–Q4.4) | M0 / Q4, with S4 | ADR for typed contracts; numerical parity on both reference workflows; old keys remain as a deprecated view |
 | Backend selection in `RobotIdentificationSystem` | M3 correctness | `from_urdf(backend=...)` currently stores a name while loading the usual Robot; selection must change the executing backend or reject unsupported choices |
 | Optional backend/solver coverage | M0/M3 | Record tested dependency versions and skips; broaden OS/Python coverage after the initial Python 3.12 gate |
