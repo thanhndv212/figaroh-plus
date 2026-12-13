@@ -32,6 +32,9 @@ setup for [AI coding agents](https://thanhndv212.github.io/figaroh-plus/agents/)
 pip install figaroh
 ```
 
+Extras: `figaroh[sklearn]` for the `lasso` and `elastic_net` solver methods,
+`figaroh[mujoco]` for the MuJoCo backend.
+
 Optimal trajectory generation also needs `cyipopt`, which is not
 pip-installable. Use the conda environment for that, or for development:
 
@@ -132,29 +135,44 @@ Every run can also write:
 - a JSON verdict with the scope, per-stage status and each check
   (`export_verification_report()`).
 
-## What's new in 1.2
+## What's new in 1.3
 
-- `physical_fit.method: log_cholesky` runs an experimental boundary-aware
-  fit as the `physical_fit` stage. It checks the unconstrained optimum first,
-  fits log-Cholesky coordinates when that optimum is physically consistent,
-  and solves the direct LMI fit when it is not (#24, #25). `direct` stays the
-  default, so existing configs give the same results.
-- The result, the stage record and both reports name the method and the
-  branch that ran, with the identifiable rank and the stop reason. A fit that
-  does not converge is rejected with no estimate (#25, #234).
-- `figaroh.identification.inertial_parameterization` converts a link's
-  inertial parameters to and from pseudo-inertia and log-Cholesky
-  coordinates (#23).
+1.3 makes the library fail loudly instead of quietly returning something that
+reads like a result. Upgrade notes:
 
-These names are experimental: see
-[API stability](https://thanhndv212.github.io/figaroh-plus/api/stability/).
-No configuration change is needed when upgrading from 1.1.
+- **Errors.** Input and state checks raise `ValueError` or `RuntimeError`
+  instead of `AssertionError`, so they still run under `python -O` (#262).
+  The base exception is now `FigarohError`; `FigarohExampleError` remains as a
+  deprecated alias until 2.0.
+- **No silent fallbacks.** A metric that cannot be computed is `NaN` instead
+  of `1.0` or `0.0`, and a step that failed raises instead of returning a
+  substitute: `lasso`/`elastic_net` without scikit-learn, an unbuildable
+  `cad_constraints` block, a failed `save_results` (#264). `LinearSolver`
+  refuses options its method does not use (#247), and the `constrained`
+  method raises when the optimizer does not converge.
+- **Output is opt-in.** Library messages go through `figaroh.*` loggers.
+  `solve()` still prints and plots by default, but warns once
+  (`FutureWarning`): pass `report=`, `plotting=` or `enable_logging=`
+  explicitly, because the default becomes `False` in 2.0 (#267).
+- **Reproducible randomness.** Waypoint, data and initial-guess generators
+  and `BaseOptimalTrajectory` take `rng=` (a seed or a NumPy `Generator`)
+  (#266).
+- **Mass plausibility.** `physical_fit.mass_ratio_bounds: [lo, hi]` holds
+  each link mass within `lo`..`hi` times its URDF mass, and every physical fit
+  now reports each link's mass ratio to the URDF value, with a warning
+  outside 0.1–10 (#237).
+- **Fixes.** `solve_with_custom_solver` fits the same rows as `solve` (#253),
+  external-wrench mode no longer mis-indexes rows (#249), and the `robust`
+  solver no longer crashes on an exact fit.
+- **Packaging.** Extras `figaroh[sklearn]` and `figaroh[mujoco]`; `cvxopt`
+  is declared as a dependency (#258).
 
-1.2.1 fixes identification with a subset of the model's joints active:
-`solve(decimate=False)` failed and `compute_reference_torque` read other
-joints' rows (#245). Runs with every joint active are unchanged.
+Removed in 2.0, warning now: `FigarohExampleError`,
+`run_option_a_reconstruction` (use `run_reconstruction`) and the
+`figaroh.identification._physical_comparator` module (use
+`physical_fit`) (#269). `picos` and `cvxopt` will move to an optional extra.
 
-The full list, including fixes and behaviour changes, is in the
+The full list is in the
 [CHANGELOG](https://github.com/thanhndv212/figaroh-plus/blob/main/CHANGELOG.md).
 
 ## Supported platforms
