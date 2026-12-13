@@ -15,7 +15,7 @@ pull request collects them below this line with `towncrier build`; see
 
 <!-- towncrier release notes start -->
 
-## [1.3.0] - 2026-12-12
+## [1.3.0] - 2026-12-13
 
 Correctness and reliability from the 2026-11-12 review (plan package M0:
 Q1.2–Q1.4, Q2 and Q3; release tracker #279). The library now fails loudly
