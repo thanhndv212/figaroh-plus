@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/figaroh-mark-light.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -2279,6 +2279,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Issue → branch → PR">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#keeping-a-branch-current" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping a branch current
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2449,6 +2466,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Issue → branch → PR">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#keeping-a-branch-current" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping a branch current
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -2571,7 +2605,7 @@ Development commands run in the <strong><code>figaroh-dev</code> conda environme
 </tr>
 <tr>
 <td>What changed in a release</td>
-<td><code>CHANGELOG.md</code></td>
+<td><code>CHANGELOG.md</code>; unreleased entries in <code>changelog.d/</code></td>
 </tr>
 <tr>
 <td>User instructions and API reference</td>
@@ -2624,9 +2658,11 @@ current architecture description.</p>
 <li>When one issue's implementation and local validation are complete, commit
    and push its focused branch and open a PR <strong>against <code>devel</code></strong> using the template.
    Keep each completed issue in its own PR; independent work may continue on a
-   separate branch. Include a changelog entry
-   under <code>[Unreleased]</code> (including documentation reorganizations), user docs for
-   changed behavior, and architecture/roadmap updates when their facts change.</li>
+   separate branch. Include a changelog entry as a fragment file in
+   <a href="https://github.com/thanhndv212/figaroh-plus/tree/devel/changelog.d"><code>changelog.d/</code></a>
+   (including documentation reorganizations), user docs for changed behavior,
+   and architecture/roadmap updates when their facts change. Do not edit
+   <code>CHANGELOG.md</code> itself; only the release PR does.</li>
 <li>The maintainer reviews each PR. Agents must wait for the maintainer's explicit
    approval before merging; passing checks or a request to implement/open a PR
    does not authorize a merge. Address review comments and rerun affected checks.
@@ -2634,11 +2670,28 @@ current architecture description.</p>
    focused feature/fix PR with a <strong>merge commit</strong> (not squash or rebase), so the
    PR's individual commits stay in <code>devel</code>'s history. If the approved scope
    changes materially, obtain a renewed review before merging. Use a
-   Conventional Commit title, e.g. <code>fix(identification): preserve joint ordering</code>.</li>
+   Conventional Commit title, e.g. <code>fix(identification): preserve joint ordering</code>.
+   While the PR is open, keep it current as described in
+   <a href="#keeping-a-branch-current">Keeping a branch current</a>.</li>
 <li>Close the issue with the merged PR linked. Because <code>main</code> is the default
    branch, <code>Closes #N</code> may not close it when merging into <code>devel</code>. Mark roadmap
    outcomes complete only after their exit criteria pass.</li>
 </ol>
+<h4 id="keeping-a-branch-current">Keeping a branch current<a class="headerlink" href="#keeping-a-branch-current" title="Permanent link">&para;</a></h4>
+<p>Being behind <code>devel</code> is not a reason to update a branch. Update it only when
+GitHub reports a conflict, when CI on the branch needs a change that landed on
+<code>devel</code>, or when the maintainer asks. Update by rebasing, not by merging
+<code>devel</code> into the branch:</p>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>fetch<span class="w"> </span>figaroh-plus
+git<span class="w"> </span>rebase<span class="w"> </span>figaroh-plus/devel
+pre-commit<span class="w"> </span>run<span class="w"> </span>--files<span class="w"> </span><span class="k">$(</span>git<span class="w"> </span>diff<span class="w"> </span>--name-only<span class="w"> </span>figaroh-plus/devel...<span class="k">)</span>
+git<span class="w"> </span>push<span class="w"> </span>--force-with-lease
+</code></pre></div>
+<p>Rebase only your own branch. If someone else has commits on it or a branch
+built on top of it, agree first or merge instead. Rerun the validation the
+rebase could affect. Landing is unchanged: the PR is merged with a merge
+commit, so <code>devel</code> gets one merge per PR, and
+<code>git log --first-parent --oneline devel</code> lists the PRs in order.</p>
 <p>For triage, use one type (<code>bug</code>, <code>feature</code>, <code>docs</code>, <code>maintenance</code>), an area
 (<code>identification</code>, <code>calibration</code>, <code>optimal</code>, <code>backends</code>, <code>examples</code>, <code>tooling</code>)
 and a priority. Put only actionable, sufficiently specified issues into <code>Ready</code>;
@@ -2690,8 +2743,14 @@ GitHub branch protection/rulesets for server-enforced merge blocking.</p>
 <li>Confirm the selected roadmap exit criteria and linked validation evidence on
    <code>devel</code>. Run full tests, package build/metadata checks and the affected example
    workflows. Record unsupported or untested platforms explicitly.</li>
-<li>Prepare the version and dated changelog on <code>devel</code> through a PR. Keep
-   <code>pyproject.toml</code> and <code>src/figaroh/__init__.py</code> version strings aligned.
+<li>Prepare the version and dated changelog on <code>devel</code> through a PR. The
+   version is the <code>__version__</code> string in <code>src/figaroh/__init__.py</code>; the build
+   reads it from there, so <code>pyproject.toml</code> carries none. Build the changelog
+   section from the fragments, then add the release's scope paragraph under
+   its heading by hand:
+   <div class="highlight"><pre><span></span><code>towncrier<span class="w"> </span>build<span class="w"> </span>--draft<span class="w"> </span>--version<span class="w"> </span>X.Y.Z<span class="w">   </span><span class="c1"># review</span>
+towncrier<span class="w"> </span>build<span class="w"> </span>--yes<span class="w"> </span>--version<span class="w"> </span>X.Y.Z<span class="w">     </span><span class="c1"># writes CHANGELOG.md, removes fragments</span>
+</code></pre></div>
    In the same PR, revise <code>README.md</code> against the release: rewrite "What's
    new", rerun the Quickstart commands, check every claim (features, supported
    platforms, links) against the code and CI, and remove anything stale. Do
@@ -2713,6 +2772,9 @@ GitHub branch protection/rulesets for server-enforced merge blocking.</p>
 </ol>
 <p>For an urgent released-code bug, branch <code>fix/&lt;issue&gt;-&lt;slug&gt;</code> from <code>main</code>, target
 <code>main</code>, validate and make a patch release, then back-merge into <code>devel</code>.
+The hotfix adds its own fragment and the patch release runs
+<code>towncrier build</code> on <code>main</code>, which consumes only the fragments on <code>main</code>;
+fragments that exist only on <code>devel</code> stay there for the next release.
 For normal fixes, use <code>devel</code> and the next planned release.</p>
 <h4 id="release-candidate-procedure-100">Release candidate procedure (1.0.0)<a class="headerlink" href="#release-candidate-procedure-100" title="Permanent link">&para;</a></h4>
 <p>The 1.0.0 soak uses release candidates <code>v1.0.0rc1</code>, <code>v1.0.0rc2</code>, and so on.</p>
@@ -2728,8 +2790,8 @@ the steps below add only what is specific to the RC.</p>
 <li><strong>Freeze <code>devel</code>.</strong> Announce the freeze on the release tracker issue. From
    then on only fixes for soak blockers land on <code>devel</code>, each as a focused PR.</li>
 <li><strong>Open the release PR into <code>main</code>.</strong> Set the version to <code>1.0.0rc1</code> in
-   <code>pyproject.toml</code> and <code>src/figaroh/__init__.py</code>, add the dated changelog
-   section, and update the README as in release sequence step 2. Merge
+   <code>pyproject.toml</code> and <code>src/figaroh/__init__.py</code>, build the dated changelog
+   section (<code>towncrier build</code>), and update the README as in release sequence step 2. Merge
    <code>devel</code> → <code>main</code> with a merge commit, then tag <code>v1.0.0rc1</code> on that merge
    commit.</li>
 <li><strong>Collect evidence on one core/examples pair.</strong> Record both exact commit

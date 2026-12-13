@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/figaroh-mark-light.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -8589,7 +8589,7 @@ M = backend.compute_mass_matrix(q)</p>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">MUJOCO_AVAILABLE</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
-            <span class="s2">"MuJoCo is not installed. Install with: pip install mujoco&gt;=3.0.0"</span>
+            <span class="s2">"MuJoCo is not installed. Install with: pip install 'figaroh[mujoco]'"</span>
         <span class="p">)</span>
 
     <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">model_path</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>

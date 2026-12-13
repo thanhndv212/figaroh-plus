@@ -98,7 +98,7 @@ def __init__(self, robot, config_file="config/robot_config.yaml"):
     logger.info(f"{self.__class__.__name__} initialized")
 ```
 
-### `solve(decimate=True, decimation_factor=10, zero_tolerance=0.001, plotting=True, save_results=False, html_report=False, wls=False)`
+### `solve(decimate=True, decimation_factor=10, zero_tolerance=0.001, plotting=None, save_results=False, html_report=False, wls=False, report=None)`
 
 Main solving method for dynamic parameter identification.
 
@@ -111,10 +111,11 @@ Parameters:
 | `decimate`          | `bool`  | Whether to apply decimation to reduce data size                                                                                                                                                                                                                                        | `True`  |
 | `decimation_factor` | `int`   | Factor for signal decimation (default: 10)                                                                                                                                                                                                                                             | `10`    |
 | `zero_tolerance`    | `float` | Tolerance for eliminating zero columns                                                                                                                                                                                                                                                 | `0.001` |
-| `plotting`          | `bool`  | Whether to generate plots                                                                                                                                                                                                                                                              | `True`  |
+| `plotting`          | `bool`  | Whether to generate plots. Unset (None) means True with a FutureWarning: from 2.0 the default is False.                                                                                                                                                                                | `None`  |
 | `save_results`      | `bool`  | Whether to save parameters to file                                                                                                                                                                                                                                                     | `False` |
-| `html_report`       | `bool`  | If True, also export an HTML diagnostic report (see :meth:export_html_report) after the terminal quality report is printed.                                                                                                                                                            | `False` |
+| `html_report`       | `bool`  | If True, also export an HTML diagnostic report (see :meth:export_html_report).                                                                                                                                                                                                         | `False` |
 | `wls`               | `bool`  | If True, refine the OLS base-parameter estimate with iteratively-weighted least squares (Gautier, 1997) before computing quality metrics — see :meth:\_apply_weighted_least_squares. Relative standard deviations from the WLS fit are stored under self.result["wls_std_deviations"]. | `False` |
+| `report`            | `bool`  | If True, print the terminal quality report (:meth:print_quality_report). Unset (None) means True with a FutureWarning: from 2.0 the default is False.                                                                                                                                  | `None`  |
 
 Returns:
 
@@ -124,11 +125,11 @@ Returns:
 
 Raises:
 
-| Type             | Description                                                      |
-| ---------------- | ---------------------------------------------------------------- |
-| `AssertionError` | If prerequisites not met (dynamic_regressor, standard_parameter) |
-| `ValueError`     | If data shapes are incompatible                                  |
-| `LinAlgError`    | If QR decomposition fails                                        |
+| Type           | Description                                                      |
+| -------------- | ---------------------------------------------------------------- |
+| `RuntimeError` | If prerequisites not met (dynamic_regressor, standard_parameter) |
+| `ValueError`   | If data shapes are incompatible                                  |
+| `LinAlgError`  | If QR decomposition fails                                        |
 
 Source code in `src/figaroh/identification/base_identification.py`
 
@@ -138,10 +139,11 @@ def solve(
     decimate=True,
     decimation_factor=10,
     zero_tolerance=0.001,
-    plotting=True,
+    plotting=None,
     save_results=False,
     html_report=False,
     wls=False,
+    report=None,
 ):
     """Main solving method for dynamic parameter identification.
 
@@ -153,58 +155,46 @@ def solve(
         decimate (bool): Whether to apply decimation to reduce data size
         decimation_factor (int): Factor for signal decimation (default: 10)
         zero_tolerance (float): Tolerance for eliminating zero columns
-        plotting (bool): Whether to generate plots
+        plotting (bool): Whether to generate plots. Unset (``None``)
+            means True with a ``FutureWarning``: from 2.0 the default
+            is False.
         save_results (bool): Whether to save parameters to file
         html_report (bool): If True, also export an HTML diagnostic
-            report (see :meth:`export_html_report`) after the terminal
-            quality report is printed.
+            report (see :meth:`export_html_report`).
         wls (bool): If True, refine the OLS base-parameter estimate with
             iteratively-weighted least squares (Gautier, 1997) before
             computing quality metrics — see
             :meth:`_apply_weighted_least_squares`. Relative standard
             deviations from the WLS fit are stored under
             ``self.result["wls_std_deviations"]``.
+        report (bool): If True, print the terminal quality report
+            (:meth:`print_quality_report`). Unset (``None``) means True
+            with a ``FutureWarning``: from 2.0 the default is False.
 
     Returns:
         ndarray: Base parameters phi_base
 
     Raises:
-        AssertionError: If prerequisites not met (dynamic_regressor, standard_parameter)
+        RuntimeError: If prerequisites not met (dynamic_regressor, standard_parameter)
         ValueError: If data shapes are incompatible
         np.linalg.LinAlgError: If QR decomposition fails
     """
+    from figaroh.tools._deprecation import resolve_changing_defaults
+
+    flags = resolve_changing_defaults(
+        f"{type(self).__name__}.solve",
+        {"plotting": plotting, "report": report},
+    )
+    plotting, report = flags["plotting"], flags["report"]
+
     logger.info(
         f"Starting {self.__class__.__name__} dynamic parameter identification..."
     )
 
-    self._run_started_at = datetime.now(timezone.utc).isoformat()
-    self._decimate_used = decimate
-
-    # Validate prerequisites
-    self._validate_prerequisites()
-
-    # Step 1: Eliminate zero columns
-    regressor_reduced, active_params = self._eliminate_zero_columns(zero_tolerance)
-
-    # Step 2: Apply decimation if requested
-    if decimate:
-        tau_processed, W_processed = self._apply_decimation(
-            regressor_reduced, decimation_factor
-        )
-    else:
-        tau_processed, W_processed = self._prepare_undecimated_data(
-            regressor_reduced
-        )
-
-    # Step 2b: leave out masked samples (after filtering/decimation)
-    tau_processed, W_processed = self._mask_rows(
-        tau_processed, W_processed, decimation_factor if decimate else 1
+    # Steps 1-2: rows, regressor and active parameters of this run
+    tau_processed, W_processed, active_params = self._prepare_fit(
+        decimate, decimation_factor, zero_tolerance
     )
-
-    # Step 2c: keep only the joints whose effort enters the fit
-    tau_processed, W_processed = self._select_fit_rows(tau_processed, W_processed)
-
-    self._reset_solve_state(tau_processed, W_processed, active_params)
 
     # Step 3: Calculate base parameters
     from figaroh.tools.stages import record_stage
@@ -244,8 +234,8 @@ def solve(
     if wls_std is not None:
         self.result["wls_std_deviations"] = wls_std
 
-    # Print quality report
-    self.print_quality_report()
+    if report:
+        self.print_quality_report()
 
     # Step 5: Optional plotting
     if plotting:
@@ -270,25 +260,32 @@ This method provides more flexibility than the default QR-based solve(), offerin
 
 Parameters:
 
-| Name                | Type    | Description                                                     | Default   |
-| ------------------- | ------- | --------------------------------------------------------------- | --------- |
-| `method`            | `str`   | Solving method ('lstsq', 'ridge', 'lasso', 'constrained', etc.) | `'lstsq'` |
-| `regularization`    | `str`   | Regularization type ('l1', 'l2', 'elastic_net')                 | `None`    |
-| `alpha`             | `float` | Regularization strength                                         | `0.0`     |
-| `constraints`       | `dict`  | Linear constraints                                              | `None`    |
-| `bounds`            | `tuple` | Box constraints on parameters                                   | `None`    |
-| `decimate`          | `bool`  | Whether to apply decimation                                     | `False`   |
-| `decimation_factor` | `int`   | Decimation factor if decimate=True                              | `10`      |
-| `zero_tolerance`    | `float` | Tolerance for eliminating zero columns                          | `0.001`   |
-| `plotting`          | `bool`  | Whether to generate plots                                       | `False`   |
-| `save_results`      | `bool`  | Whether to save parameters to file                              | `False`   |
-| `**solver_kwargs`   |         | Additional arguments for LinearSolver                           | `{}`      |
+| Name                | Type    | Description                                                                                         | Default   |
+| ------------------- | ------- | --------------------------------------------------------------------------------------------------- | --------- |
+| `method`            | `str`   | Solving method ('lstsq', 'ridge', 'lasso', 'constrained', etc.)                                     | `'lstsq'` |
+| `regularization`    | `str`   | Optional check on the penalty the method applies ('l1', 'l2', 'elastic_net'); the method selects it | `None`    |
+| `alpha`             | `float` | Regularization strength (ridge, lasso, elastic_net, tikhonov)                                       | `0.0`     |
+| `constraints`       | `dict`  | Linear constraints ('constrained')                                                                  | `None`    |
+| `bounds`            | `tuple` | Box constraints on parameters ('constrained')                                                       | `None`    |
+| `decimate`          | `bool`  | Whether to apply decimation                                                                         | `False`   |
+| `decimation_factor` | `int`   | Decimation factor if decimate=True                                                                  | `10`      |
+| `zero_tolerance`    | `float` | Tolerance for eliminating zero columns                                                              | `0.001`   |
+| `plotting`          | `bool`  | Whether to generate plots                                                                           | `False`   |
+| `save_results`      | `bool`  | Whether to save parameters to file                                                                  | `False`   |
+| `**solver_kwargs`   |         | Additional arguments for LinearSolver                                                               | `{}`      |
 
 Returns:
 
 | Name      | Type | Description                |
 | --------- | ---- | -------------------------- |
 | `ndarray` |      | Identified base parameters |
+
+Raises:
+
+| Type           | Description                                        |
+| -------------- | -------------------------------------------------- |
+| `ValueError`   | If an option is given that the method does not use |
+| `RuntimeError` | If the constrained solve does not converge         |
 
 Example
 
@@ -327,11 +324,12 @@ def solve_with_custom_solver(
     Args:
         method (str): Solving method ('lstsq', 'ridge', 'lasso',
             'constrained', etc.)
-        regularization (str): Regularization type ('l1', 'l2',
-            'elastic_net')
-        alpha (float): Regularization strength
-        constraints (dict): Linear constraints
-        bounds (tuple): Box constraints on parameters
+        regularization (str): Optional check on the penalty the method
+            applies ('l1', 'l2', 'elastic_net'); the method selects it
+        alpha (float): Regularization strength (ridge, lasso,
+            elastic_net, tikhonov)
+        constraints (dict): Linear constraints ('constrained')
+        bounds (tuple): Box constraints on parameters ('constrained')
         decimate (bool): Whether to apply decimation
         decimation_factor (int): Decimation factor if decimate=True
         zero_tolerance (float): Tolerance for eliminating zero columns
@@ -341,6 +339,10 @@ def solve_with_custom_solver(
 
     Returns:
         ndarray: Identified base parameters
+
+    Raises:
+        ValueError: If an option is given that the method does not use
+        RuntimeError: If the constrained solve does not converge
 
     Example:
         >>> # Ridge regression with L2 regularization
@@ -357,26 +359,10 @@ def solve_with_custom_solver(
         f"with custom solver..."
     )
 
-    # Validate prerequisites
-    self._validate_prerequisites()
+    from figaroh.tools.stages import record_stage
 
-    # Step 1: Eliminate zero columns
-    regressor_reduced, active_params = self._eliminate_zero_columns(zero_tolerance)
-
-    # Step 2: Apply decimation if requested
-    if decimate:
-        tau_processed, W_processed = self._apply_decimation(
-            regressor_reduced, decimation_factor
-        )
-    else:
-        tau_processed, W_processed = self._prepare_undecimated_data(
-            regressor_reduced
-        )
-    tau_processed, W_processed = self._select_fit_rows(tau_processed, W_processed)
-
-    self._reset_solve_state(tau_processed, W_processed, active_params)
-
-    # Step 3: Solve using custom solver
+    # Built first: an option the method does not use is refused before
+    # the previous run's state is touched
     solver = LinearSolver(
         method=method,
         regularization=regularization,
@@ -387,57 +373,57 @@ def solve_with_custom_solver(
         **solver_kwargs,
     )
 
-    # # Solve for reduced parameters
-    # phi_reduced = solver.solve(W_processed, tau_processed)
-
-    # # Map back to full parameter space
-    # phi_full = np.zeros(len(self.standard_parameter))
-    # active_indices = [
-    #     i for i, active in enumerate(active_params.values()) if active
-    # ]
-    # phi_full[active_indices] = phi_reduced
-
-    # Step 4: Compute base parameters using QR decomposition
-    from figaroh.tools.qrdecomposition import QRDecomposer
-
-    W_base, _, base_parameters, _, phi_std = QRDecomposer().double_decomposition(
-        tau_processed, W_processed, active_params, self.standard_parameter
+    # Steps 1-2: the same rows as solve()
+    tau_processed, W_processed, active_params = self._prepare_fit(
+        decimate, decimation_factor, zero_tolerance
     )
-    phi_base = solver.solve(W_base, tau_processed)
-    base_param_dict = {
-        param: phi_base[i] for i, param in enumerate(base_parameters)
-    }
 
-    # Store results
-    self.dynamic_regressor_base = W_base
+    # Step 3: the base regressor of solve(), fitted by the chosen method
+    try:
+        results = self._calculate_base_parameters(
+            tau_processed, W_processed, active_params
+        )
+        W_base = results["base_regressor"]
+        phi_base = np.asarray(solver.solve(W_base, tau_processed))
+    except Exception as e:
+        record_stage(self, "fit", "failed", f"{type(e).__name__}: {e}")
+        raise
+
     self.phi_base = phi_base
-    self.params_base = list(base_param_dict.keys())
     self.tau_identif = W_base @ phi_base
-    self.tau_noised = tau_processed
+    results.update(
+        phi_base=phi_base,
+        base_param_dict=dict(zip(results["base_param_dict"], phi_base)),
+        tau_estimated=self.tau_identif,
+        solver_info=solver.solver_info,
+        solver_method=method,
+        regularization=regularization,
+        alpha=alpha,
+    )
 
-    # Step 5: Compute quality metrics and store
+    # Step 4: Compute quality metrics and store
+    self._run_finished_at = datetime.now(timezone.utc).isoformat()
     self._compute_quality_metrics()
-
-    results = {
-        "base_regressor": W_base,
-        "base_param_dict": base_param_dict,
-        "base_parameters": base_parameters,
-        "phi_base": phi_base,
-        "tau_estimated": self.tau_identif,
-        "tau_processed": tau_processed,
-        "solver_info": solver.solver_info,
-        "solver_method": method,
-        "regularization": regularization,
-        "alpha": alpha,
-    }
-
+    record_stage(
+        self,
+        "fit",
+        "ok",
+        f"custom solver: {method}",
+        {
+            "effort_rmse": (float(self.rms_error), "N·m or N (stacked joints)"),
+            "rows": len(self.tau_noised),
+            "base_parameters": len(self.phi_base),
+        },
+    )
     self._store_results(results)
+    self.result["solver_method"] = method
+    self.result["solver_info"] = solver.solver_info
 
-    # Step 6: Optional plotting
+    # Step 5: Optional plotting
     if plotting:
         self.plot_results()
 
-    # Step 7: Optional parameter saving
+    # Step 6: Optional parameter saving
     if save_results:
         self.save_results()
 
@@ -970,6 +956,25 @@ def print_quality_report(self):
                     "    repaired start links: "
                     + ", ".join(sorted(lc["start_repairs"]))
                 )
+        plaus = pfit.get("mass_plausibility")
+        if plaus:
+            lo, hi = plaus["window"]
+            print(
+                f"    mass ratio to nominal (window {lo:g}..{hi:g}, "
+                f"{plaus['window_source']}):"
+            )
+            for link, v in plaus["per_link"].items():
+                ratio = "n/a" if v["ratio"] is None else f"x{v['ratio']:.3g}"
+                flags = []
+                if v["bound"]:
+                    flags.append(f"{v['bound']} bound active")
+                if link in plaus["implausible_links"]:
+                    flags.append("IMPLAUSIBLE")
+                print(
+                    f"      {link:22s} {v['mass']:.4g} / "
+                    f"{v['nominal_mass']:.4g}  {ratio}"
+                    + (f"  [{', '.join(flags)}]" if flags else "")
+                )
 
     print("=" * 70)
 ```
@@ -1494,77 +1499,89 @@ def plot_results(self):
 
 Save identification results using unified results manager.
 
+Returns:
+
+| Name   | Type | Description                                          |
+| ------ | ---- | ---------------------------------------------------- |
+| `dict` |      | format or file name -> path written; None when there |
+|        |      | is no result yet.                                    |
+
+Raises:
+
+| Type        | Description                                                                  |
+| ----------- | ---------------------------------------------------------------------------- |
+| `Exception` | Whatever the writer raised. A failed save is not reported as a return value. |
+
 Source code in `src/figaroh/identification/base_identification.py`
 
 ```
 def save_results(self, output_dir="results"):
-    """Save identification results using unified results manager."""
+    """Save identification results using unified results manager.
+
+    Returns:
+        dict: format or file name -> path written; ``None`` when there
+        is no result yet.
+
+    Raises:
+        Exception: Whatever the writer raised. A failed save is not
+            reported as a return value.
+    """
     if not hasattr(self, "result") or self.result is None:
         logger.warning("No identification results to save. Run solve() first.")
         return
 
     # Use pre-initialized results manager if available
     if hasattr(self, "results_manager") and self.results_manager is not None:
-        try:
-            # Save using unified manager with self.result data
-            saved_files = self.results_manager.save_results(
-                output_dir=output_dir, save_formats=["yaml", "csv", "npz"]
-            )
+        # Save using unified manager with self.result data
+        saved_files = self.results_manager.save_results(
+            output_dir=output_dir, save_formats=["yaml", "csv", "npz"]
+        )
 
-            logger.info("Identification results saved using ResultsManager")
-            for fmt, path in saved_files.items():
-                logger.info(f"  {fmt}: {path}")
+        logger.info("Identification results saved using ResultsManager")
+        for fmt, path in saved_files.items():
+            logger.info(f"  {fmt}: {path}")
 
-            return saved_files
+        return saved_files
 
-        except Exception as e:
-            logger.error(f"Error saving with ResultsManager: {e}")
-            logger.info("Falling back to basic saving...")
+    # Basic saving when no ResultsManager was set up
+    import os
+    import yaml
+    import datetime
 
-    # Fallback to basic saving if ResultsManager not available
-    try:
-        import os
-        import yaml
-        import datetime
+    os.makedirs(output_dir, exist_ok=True)
 
-        os.makedirs(output_dir, exist_ok=True)
+    # Extract data from self.result dictionary
+    parameter_values = self.result.get("base parameters values", np.array([]))
+    parameter_names = self.result.get("base parameters names", [])
+    condition_number = self.result.get("condition number", 0)
+    rmse_norm = self.result.get("rmse norm (N/m)", 0)
+    std_dev_param = self.result.get("std dev of estimated param", np.array([]))
 
-        # Extract data from self.result dictionary
-        parameter_values = self.result.get("base parameters values", np.array([]))
-        parameter_names = self.result.get("base parameters names", [])
-        condition_number = self.result.get("condition number", 0)
-        rmse_norm = self.result.get("rmse norm (N/m)", 0)
-        std_dev_param = self.result.get("std dev of estimated param", np.array([]))
+    results_dict = {
+        "base_parameters": (
+            parameter_values.tolist()
+            if hasattr(parameter_values, "tolist")
+            else parameter_values
+        ),
+        "parameter_names": [str(p) for p in parameter_names],
+        "condition_number": float(condition_number),
+        "rmse_norm": float(rmse_norm),
+        "standard_deviation": (
+            std_dev_param.tolist()
+            if hasattr(std_dev_param, "tolist")
+            else std_dev_param
+        ),
+    }
 
-        results_dict = {
-            "base_parameters": (
-                parameter_values.tolist()
-                if hasattr(parameter_values, "tolist")
-                else parameter_values
-            ),
-            "parameter_names": [str(p) for p in parameter_names],
-            "condition_number": float(condition_number),
-            "rmse_norm": float(rmse_norm),
-            "standard_deviation": (
-                std_dev_param.tolist()
-                if hasattr(std_dev_param, "tolist")
-                else std_dev_param
-            ),
-        }
+    robot_name = self.__class__.__name__.lower().replace("identification", "")
+    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"{robot_name}_identification_results_{timestamp}.yaml"
 
-        robot_name = self.__class__.__name__.lower().replace("identification", "")
-        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"{robot_name}_identification_results_{timestamp}.yaml"
+    with open(os.path.join(output_dir, filename), "w") as f:
+        yaml.dump(results_dict, f, default_flow_style=False)
 
-        with open(os.path.join(output_dir, filename), "w") as f:
-            yaml.dump(results_dict, f, default_flow_style=False)
-
-        logger.info(f"Results saved to {output_dir}/{filename}")
-        return {filename: os.path.join(output_dir, filename)}
-
-    except Exception as e:
-        logger.error(f"Error in fallback saving: {e}")
-        return None
+    logger.info(f"Results saved to {output_dir}/{filename}")
+    return {filename: os.path.join(output_dir, filename)}
 ```
 
 ## identification_tools
@@ -2193,6 +2210,11 @@ def check_physical_fit_config(cfg):
             method does not support, or invalid option values.
     """
     cfg = dict(cfg)
+    if cfg.get("mass_ratio_bounds") is not None:
+        # [lo, hi]: each link mass within lo..hi times its nominal mass (#237)
+        from figaroh.identification.physical_fit import check_mass_ratio_bounds
+
+        cfg["mass_ratio_bounds"] = check_mass_ratio_bounds(cfg["mass_ratio_bounds"])
     method = str(cfg.get("method") or "direct").strip().lower()
     if method not in PHYSICAL_FIT_METHODS:
         raise ValueError(
@@ -2568,7 +2590,8 @@ def get_standard_parameters(model, identif_config=None):
     ]
 
     # Extract and rearrange inertial parameters for each link
-    assert len(model.inertias) == model.njoints, "Inertia count mismatch with joints"
+    if len(model.inertias) != model.njoints:
+        raise ValueError("Inertia count mismatch with joints")
     for link_idx, jname in enumerate(model.names[1:]):
         # Get dynamic parameters from Pinocchio (in Pinocchio order)
         # Returns the representation of the matrix as a vector of dynamic
@@ -2665,7 +2688,7 @@ def get_parameter_info():
 
 ## physical_fit
 
-Direct LMI effort fit over all standard parameters (public since #61; `figaroh.identification._physical_comparator` remains as an alias).
+Direct LMI effort fit over all standard parameters (public since #61; `figaroh.identification._physical_comparator` remains as a deprecated alias until 2.0).
 
 Physically consistent parameter recovery by convex (LMI) effort fits.
 
@@ -2686,7 +2709,7 @@ if record.accepted:
     theta = record.theta  # aligned to ``problem.params_std``
 ```
 
-Every solve returns a :class:`SolveRecord` that states the solver status, the base residual and per-link feasibility, so a caller can decide whether the estimate is usable. The module was promoted from the private `_physical_comparator`; that name remains as a re-export shim.
+Every solve returns a :class:`SolveRecord` that states the solver status, the base residual and per-link feasibility, so a caller can decide whether the estimate is usable. The module was promoted from the private `_physical_comparator`; that name remains as a deprecated re-export shim until 2.0.
 
 ## `FixedExtras(names=(), values=(), source='zero')`
 
@@ -2698,7 +2721,7 @@ Parameters held fixed (e.g. friction); their effort is subtracted.
 
 Bounds and tolerances shared by all objectives.
 
-`mass_min` lower-bounds every link mass, `feas_tol` is the pseudo-inertia eigenvalue tolerance of the acceptance test, `base_rel_tol` the relative base residual allowed for the exact objective and `prior_weight` the Tikhonov weight towards the prior.
+`mass_min` lower-bounds every link mass, `feas_tol` is the pseudo-inertia eigenvalue tolerance of the acceptance test, `base_rel_tol` the relative base residual allowed for the exact objective and `prior_weight` the Tikhonov weight towards the prior. `mass_ratio_bounds` `(lo, hi)` constrains every link mass to `lo * m0 <= m <= hi * m0`, `m0` being the link's mass in the prior (raw, never repaired). Links whose prior mass is at most `mass_min` have no ratio and get no such bound (:func:`link_mass_bounds`).
 
 ## `ComparatorProblem(params_std, joint_names, Y, tau, row_weight, theta_prior, coord_scale, M_full, phi_ols, R, Qt_tau, extras, policy, theta_truth=None, base_indices=(), removed_columns=())`
 
@@ -2711,6 +2734,40 @@ Shared problem data built by :func:`build_problem`.
 Outcome of one solve: status, estimate, residuals and acceptance.
 
 `accepted` is true only for an optimal solve whose every link passes the pseudo-inertia feasibility test (and, for the exact objective, whose relative base residual is within tolerance). `theta` is `None` for a non-optimal solve; no estimate is substituted.
+
+## `check_mass_ratio_bounds(value)`
+
+Validate `(lo, hi)` ratio bounds: finite, `0 <= lo < hi`.
+
+Raises:
+
+| Type         | Description                              |
+| ------------ | ---------------------------------------- |
+| `ValueError` | anything else, naming mass_ratio_bounds. |
+
+Source code in `src/figaroh/identification/physical_fit.py`
+
+```
+def check_mass_ratio_bounds(value) -> Tuple[float, float]:
+    """Validate ``(lo, hi)`` ratio bounds: finite, ``0 <= lo < hi``.
+
+    Raises:
+        ValueError: anything else, naming ``mass_ratio_bounds``.
+    """
+    try:
+        if isinstance(value, (str, bytes)) or len(value) != 2:
+            raise TypeError
+        lo, hi = (float(v) for v in value)
+    except (TypeError, ValueError):
+        raise ValueError(
+            f"mass_ratio_bounds must be a pair [lo, hi] of numbers, got {value!r}"
+        ) from None
+    if not (np.isfinite(lo) and np.isfinite(hi) and 0.0 <= lo < hi):
+        raise ValueError(
+            f"mass_ratio_bounds must satisfy 0 <= lo < hi (finite), got {value!r}"
+        )
+    return (lo, hi)
+```
 
 ## `build_problem(Y_std, tau, params_std, joint_names, *, prior, extras=None, policy=None, row_weight=None, qr_tol=1e-06, theta_truth=None)`
 
@@ -2874,7 +2931,7 @@ def solve_per_link_projection(
                 mass_min=p.policy.mass_min,
                 psd_eig_tol=p.policy.feas_tol,
                 solver=solver,
-                mass_bounds=_mass_bounds(p, idx),
+                mass_bounds=link_mass_bounds(p, idx),
             )
             if rep.status == "error":
                 raise RuntimeError(f"link {j}: {rep.message}")
@@ -2887,6 +2944,88 @@ def solve_per_link_projection(
         raw["theta"] = None
     raw["runtime_s"] = time.perf_counter() - t0
     return _make_record(p, "per_link_projection", solver=solver, raw=raw)
+```
+
+## `link_mass_bounds(p, idx)`
+
+The mass interval `(lo * m0, hi * m0)` one link is held to.
+
+`None` without `policy.mass_ratio_bounds`, or when the link's prior mass `m0` is at most `policy.mass_min`: a ratio to a (near) zero mass means nothing, and `hi * m0` would contradict `mass_min`.
+
+Source code in `src/figaroh/identification/physical_fit.py`
+
+```
+def link_mass_bounds(p: ComparatorProblem, idx) -> Optional[Tuple[float, float]]:
+    """The mass interval ``(lo * m0, hi * m0)`` one link is held to.
+
+    ``None`` without ``policy.mass_ratio_bounds``, or when the link's prior
+    mass ``m0`` is at most ``policy.mass_min``: a ratio to a (near) zero
+    mass means nothing, and ``hi * m0`` would contradict ``mass_min``.
+    """
+    if p.policy.mass_ratio_bounds is None:
+        return None
+    m0 = float(p.theta_prior[idx["m"]])
+    if m0 <= p.policy.mass_min:
+        return None
+    lo, hi = p.policy.mass_ratio_bounds
+    return (lo * m0, hi * m0)
+```
+
+## `mass_plausibility(p, theta)`
+
+Identified against prior (nominal) mass, per link (#237).
+
+Returns `per_link` (`mass`, `nominal_mass`, `ratio` or `None` for a link without a nominal mass, and `bound`: `"lower"`, `"upper"` or `None`: the ratio bound the mass is on, within :data:`MASS_BOUND_ACTIVE_RTOL`), `active_bounds` (links on a bound), `window` and `window_source` (the configured `mass_ratio_bounds`, else :data:`MASS_PLAUSIBILITY_WINDOW`) and `implausible_links` (ratio outside the window by more than :data:`MASS_RATIO_RTOL`).
+
+Source code in `src/figaroh/identification/physical_fit.py`
+
+```
+def mass_plausibility(p: ComparatorProblem, theta: np.ndarray) -> Dict[str, Any]:
+    """Identified against prior (nominal) mass, per link (#237).
+
+    Returns ``per_link`` (``mass``, ``nominal_mass``, ``ratio`` or ``None``
+    for a link without a nominal mass, and ``bound``: ``"lower"``,
+    ``"upper"`` or ``None``: the ratio bound the mass is on, within
+    :data:`MASS_BOUND_ACTIVE_RTOL`),
+    ``active_bounds`` (links on a bound), ``window`` and ``window_source``
+    (the configured ``mass_ratio_bounds``, else
+    :data:`MASS_PLAUSIBILITY_WINDOW`) and ``implausible_links`` (ratio
+    outside the window by more than :data:`MASS_RATIO_RTOL`).
+    """
+    theta = np.asarray(theta, dtype=float)
+    bounds = p.policy.mass_ratio_bounds
+    window = bounds if bounds is not None else MASS_PLAUSIBILITY_WINDOW
+    per_link: Dict[str, Dict[str, Any]] = {}
+    for j, idx in _link_indices(p).items():
+        m = float(theta[idx["m"]])
+        m0 = float(p.theta_prior[idx["m"]])
+        ratio = m / m0 if m0 > p.policy.mass_min else None
+        bound = None
+        limits = link_mass_bounds(p, idx)
+        if limits is not None:
+            if m <= limits[0] * (1 + MASS_BOUND_ACTIVE_RTOL):
+                bound = "lower"
+            elif m >= limits[1] * (1 - MASS_BOUND_ACTIVE_RTOL):
+                bound = "upper"
+        per_link[j] = {
+            "mass": _f(m),
+            "nominal_mass": _f(m0),
+            "ratio": _f(ratio),
+            "bound": bound,
+        }
+    lo = window[0] * (1 - MASS_RATIO_RTOL)
+    hi = window[1] * (1 + MASS_RATIO_RTOL)
+    return {
+        "per_link": per_link,
+        "active_bounds": [j for j, v in per_link.items() if v["bound"]],
+        "window": [float(window[0]), float(window[1])],
+        "window_source": "default" if bounds is None else "mass_ratio_bounds",
+        "implausible_links": [
+            j
+            for j, v in per_link.items()
+            if v["ratio"] is not None and not lo <= v["ratio"] <= hi
+        ],
+    }
 ```
 
 ## `diagnose_exact(p, *, solver='cvxopt')`
@@ -3721,6 +3860,7 @@ def run_physical_fit(identif) -> Dict[str, Any]:
             prior=_nominal_vector(identif),
             policy=pf.PhysicalPolicy(
                 mass_min=float(cfg["mass_min"]),
+                mass_ratio_bounds=cfg["mass_ratio_bounds"],
                 prior_weight=float(cfg["prior_weight"]),
             ),
             row_weight=getattr(identif, "_wls_row_weight", None),
@@ -3741,6 +3881,11 @@ def run_physical_fit(identif) -> Dict[str, Any]:
                 solvers.append(second)
                 record = pf.solve_direct_effort_fit(problem, solver=second, **opts)
                 steps.append(f"{second}: {record.solver_status}")
+        bounds = problem.policy.mass_ratio_bounds
+        record.notes["mass_ratio_bounds"] = None if bounds is None else list(bounds)
+        if record.theta is not None:
+            outcome["mass_plausibility"] = pf.mass_plausibility(problem, record.theta)
+            _log_implausible_masses(outcome["mass_plausibility"])
         outcome["record"] = record
         outcome["psd_eig_tol"] = problem.policy.feas_tol
         outcome["accepted"] = bool(
@@ -3764,7 +3909,7 @@ def run_physical_fit(identif) -> Dict[str, Any]:
 
 ## `physical_fit_result(out)`
 
-The `result["physical_fit"]` entry for a :func:`run_physical_fit` outcome: verdict, method, solver status, elapsed time, objective, per-link feasibility and the log-Cholesky summary when present.
+The `result["physical_fit"]` entry for a :func:`run_physical_fit` outcome: verdict, method, solver status, elapsed time, objective, per-link feasibility, the configured `mass_ratio_bounds`, per-link `mass_plausibility` (when the fit produced an estimate) and the log-Cholesky summary when present.
 
 Source code in `src/figaroh/identification/selection.py`
 
@@ -3772,8 +3917,11 @@ Source code in `src/figaroh/identification/selection.py`
 def physical_fit_result(out: Dict[str, Any]) -> Dict[str, Any]:
     """The ``result["physical_fit"]`` entry for a :func:`run_physical_fit`
     outcome: verdict, method, solver status, elapsed time, objective,
-    per-link feasibility and the log-Cholesky summary when present."""
+    per-link feasibility, the configured ``mass_ratio_bounds``, per-link
+    ``mass_plausibility`` (when the fit produced an estimate) and the
+    log-Cholesky summary when present."""
     record = out.get("record")
+    bounds = (out.get("config") or {}).get("mass_ratio_bounds")
     info = {
         "status": "accepted" if out["accepted"] else "rejected",
         "method": out.get("method", "direct"),
@@ -3783,7 +3931,10 @@ def physical_fit_result(out: Dict[str, Any]) -> Dict[str, Any]:
         "runtime_s": None if record is None else float(record.runtime_s),
         "objective_value": None if record is None else record.objective_value,
         "feasibility": {} if record is None else record.as_dict()["feasibility"],
+        "mass_ratio_bounds": None if bounds is None else [float(b) for b in bounds],
     }
+    if "mass_plausibility" in out:
+        info["mass_plausibility"] = out["mass_plausibility"]
     if "log_cholesky" in out:
         info["log_cholesky"] = out["log_cholesky"]
     return info

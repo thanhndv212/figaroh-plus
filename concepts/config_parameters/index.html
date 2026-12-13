@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/figaroh-mark-light.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -2839,7 +2839,7 @@ template never defines — fixed the same way.)</p>
 <tbody>
 <tr>
 <td><code>is_external_wrench</code></td>
-<td>Include a measured force/torque sensor wrench as a regressor input</td>
+<td>Build the base-wrench regressor (inertial columns only) instead of the joint-torque one. Takes effect only when <code>is_joint_torques</code> is <code>False</code>; <code>has_friction</code>, <code>has_actuator_inertia</code> and <code>has_joint_offset</code> must then be <code>False</code> or the build raises <code>ValueError</code></td>
 <td><code>problem.include_external_forces</code></td>
 </tr>
 <tr>
@@ -2849,12 +2849,12 @@ template never defines — fixed the same way.)</p>
 </tr>
 <tr>
 <td><code>force_torque</code></td>
-<td>Which F/T channels to use (e.g. <code>['Fx','Fy','Fz']</code> or <code>['All']</code>) — only applied if <code>is_external_wrench</code> is <code>True</code></td>
+<td>Which wrench components to fit: a non-empty list from <code>Fx</code>, <code>Fy</code>, <code>Fz</code>, <code>Mx</code>, <code>My</code>, <code>Mz</code>. Read only in external-wrench mode, which raises <code>ValueError</code> for anything else</td>
 <td><code>problem.force_torque_sensors</code></td>
 </tr>
 <tr>
 <td><code>external_wrench_offsets</code></td>
-<td>Also identify a constant bias offset on the F/T sensor reading</td>
+<td>Intended to add a constant bias on the F/T reading — <strong>parsed but not read by the regressor</strong></td>
 <td><code>problem.external_wrench_offsets</code></td>
 </tr>
 <tr>

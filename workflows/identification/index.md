@@ -42,7 +42,9 @@ Adds a constant torque offset per joint, for sensor bias.
 
 Fits measured joint torques. `torque_fit_joints` restricts the fit to a list of joints.
 
-Fits base wrenches from force/torque sensors (`force_torque_sensors`, `external_wrench_offsets`). Use it for floating-base robots. The humanoid template turns it on.
+Fits base wrenches from force/torque sensors (`force_torque_sensors`, `external_wrench_offsets`). Use it for floating-base robots. No template turns it on; the humanoid template explains how, together with `use_joint_torques: false`.
+
+The wrench regressor has the ten inertial columns of each body and nothing else. Joint friction, actuator inertia and joint torque offsets act inside the joints and do not appear in the base wrench, so asking for them in this mode raises `ValueError`; identify them from joint torques. The mode runs only when `use_joint_torques` is false: with both set, the joint-torque regressor is built and this setting has no effect.
 
 **Done when** you can name the model components, the torque source, and the file you will validate on.
 
@@ -120,6 +122,8 @@ Chooses which result is reported and exported: `fit`, `reconstruction` or `physi
 
 `physical_fit: {method: log_cholesky}` swaps its direct LMI fit for the experimental boundary-aware log-Cholesky fit; options such as `stop_rms`, `max_nfev`, `max_seconds`, `branch` and `repair_start` go under `physical_fit.log_cholesky`. It reports which branch ran and why it stopped; a fit that does not converge is rejected, and the base fit stays under its usual keys. `second_solver` and the top-level `max_seconds` are refused with this method.
 
+`physical_fit.mass_ratio_bounds: [lo, hi]` holds every link mass between `lo` and `hi` times its nominal (URDF) mass, in both methods. The nominal mass is taken as is, even when the nominal link is not physically consistent; a link whose nominal mass is at most `mass_min` gets no ratio bound. `result["physical_fit"]["mass_plausibility"]` lists each link's identified/nominal ratio and the bound it sits on, and the quality reports show it. Without bounds, ratios outside 0.1–10 are logged as implausible. This is reported only: it does not reject the fit, change `verify()` or block export.
+
 If the log warns that the regressor is ill-conditioned, set `problem.qr_relative_tolerance: 1e-4`. All keys: [Config keys](https://thanhndv212.github.io/figaroh-plus/concepts/config_parameters/index.md).
 
 **Done when** the config loads, the sampling rate matches your timestamps, and the cutoff is below Nyquist.
@@ -152,7 +156,7 @@ ident.solve(plotting=False, html_report=True, save_results=True)
 
 `solve(wls=True)` reweights each joint by its residual variance (iteratively reweighted least squares). Use it when joints have very different torque noise. The `problem.wls` config key is not read; pass the argument.
 
-`solve_with_custom_solver(method=…)` takes one of `lstsq`, `qr`, `svd`, `ridge`, `lasso`, `elastic_net`, `tikhonov`, `constrained`, `robust`, `weighted`. Use it for regularisation or bounds.
+`solve_with_custom_solver(method=…)` takes one of `lstsq`, `qr`, `svd`, `ridge`, `lasso`, `elastic_net`, `tikhonov`, `constrained`, `robust`, `weighted`. Use it for regularisation or bounds. It fits the same rows and base regressor as `solve()` (decimation is off by default here) and differs only in the estimator; the result gains `solver_method` and `solver_info`.
 
 Read the report in this order:
 

@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/figaroh-mark-light.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -2449,6 +2449,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#maintainer-decision-2026-12-12-q25-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maintainer decision (2026-12-12): Q2.5 scope
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2953,6 +2964,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#maintainer-decision-2026-12-12-q25-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maintainer decision (2026-12-12): Q2.5 scope
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3322,7 +3344,7 @@ samples and geometric pose/contact observations as separate payloads.</p>
     S3["&lt;b&gt;S3: Improved experiment design&lt;/b&gt; · #49&lt;br/&gt;#65 #90&lt;br/&gt;ex#32"]
     S4["&lt;b&gt;S4: Selective composition&lt;/b&gt; · #52&lt;br/&gt;#67"]
     B1["&lt;b&gt;B1: Backend parity&lt;/b&gt; · #53&lt;br/&gt;#68&lt;br/&gt;ex#34"]
-    LC1["&lt;b&gt;LC1: Log-Cholesky production&lt;/b&gt; · #20&lt;br/&gt;✓ #155 (go) #23 #24 #25 #234&lt;br/&gt;✓ ex#11&lt;br/&gt;release 1.2.0 pending"]
+    LC1["&lt;b&gt;LC1: Log-Cholesky production&lt;/b&gt; · #20&lt;br/&gt;✓ #155 (go) #23 #24 #25 #234&lt;br/&gt;✓ ex#11&lt;br/&gt;✓ released 1.2.0, 2026-11-13"]
     Q1["&lt;b&gt;Q1: Correctness fixes&lt;/b&gt;&lt;br/&gt;planned, no tracker"]
     Q2["&lt;b&gt;Q2: Fail loudly&lt;/b&gt;&lt;br/&gt;planned, no tracker"]
     Q3["&lt;b&gt;Q3: Tooling&lt;/b&gt;&lt;br/&gt;planned, no tracker"]
@@ -3516,9 +3538,9 @@ authoritative; refresh this table when a tracker closes.</p>
 </tr>
 <tr>
 <td>LC1 log-Cholesky production</td>
-<td>In review (optional)</td>
-<td>—</td>
-<td>Go gate #155 recorded go (closed 2026-11-05); #23, #24, #25 and the follow-up fix #234 are closed and on <code>devel</code>; examples #11 is closed. Tracker #20 is open: its closing review and the 1.2.0 release are what remain (status checked 2026-11-12)</td>
+<td>✅ <strong>Cleared</strong> (optional)</td>
+<td>2026-11-13</td>
+<td>Go gate #155 recorded go (closed 2026-11-05); #23, #24, #25 and the follow-up fix #234 are closed and on <code>devel</code>; examples #11 is closed. Released as 1.2.0 on 2026-11-13 (#240, examples tag <code>v1.2.0</code>). Tracker #20 closed 2026-11-13</td>
 </tr>
 <tr>
 <td>S3, B1</td>
@@ -3533,10 +3555,10 @@ authoritative; refresh this table when a tracker closes.</p>
 <td>W3 cleared; still waits on accepted M1 references</td>
 </tr>
 <tr>
-<td>Q1 correctness, Q2 fail loudly, Q3 tooling</td>
-<td>Planned (2026-11-12)</td>
-<td>—</td>
-<td>Rosters in <a href="#code-quality-and-reliability-packages-q1q5">Q1–Q5</a>; no tracker or issues yet. Q1.1 is the 1.2.1 hotfix; the rest is planned for 1.3.0, after LC1 ships in 1.2.0</td>
+<td>Q1 correctness, Q2 fail loudly, Q3 tooling (row 2026-12-12)</td>
+<td>Releasing in 1.3.0</td>
+<td>Q1: <a href="https://github.com/thanhndv212/figaroh-plus/issues/245">#245</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/253">#253</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/247">#247</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/249">#249</a>; Q2.1 <a href="https://github.com/thanhndv212/figaroh-plus/issues/264">#264</a>; Q3: <a href="https://github.com/thanhndv212/figaroh-plus/issues/258">#258</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/259">#259</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/254">#254</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/274">#274</a></td>
+<td>Q1.1 released in 1.2.1 (2026-11-15, tracker #251); the other Q1 items, Q2.1 and Q3 are merged into <code>devel</code> for 1.3.0. Open: Q2.2 <a href="https://github.com/thanhndv212/figaroh-plus/issues/262">#262</a>, Q2.3 <a href="https://github.com/thanhndv212/figaroh-plus/issues/267">#267</a> and Q2.4 <a href="https://github.com/thanhndv212/figaroh-plus/issues/266">#266</a> are merged in core and close when <a href="https://github.com/thanhndv212/figaroh-examples/issues/190">examples #190</a>, <a href="https://github.com/thanhndv212/figaroh-examples/issues/194">examples #194</a> and <a href="https://github.com/thanhndv212/figaroh-examples/issues/193">examples #193</a> merge, which needs a released 1.3.0 for the examples pin; Q2.5 <a href="https://github.com/thanhndv212/figaroh-plus/issues/269">#269</a> closed (decision 5 below); Q2.6 <a href="https://github.com/thanhndv212/figaroh-plus/issues/237">#237</a> merged in core and closes with <a href="https://github.com/thanhndv212/figaroh-examples/issues/182">examples #182</a>, which also needs the 1.3 pin. 1.3.0 release tracker: <a href="https://github.com/thanhndv212/figaroh-plus/issues/279">#279</a>. Q4 starts after 1.3.0; Q5 after a released minor with Q2.5's warnings</td>
 </tr>
 <tr>
 <td>Q4 structure/performance, Q5 removals</td>
@@ -4149,8 +4171,14 @@ Q1.2 are plan references, not issue numbers.</p>
 </tr>
 <tr>
 <td>Q2.5</td>
-<td>Deprecation warnings for everything Q5 removes</td>
-<td>Replace any deprecated usage the new warnings report in examples; none needed if there is none</td>
+<td>Deprecation warnings for everything Q5 removes. Scope (decision 5): <code>DeprecationWarning</code> on the <code>_physical_comparator</code> module and <code>run_option_a_reconstruction</code>; a changelog note for optional dependencies moving to extras</td>
+<td>None: no example uses either shim (checked on examples <code>894107c</code>)</td>
+<td>1.3.0</td>
+</tr>
+<tr>
+<td>Q2.6</td>
+<td>Expose <code>physical_fit.mass_ratio_bounds</code> in the identification config and report per-link mass plausibility against the URDF masses (<a href="https://github.com/thanhndv212/figaroh-plus/issues/237">#237</a>, found in LC1 validation)</td>
+<td>TIAGo sets bounds and refits on recorded data (<a href="https://github.com/thanhndv212/figaroh-examples/issues/182">examples #182</a>)</td>
 <td>1.3.0</td>
 </tr>
 <tr>
@@ -4175,6 +4203,12 @@ Q1.2 are plan references, not issue numbers.</p>
 <td>Q3.3</td>
 <td>Correct documentation drift (Python floor in AGENTS, development-status classifier)</td>
 <td>Matching statements in examples AGENTS/CONTRIBUTING, if present</td>
+<td>1.3.0</td>
+</tr>
+<tr>
+<td>Q3.4</td>
+<td>Changelog fragments in <code>changelog.d/</code> built by <code>towncrier</code> at release; branches synced by rebase only on conflict or CI need, so <code>devel</code> carries one merge per PR</td>
+<td>none: examples does not read the core changelog or branch procedure</td>
 <td>1.3.0</td>
 </tr>
 <tr>
@@ -4215,7 +4249,7 @@ Q1.2 are plan references, not issue numbers.</p>
 </tr>
 <tr>
 <td>Q5.1</td>
-<td>Remove the 1.0 shims, the legacy result keys and the exception alias; <code>solve()</code> neither prints nor plots by default; optional dependencies move to extras</td>
+<td>Remove the 1.0 shims, the Q2.5 shims and the exception alias; <code>solve()</code> neither prints nor plots by default; optional dependencies move to extras</td>
 <td>migration PR and the <code>figaroh&gt;=2.0,&lt;2.1</code> pin</td>
 <td>2.0.0</td>
 </tr>
@@ -4243,6 +4277,17 @@ workflows and export invariants). Each package clears under the
    released first, the patch is 1.2.1.</li>
 <li><strong>Raising where the code used to fall back</strong> (Q1.3, Q2.1): raise where the
    returned numbers were not what was asked for, warn first elsewhere.</li>
+</ol>
+<h4 id="maintainer-decision-2026-12-12-q25-scope">Maintainer decision (2026-12-12): Q2.5 scope<a class="headerlink" href="#maintainer-decision-2026-12-12-q25-scope" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>What 2.0 removes beyond the 1.0 list</strong> (<a href="https://github.com/thanhndv212/figaroh-plus/issues/269#issuecomment-7650067137">#269</a>).
+   The space-separated <code>self.result</code> keys are not removed in 2.0. They stay
+   the result API until Q4.2's typed results replace them, with the old keys
+   kept as a deprecated view. The <code>_physical_comparator</code> module and
+   <code>run_option_a_reconstruction</code> have no example users and are deprecated in
+   1.3. The legacy QR/regressor helpers, the <code>calibration_tools</code> re-exports
+   and <code>Robot.geom_model</code> are used by examples and stay; they are revisited
+   in Q4.1 and Q4.2. Q2.6 (#237) joins 1.3.0.</li>
 </ol>
 <h3 id="github-delivery-register">GitHub delivery register<a class="headerlink" href="#github-delivery-register" title="Permanent link">&para;</a></h3>
 <p>Milestones and their canonical rosters were created on 2026-10-02. Open each

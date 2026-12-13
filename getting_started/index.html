@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/figaroh-mark-light.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -2507,6 +2507,31 @@
 <p>Install FIGAROH from PyPI:</p>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>figaroh
 </code></pre></div>
+<p>Optional parts are installed as extras:</p>
+<table>
+<thead>
+<tr>
+<th>Extra</th>
+<th>Adds</th>
+<th>Needed for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>figaroh[sklearn]</code></td>
+<td>scikit-learn</td>
+<td><code>LinearSolver</code> methods <code>lasso</code> and <code>elastic_net</code></td>
+</tr>
+<tr>
+<td><code>figaroh[mujoco]</code></td>
+<td>MuJoCo 3.x</td>
+<td>the MuJoCo backend (4.x is untested)</td>
+</tr>
+</tbody>
+</table>
+<p>IPOPT (<code>cyipopt</code>), which optimal trajectory generation needs, has no extra:
+PyPI carries no wheels for it. Install it from conda-forge, as the
+development environment below does.</p>
 <p>For development with all dependencies:</p>
 <div class="highlight"><pre><span></span><code>conda<span class="w"> </span>env<span class="w"> </span>create<span class="w"> </span>-f<span class="w"> </span>environment.yml
 conda<span class="w"> </span>activate<span class="w"> </span>figaroh-dev
@@ -2565,37 +2590,34 @@ full report/verdict/compare-page suite.</p>
 <h3 id="advanced-linear-solver">Advanced Linear Solver<a class="headerlink" href="#advanced-linear-solver" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.tools.solver</span><span class="w"> </span><span class="kn">import</span> <span class="n">LinearSolver</span><span class="p">,</span> <span class="n">solve_linear_system</span>
 
-<span class="c1"># Basic usage with convenience function</span>
-<span class="n">result</span> <span class="o">=</span> <span class="n">solve_linear_system</span><span class="p">(</span>
-    <span class="n">A</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span>
-    <span class="n">method</span><span class="o">=</span><span class="s1">'ridge'</span><span class="p">,</span>
-    <span class="n">alpha</span><span class="o">=</span><span class="mf">0.01</span>
-<span class="p">)</span>
-<span class="n">x</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s1">'solution'</span><span class="p">]</span>
+<span class="c1"># Convenience function: returns the solution and the solver's metrics</span>
+<span class="n">x</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">solve_linear_system</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'ridge'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.01</span><span class="p">)</span>
 
-<span class="c1"># Advanced usage with constraints</span>
-<span class="n">solver</span> <span class="o">=</span> <span class="n">LinearSolver</span><span class="p">()</span>
-<span class="n">result</span> <span class="o">=</span> <span class="n">solver</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span>
-    <span class="n">A</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span>
+<span class="c1"># Constrained least squares: bounds and linear constraints</span>
+<span class="n">solver</span> <span class="o">=</span> <span class="n">LinearSolver</span><span class="p">(</span>
     <span class="n">method</span><span class="o">=</span><span class="s1">'constrained'</span><span class="p">,</span>
-    <span class="n">bounds</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>  <span class="c1"># Positive constraints</span>
-    <span class="n">A_eq</span><span class="o">=</span><span class="n">A_eq</span><span class="p">,</span> <span class="n">b_eq</span><span class="o">=</span><span class="n">b_eq</span><span class="p">,</span>  <span class="c1"># Equality constraints</span>
-    <span class="n">alpha</span><span class="o">=</span><span class="mf">0.1</span>  <span class="c1"># Regularization</span>
+    <span class="n">bounds</span><span class="o">=</span><span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">)]</span> <span class="o">*</span> <span class="n">A</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>  <span class="c1"># one (lower, upper) pair per parameter</span>
+    <span class="n">constraints</span><span class="o">=</span><span class="p">{</span><span class="s1">'A_eq'</span><span class="p">:</span> <span class="n">A_eq</span><span class="p">,</span> <span class="s1">'b_eq'</span><span class="p">:</span> <span class="n">b_eq</span><span class="p">},</span>
 <span class="p">)</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">solver</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>  <span class="c1"># raises RuntimeError if the solve does not converge</span>
 
-<span class="c1"># Access quality metrics</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"RMSE: </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">'rmse'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"R²: </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">'r_squared'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Condition number: </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">'condition_number'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="c1"># Quality metrics</span>
+<span class="n">info</span> <span class="o">=</span> <span class="n">solver</span><span class="o">.</span><span class="n">solver_info</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"RMSE: </span><span class="si">{</span><span class="n">info</span><span class="p">[</span><span class="s1">'rmse'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"R²: </span><span class="si">{</span><span class="n">info</span><span class="p">[</span><span class="s1">'r_squared'</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Condition number: </span><span class="si">{</span><span class="n">info</span><span class="p">[</span><span class="s1">'condition_number'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
 <span class="c1"># Use in identification workflow</span>
 <span class="n">params</span> <span class="o">=</span> <span class="n">identifier</span><span class="o">.</span><span class="n">solve_with_custom_solver</span><span class="p">(</span>
     <span class="n">method</span><span class="o">=</span><span class="s1">'elastic_net'</span><span class="p">,</span>
     <span class="n">alpha</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span>
     <span class="n">l1_ratio</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
-    <span class="n">bounds</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># Physical constraints</span>
 <span class="p">)</span>
 </code></pre></div>
+<p>Each method reads only its own options: <code>bounds</code> and linear <code>constraints</code>
+belong to <code>constrained</code>, <code>alpha</code> to <code>ridge</code>, <code>lasso</code>, <code>elastic_net</code> and
+<code>tikhonov</code>, <code>weights</code> to <code>weighted</code>. An option the selected method does not
+use raises <code>ValueError</code> instead of being ignored.</p>
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Follow the <a href="../tutorials/">Tutorials</a> for an end-to-end walkthrough of

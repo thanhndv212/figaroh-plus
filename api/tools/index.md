@@ -1278,18 +1278,24 @@ Initialize linear solver.
 
 Parameters:
 
-| Name             | Type      | Description                                                                                                                                                                                                               | Default   |
-| ---------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `method`         | `str`     | Solving method (see METHODS)                                                                                                                                                                                              | `'lstsq'` |
-| `regularization` | `str`     | 'l1', 'l2', 'elastic_net', or None                                                                                                                                                                                        | `None`    |
-| `alpha`          | `float`   | Regularization strength (>=0)                                                                                                                                                                                             | `0.0`     |
-| `l1_ratio`       | `float`   | Elastic net mixing (0=Ridge, 1=Lasso)                                                                                                                                                                                     | `0.5`     |
-| `weights`        | `ndarray` | Sample weights for weighted least squares                                                                                                                                                                                 | `None`    |
-| `constraints`    | `dict`    | Linear constraints: - 'A_eq': Equality constraint matrix (A_eq @ x = b_eq) - 'b_eq': Equality constraint vector - 'A_ineq': Inequality constraint matrix (A_ineq @ x \<= b_ineq) - 'b_ineq': Inequality constraint vector | `None`    |
-| `bounds`         | `tuple`   | Box constraints (lower, upper) for each variable                                                                                                                                                                          | `None`    |
-| `max_iter`       | `int`     | Maximum iterations for iterative methods                                                                                                                                                                                  | `1000`    |
-| `tol`            | `float`   | Convergence tolerance                                                                                                                                                                                                     | `1e-06`   |
-| `verbose`        | `bool`    | Print solver information                                                                                                                                                                                                  | `False`   |
+| Name             | Type      | Description                                                                                                                                                                                                                                                                                                             | Default   |
+| ---------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `method`         | `str`     | Solving method (see METHODS)                                                                                                                                                                                                                                                                                            | `'lstsq'` |
+| `regularization` | `str`     | Optional check on the penalty method applies: 'l2' (ridge, tikhonov), 'l1' (lasso) or 'elastic_net'. The method alone selects the penalty.                                                                                                                                                                              | `None`    |
+| `alpha`          | `float`   | Regularization strength (>=0); ridge, lasso, elastic_net and tikhonov only                                                                                                                                                                                                                                              | `0.0`     |
+| `l1_ratio`       | `float`   | Elastic net mixing (0=Ridge, 1=Lasso); elastic_net only                                                                                                                                                                                                                                                                 | `0.5`     |
+| `weights`        | `ndarray` | Sample weights; weighted only                                                                                                                                                                                                                                                                                           | `None`    |
+| `constraints`    | `dict`    | With constrained, linear constraints, each matrix with its vector: - 'A_eq': Equality constraint matrix (A_eq @ x = b_eq) - 'b_eq': Equality constraint vector - 'A_ineq': Inequality constraint matrix (A_ineq @ x \<= b_ineq) - 'b_ineq': Inequality constraint vector With tikhonov, 'L': the regularization matrix. | `None`    |
+| `bounds`         | `tuple`   | Box constraints (lower, upper) for each variable; constrained only                                                                                                                                                                                                                                                      | `None`    |
+| `max_iter`       | `int`     | Maximum iterations for iterative methods                                                                                                                                                                                                                                                                                | `1000`    |
+| `tol`            | `float`   | Convergence tolerance                                                                                                                                                                                                                                                                                                   | `1e-06`   |
+| `verbose`        | `bool`    | Print solver information                                                                                                                                                                                                                                                                                                | `False`   |
+
+Raises:
+
+| Type         | Description                                                                   |
+| ------------ | ----------------------------------------------------------------------------- |
+| `ValueError` | If the method is unknown, or an option is given that the method does not use. |
 
 Source code in `src/figaroh/tools/solver.py`
 
@@ -1312,19 +1318,30 @@ def __init__(
 
     Args:
         method (str): Solving method (see METHODS)
-        regularization (str): 'l1', 'l2', 'elastic_net', or None
-        alpha (float): Regularization strength (>=0)
-        l1_ratio (float): Elastic net mixing (0=Ridge, 1=Lasso)
-        weights (ndarray): Sample weights for weighted least squares
-        constraints (dict): Linear constraints:
+        regularization (str): Optional check on the penalty ``method``
+            applies: 'l2' (ridge, tikhonov), 'l1' (lasso) or
+            'elastic_net'. The method alone selects the penalty.
+        alpha (float): Regularization strength (>=0); ridge, lasso,
+            elastic_net and tikhonov only
+        l1_ratio (float): Elastic net mixing (0=Ridge, 1=Lasso);
+            elastic_net only
+        weights (ndarray): Sample weights; weighted only
+        constraints (dict): With ``constrained``, linear constraints,
+            each matrix with its vector:
             - 'A_eq': Equality constraint matrix (A_eq @ x = b_eq)
             - 'b_eq': Equality constraint vector
             - 'A_ineq': Inequality constraint matrix (A_ineq @ x <= b_ineq)
             - 'b_ineq': Inequality constraint vector
-        bounds (tuple): Box constraints (lower, upper) for each variable
+            With ``tikhonov``, 'L': the regularization matrix.
+        bounds (tuple): Box constraints (lower, upper) for each
+            variable; constrained only
         max_iter (int): Maximum iterations for iterative methods
         tol (float): Convergence tolerance
         verbose (bool): Print solver information
+
+    Raises:
+        ValueError: If the method is unknown, or an option is given that
+            the method does not use.
     """
     if method not in self.METHODS:
         raise ValueError(f"Method must be one of {self.METHODS}")
@@ -1340,6 +1357,7 @@ def __init__(
     self.tol = tol
     self.verbose = verbose
     self.solver_info = {}
+    self._check_options()
 ```
 
 ### `solve(A, b)`
@@ -1361,10 +1379,11 @@ Returns:
 
 Raises:
 
-| Type          | Description                |
-| ------------- | -------------------------- |
-| `ValueError`  | If inputs are incompatible |
-| `LinAlgError` | If solution fails          |
+| Type           | Description                                                                            |
+| -------------- | -------------------------------------------------------------------------------------- |
+| `ValueError`   | If inputs are incompatible                                                             |
+| `LinAlgError`  | If solution fails                                                                      |
+| `RuntimeError` | If the constrained solve does not converge; solver_info holds the optimizer's message. |
 
 Source code in `src/figaroh/tools/solver.py`
 
@@ -1383,6 +1402,8 @@ def solve(self, A, b):
     Raises:
         ValueError: If inputs are incompatible
         np.linalg.LinAlgError: If solution fails
+        RuntimeError: If the constrained solve does not converge;
+            ``solver_info`` holds the optimizer's message.
     """
     # Validate inputs
     A, b = self._validate_inputs(A, b)
@@ -5364,7 +5385,8 @@ def solve(self) -> Tuple[bool, Dict[str, Any]]:
         except ImportError:
             raise ImportError(
                 "cyipopt is required for IPOPT optimization. "
-                "Install with: pip install cyipopt"
+                "Install with: conda install -c conda-forge cyipopt "
+                "(PyPI has no wheels for it)"
             )
 
         self.logger.info(f"Setting up IPOPT problem: {self.problem.name}")
@@ -5676,18 +5698,19 @@ def create_trajectory_solver(
 
 ## Random Data Generation
 
-## `generate_waypoints(N, robot, mlow, mhigh)`
+## `generate_waypoints(N, robot, mlow, mhigh, rng=None)`
 
 Generate random values for joint positions, velocities, accelerations.
 
 Parameters:
 
-| Name    | Type | Description                   | Default    |
-| ------- | ---- | ----------------------------- | ---------- |
-| `N`     |      | Number of samples             | *required* |
-| `robot` |      | Robot model object            | *required* |
-| `mlow`  |      | Lower bound for random values | *required* |
-| `mhigh` |      | Upper bound for random values | *required* |
+| Name    | Type | Description                                                                                           | Default    |
+| ------- | ---- | ----------------------------------------------------------------------------------------------------- | ---------- |
+| `N`     |      | Number of samples                                                                                     | *required* |
+| `robot` |      | Robot model object                                                                                    | *required* |
+| `mlow`  |      | Lower bound for random values                                                                         | *required* |
+| `mhigh` |      | Upper bound for random values                                                                         | *required* |
+| `rng`   |      | None (NumPy's global state, as before), a seed or an np.random.Generator; see :mod:figaroh.tools.rng. | `None`     |
 
 Returns:
 
@@ -5698,7 +5721,7 @@ Returns:
 Source code in `src/figaroh/tools/randomdata.py`
 
 ```
-def generate_waypoints(N, robot, mlow, mhigh):
+def generate_waypoints(N, robot, mlow, mhigh, rng=None):
     """Generate random values for joint positions, velocities, accelerations.
 
     Args:
@@ -5706,10 +5729,13 @@ def generate_waypoints(N, robot, mlow, mhigh):
         robot: Robot model object
         mlow: Lower bound for random values
         mhigh: Upper bound for random values
+        rng: ``None`` (NumPy's global state, as before), a seed or an
+            ``np.random.Generator``; see :mod:`figaroh.tools.rng`.
 
     Returns:
         tuple: (q, v, a) joint position, velocity, acceleration arrays
     """
+    rng = resolve_rng(rng)
     has_backend = hasattr(robot, "backend")
     nq = robot.backend.nq if has_backend else robot.model.nq
     nv = robot.backend.nv if has_backend else robot.model.nv
@@ -5717,24 +5743,25 @@ def generate_waypoints(N, robot, mlow, mhigh):
     v = np.empty((1, nv))
     a = np.empty((1, nv))
     for i in range(N):
-        q = np.vstack((q, np.random.uniform(low=mlow, high=mhigh, size=(nq,))))
-        v = np.vstack((v, np.random.uniform(low=mlow, high=mhigh, size=(nv,))))
-        a = np.vstack((a, np.random.uniform(low=mlow, high=mhigh, size=(nv,))))
+        q = np.vstack((q, rng.uniform(low=mlow, high=mhigh, size=(nq,))))
+        v = np.vstack((v, rng.uniform(low=mlow, high=mhigh, size=(nv,))))
+        a = np.vstack((a, rng.uniform(low=mlow, high=mhigh, size=(nv,))))
     return q, v, a
 ```
 
-## `generate_waypoints_fext(N, robot, mlow, mhigh)`
+## `generate_waypoints_fext(N, robot, mlow, mhigh, rng=None)`
 
 Generate random values for joints with external forces.
 
 Parameters:
 
-| Name    | Type | Description                   | Default    |
-| ------- | ---- | ----------------------------- | ---------- |
-| `N`     |      | Number of samples             | *required* |
-| `robot` |      | Robot model object            | *required* |
-| `mlow`  |      | Lower bound for random values | *required* |
-| `mhigh` |      | Upper bound for random values | *required* |
+| Name    | Type | Description                                                                                           | Default    |
+| ------- | ---- | ----------------------------------------------------------------------------------------------------- | ---------- |
+| `N`     |      | Number of samples                                                                                     | *required* |
+| `robot` |      | Robot model object                                                                                    | *required* |
+| `mlow`  |      | Lower bound for random values                                                                         | *required* |
+| `mhigh` |      | Upper bound for random values                                                                         | *required* |
+| `rng`   |      | None (NumPy's global state, as before), a seed or an np.random.Generator; see :mod:figaroh.tools.rng. | `None`     |
 
 Returns:
 
@@ -5745,7 +5772,7 @@ Returns:
 Source code in `src/figaroh/tools/randomdata.py`
 
 ```
-def generate_waypoints_fext(N, robot, mlow, mhigh):
+def generate_waypoints_fext(N, robot, mlow, mhigh, rng=None):
     """Generate random values for joints with external forces.
 
     Args:
@@ -5753,10 +5780,13 @@ def generate_waypoints_fext(N, robot, mlow, mhigh):
         robot: Robot model object
         mlow: Lower bound for random values
         mhigh: Upper bound for random values
+        rng: ``None`` (NumPy's global state, as before), a seed or an
+            ``np.random.Generator``; see :mod:`figaroh.tools.rng`.
 
     Returns:
         tuple: (q, v, a) joint position, velocity, acceleration arrays
     """
+    rng = resolve_rng(rng)
     has_backend = hasattr(robot, "backend")
     nq = robot.backend.nq if has_backend else robot.model.nq
     nv = robot.backend.nv if has_backend else robot.model.nv
@@ -5767,13 +5797,13 @@ def generate_waypoints_fext(N, robot, mlow, mhigh):
     v = np.empty((1, nv))
     a = np.empty((1, nv))
     for i in range(N):
-        q_ = np.append(q0, np.random.uniform(low=mlow, high=mhigh, size=(nq - 7,)))
+        q_ = np.append(q0, rng.uniform(low=mlow, high=mhigh, size=(nq - 7,)))
         q = np.vstack((q, q_))
 
-        v_ = np.append(v0, np.random.uniform(low=mlow, high=mhigh, size=(nv - 6,)))
+        v_ = np.append(v0, rng.uniform(low=mlow, high=mhigh, size=(nv - 6,)))
         v = np.vstack((v, v_))
 
-        a_ = np.append(a0, np.random.uniform(low=mlow, high=mhigh, size=(nv - 6,)))
+        a_ = np.append(a0, rng.uniform(low=mlow, high=mhigh, size=(nv - 6,)))
         a = np.vstack((a, a_))
     return q, v, a
 ```

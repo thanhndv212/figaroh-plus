@@ -8,16 +8,16 @@ Use this workflow for features, bug fixes, documentation and maintenance. Develo
 
 ### One owner for each kind of information
 
-| Information                                              | Authoritative location               |
-| -------------------------------------------------------- | ------------------------------------ |
-| Product outcomes, priorities and milestone exit criteria | `ROADMAP.md`                         |
-| Current module boundaries, data flow and limitations     | `ARCHITECTURE.md`                    |
-| Design choices, alternatives and research                | `docs/decisions/`                    |
-| Task status, bugs, acceptance criteria and dependencies  | GitHub issues                        |
-| What changed in a release                                | `CHANGELOG.md`                       |
-| User instructions and API reference                      | `docs/source/` and source docstrings |
-| Contribution and release procedure                       | This file                            |
-| Agent environment, commands and implementation pitfalls  | `AGENTS.md`                          |
+| Information                                              | Authoritative location                               |
+| -------------------------------------------------------- | ---------------------------------------------------- |
+| Product outcomes, priorities and milestone exit criteria | `ROADMAP.md`                                         |
+| Current module boundaries, data flow and limitations     | `ARCHITECTURE.md`                                    |
+| Design choices, alternatives and research                | `docs/decisions/`                                    |
+| Task status, bugs, acceptance criteria and dependencies  | GitHub issues                                        |
+| What changed in a release                                | `CHANGELOG.md`; unreleased entries in `changelog.d/` |
+| User instructions and API reference                      | `docs/source/` and source docstrings                 |
+| Contribution and release procedure                       | This file                                            |
+| Agent environment, commands and implementation pitfalls  | `AGENTS.md`                                          |
 
 The site includes root roadmap/architecture documents directly. Update their canonical files rather than creating another copy. Keep detailed historical planning in the archive with an explicit historical banner.
 
@@ -32,9 +32,22 @@ The [identification/calibration delivery plan](https://thanhndv212.github.io/fig
 1. Branch from current `devel`: `feature/<issue>-<slug>`, `fix/<issue>-<slug>`, `docs/<slug>` or `chore/<slug>`. Keep a PR focused on one outcome.
 1. Implement the acceptance criteria. Fixes include a regression test that exposes the original failure; features include meaningful behavioral tests. Preserve unrelated changes and avoid bundling numerical changes with broad formatting. For existing lint debt, clean the touched files or separate the necessary cleanup into a reviewable preliminary commit.
 1. Run the [required validation](https://github.com/thanhndv212/figaroh-plus/blob/main/docs/development/validation.md). Record commands, environment, pass/fail/skip counts and relevant domain metrics. Fix failures; do not hide them with test exclusions or new skip markers.
-1. When one issue's implementation and local validation are complete, commit and push its focused branch and open a PR **against `devel`** using the template. Keep each completed issue in its own PR; independent work may continue on a separate branch. Include a changelog entry under `[Unreleased]` (including documentation reorganizations), user docs for changed behavior, and architecture/roadmap updates when their facts change.
-1. The maintainer reviews each PR. Agents must wait for the maintainer's explicit approval before merging; passing checks or a request to implement/open a PR does not authorize a merge. Address review comments and rerun affected checks. After approval and required checks pass on the current head, merge the focused feature/fix PR with a **merge commit** (not squash or rebase), so the PR's individual commits stay in `devel`'s history. If the approved scope changes materially, obtain a renewed review before merging. Use a Conventional Commit title, e.g. `fix(identification): preserve joint ordering`.
+1. When one issue's implementation and local validation are complete, commit and push its focused branch and open a PR **against `devel`** using the template. Keep each completed issue in its own PR; independent work may continue on a separate branch. Include a changelog entry as a fragment file in [`changelog.d/`](https://github.com/thanhndv212/figaroh-plus/tree/devel/changelog.d) (including documentation reorganizations), user docs for changed behavior, and architecture/roadmap updates when their facts change. Do not edit `CHANGELOG.md` itself; only the release PR does.
+1. The maintainer reviews each PR. Agents must wait for the maintainer's explicit approval before merging; passing checks or a request to implement/open a PR does not authorize a merge. Address review comments and rerun affected checks. After approval and required checks pass on the current head, merge the focused feature/fix PR with a **merge commit** (not squash or rebase), so the PR's individual commits stay in `devel`'s history. If the approved scope changes materially, obtain a renewed review before merging. Use a Conventional Commit title, e.g. `fix(identification): preserve joint ordering`. While the PR is open, keep it current as described in [Keeping a branch current](#keeping-a-branch-current).
 1. Close the issue with the merged PR linked. Because `main` is the default branch, `Closes #N` may not close it when merging into `devel`. Mark roadmap outcomes complete only after their exit criteria pass.
+
+#### Keeping a branch current
+
+Being behind `devel` is not a reason to update a branch. Update it only when GitHub reports a conflict, when CI on the branch needs a change that landed on `devel`, or when the maintainer asks. Update by rebasing, not by merging `devel` into the branch:
+
+```
+git fetch figaroh-plus
+git rebase figaroh-plus/devel
+pre-commit run --files $(git diff --name-only figaroh-plus/devel...)
+git push --force-with-lease
+```
+
+Rebase only your own branch. If someone else has commits on it or a branch built on top of it, agree first or merge instead. Rerun the validation the rebase could affect. Landing is unchanged: the PR is merged with a merge commit, so `devel` gets one merge per PR, and `git log --first-parent --oneline devel` lists the PRs in order.
 
 For triage, use one type (`bug`, `feature`, `docs`, `maintenance`), an area (`identification`, `calibration`, `optimal`, `backends`, `examples`, `tooling`) and a priority. Put only actionable, sufficiently specified issues into `Ready`; then use `In progress` → `In review` → `Done`. These are recommended tracker fields, not a claim that a GitHub Project or branch protection is configured.
 
@@ -58,7 +71,14 @@ Release sequence:
 
 1. Confirm the selected roadmap exit criteria and linked validation evidence on `devel`. Run full tests, package build/metadata checks and the affected example workflows. Record unsupported or untested platforms explicitly.
 
-1. Prepare the version and dated changelog on `devel` through a PR. Keep `pyproject.toml` and `src/figaroh/__init__.py` version strings aligned. In the same PR, revise `README.md` against the release: rewrite "What's new", rerun the Quickstart commands, check every claim (features, supported platforms, links) against the code and CI, and remove anything stale. Do the same for the figaroh-examples README (compatibility row, robot table, `requirements.txt` pin) in a paired examples PR. Also check that the maintainer's copyright notices, both the source file headers and `LICENSE`, end at the release year. In both repositories this command must print nothing:
+1. Prepare the version and dated changelog on `devel` through a PR. The version is the `__version__` string in `src/figaroh/__init__.py`; the build reads it from there, so `pyproject.toml` carries none. Build the changelog section from the fragments, then add the release's scope paragraph under its heading by hand:
+
+   ```
+   towncrier build --draft --version X.Y.Z   # review
+   towncrier build --yes --version X.Y.Z     # writes CHANGELOG.md, removes fragments
+   ```
+
+   In the same PR, revise `README.md` against the release: rewrite "What's new", rerun the Quickstart commands, check every claim (features, supported platforms, links) against the code and CI, and remove anything stale. Do the same for the figaroh-examples README (compatibility row, robot table, `requirements.txt` pin) in a paired examples PR. Also check that the maintainer's copyright notices, both the source file headers and `LICENSE`, end at the release year. In both repositories this command must print nothing:
 
    ```
    git grep -nE "Copyright (\[2021-[0-9]{4}\] Thanh Nguyen|[0-9-]+ Thanh D\. V\. Nguyen)" \
@@ -71,7 +91,7 @@ Release sequence:
 
 1. Merge `main` back into `devel` with a merge commit so it includes the release merge. This avoids repeated divergence at the next release.
 
-For an urgent released-code bug, branch `fix/<issue>-<slug>` from `main`, target `main`, validate and make a patch release, then back-merge into `devel`. For normal fixes, use `devel` and the next planned release.
+For an urgent released-code bug, branch `fix/<issue>-<slug>` from `main`, target `main`, validate and make a patch release, then back-merge into `devel`. The hotfix adds its own fragment and the patch release runs `towncrier build` on `main`, which consumes only the fragments on `main`; fragments that exist only on `devel` stay there for the next release. For normal fixes, use `devel` and the next planned release.
 
 #### Release candidate procedure (1.0.0)
 
@@ -81,7 +101,7 @@ The 1.0.0 soak uses release candidates `v1.0.0rc1`, `v1.0.0rc2`, and so on.
 
 1. **Freeze `devel`.** Announce the freeze on the release tracker issue. From then on only fixes for soak blockers land on `devel`, each as a focused PR.
 
-1. **Open the release PR into `main`.** Set the version to `1.0.0rc1` in `pyproject.toml` and `src/figaroh/__init__.py`, add the dated changelog section, and update the README as in release sequence step 2. Merge `devel` → `main` with a merge commit, then tag `v1.0.0rc1` on that merge commit.
+1. **Open the release PR into `main`.** Set the version to `1.0.0rc1` in `pyproject.toml` and `src/figaroh/__init__.py`, build the dated changelog section (`towncrier build`), and update the README as in release sequence step 2. Merge `devel` → `main` with a merge commit, then tag `v1.0.0rc1` on that merge commit.
 
 1. **Collect evidence on one core/examples pair.** Record both exact commit SHAs in the release PR and tracker issue, then record command, environment, and pass/fail/skip counts for each item:
 

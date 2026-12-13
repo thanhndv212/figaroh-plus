@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/figaroh-mark-light.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -2458,10 +2458,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#figaroh.utils.error_handling.FigarohExampleError" class="md-nav__link">
+  <a href="#figaroh.utils.error_handling.FigarohError" class="md-nav__link">
     <span class="md-ellipsis">
       
-        FigarohExampleError
+        FigarohError
       
     </span>
   </a>
@@ -3419,10 +3419,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#figaroh.utils.error_handling.FigarohExampleError" class="md-nav__link">
+  <a href="#figaroh.utils.error_handling.FigarohError" class="md-nav__link">
     <span class="md-ellipsis">
       
-        FigarohExampleError
+        FigarohError
       
     </span>
   </a>
@@ -3762,7 +3762,7 @@
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="FigarohExampleError (figaroh.utils.error_handling.FigarohExampleError)" href="#figaroh.utils.error_handling.FigarohExampleError">FigarohExampleError</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="FigarohError (figaroh.utils.error_handling.FigarohError)" href="#figaroh.utils.error_handling.FigarohError">FigarohError</a></code></p>
 
 
 
@@ -5554,29 +5554,7 @@ Defaults to 0.</p>
           </tr>
       </tbody>
     </table>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="AssertionError">AssertionError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If joint names are not found in robot model</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
+        <p>Raises:</p>
 
 
 <p><span class="doc-section-title">Examples:</span></p>
@@ -5597,9 +5575,7 @@ Defaults to 0.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/figaroh/utils/cubic_spline.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">175</span>
-<span class="normal">176</span>
-<span class="normal">177</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">177</span>
 <span class="normal">178</span>
 <span class="normal">179</span>
 <span class="normal">180</span>
@@ -5667,7 +5643,8 @@ Defaults to 0.</p>
 <span class="normal">242</span>
 <span class="normal">243</span>
 <span class="normal">244</span>
-<span class="normal">245</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">robot</span><span class="p">,</span> <span class="n">num_waypoints</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">active_joints</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">soft_lim</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+<span class="normal">245</span>
+<span class="normal">246</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">robot</span><span class="p">,</span> <span class="n">num_waypoints</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">active_joints</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">soft_lim</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Initialize the cubic spline trajectory generator.</span>
 
@@ -5680,7 +5657,6 @@ Defaults to 0.</p>
 <span class="sd">            Defaults to 0.</span>
 
 <span class="sd">    Raises:</span>
-<span class="sd">        AssertionError: If joint names are not found in robot model</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        ```python</span>
@@ -5770,8 +5746,7 @@ Defaults to 0.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/cubic_spline.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">247</span>
-<span class="normal">248</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">248</span>
 <span class="normal">249</span>
 <span class="normal">250</span>
 <span class="normal">251</span>
@@ -5844,7 +5819,11 @@ Defaults to 0.</p>
 <span class="normal">318</span>
 <span class="normal">319</span>
 <span class="normal">320</span>
-<span class="normal">321</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_active_config</span><span class="p">(</span>
+<span class="normal">321</span>
+<span class="normal">322</span>
+<span class="normal">323</span>
+<span class="normal">324</span>
+<span class="normal">325</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_active_config</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">freq</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
     <span class="n">time_points</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
@@ -5854,23 +5833,26 @@ Defaults to 0.</p>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Generate cubic splines on active joints"""</span>
     <span class="c1"># dimensions</span>
-    <span class="k">assert</span> <span class="p">(</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">dim_q</span> <span class="o">==</span> <span class="n">waypoints</span><span class="o">.</span><span class="n">shape</span>
-    <span class="p">),</span> <span class="s2">"(Pos) Check size </span><span class="se">\</span>
-<span class="s2">                                    (num_active_joints,num_waypoints)!"</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim_q</span> <span class="o">!=</span> <span class="n">waypoints</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"Position waypoints must have shape (num_active_joints, "</span>
+            <span class="sa">f</span><span class="s2">"num_waypoints) = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">dim_q</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">waypoints</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">pc</span> <span class="o">=</span> <span class="n">ndcurves</span><span class="o">.</span><span class="n">piecewise</span><span class="p">()</span>  <span class="c1"># set piecewise object to join segments</span>
 
     <span class="c1"># C_2 continuous at waypoints</span>
     <span class="k">if</span> <span class="n">vel_waypoints</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">acc_waypoints</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="c1"># dimensions</span>
-        <span class="k">assert</span> <span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">dim_v</span> <span class="o">==</span> <span class="n">vel_waypoints</span><span class="o">.</span><span class="n">shape</span>
-        <span class="p">),</span> <span class="s2">"(Vel) Check size</span><span class="se">\</span>
-<span class="s2">                                    (num_active_joints, num_waypoints)!"</span>
-        <span class="k">assert</span> <span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">dim_v</span> <span class="o">==</span> <span class="n">acc_waypoints</span><span class="o">.</span><span class="n">shape</span>
-        <span class="p">),</span> <span class="s2">"(Acc) Check size</span><span class="se">\</span>
-<span class="s2">                                    (num_active_joints, num_waypoints)!"</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim_v</span> <span class="o">!=</span> <span class="n">vel_waypoints</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"Velocity waypoints must have shape (num_active_joints, "</span>
+                <span class="sa">f</span><span class="s2">"num_waypoints) = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">dim_v</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">vel_waypoints</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim_v</span> <span class="o">!=</span> <span class="n">acc_waypoints</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"Acceleration waypoints must have shape (num_active_joints, "</span>
+                <span class="sa">f</span><span class="s2">"num_waypoints) = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">dim_v</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">acc_waypoints</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
 
         <span class="c1"># make exact cubic WITH constraints on vel and acc on both ends</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
@@ -6085,7 +6067,7 @@ specific accelerations at waypoints.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="AssertionError">AssertionError</span></code>
+                  <code><span title="ValueError">ValueError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -6127,11 +6109,7 @@ resulting trajectory enforces exact values at waypoints.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/cubic_spline.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">323</span>
-<span class="normal">324</span>
-<span class="normal">325</span>
-<span class="normal">326</span>
-<span class="normal">327</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">327</span>
 <span class="normal">328</span>
 <span class="normal">329</span>
 <span class="normal">330</span>
@@ -6213,7 +6191,11 @@ resulting trajectory enforces exact values at waypoints.</p>
 <span class="normal">406</span>
 <span class="normal">407</span>
 <span class="normal">408</span>
-<span class="normal">409</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_full_config</span><span class="p">(</span>
+<span class="normal">409</span>
+<span class="normal">410</span>
+<span class="normal">411</span>
+<span class="normal">412</span>
+<span class="normal">413</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_full_config</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">freq</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
     <span class="n">time_points</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
@@ -6255,7 +6237,7 @@ resulting trajectory enforces exact values at waypoints.</p>
 <span class="sd">            Where N = int(total_time * freq) + 1</span>
 
 <span class="sd">    Raises:</span>
-<span class="sd">        AssertionError: If waypoint dimensions don't match active joints</span>
+<span class="sd">        ValueError: If waypoint dimensions don't match active joints</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        Position-only trajectory:</span>
@@ -6452,11 +6434,7 @@ joint indices and violation types; callers report the outcome.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/cubic_spline.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">411</span>
-<span class="normal">412</span>
-<span class="normal">413</span>
-<span class="normal">414</span>
-<span class="normal">415</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">415</span>
 <span class="normal">416</span>
 <span class="normal">417</span>
 <span class="normal">418</span>
@@ -6543,7 +6521,11 @@ joint indices and violation types; callers report the outcome.</p>
 <span class="normal">499</span>
 <span class="normal">500</span>
 <span class="normal">501</span>
-<span class="normal">502</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_cfg_constraints</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">v</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tau</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">soft_lim</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+<span class="normal">502</span>
+<span class="normal">503</span>
+<span class="normal">504</span>
+<span class="normal">505</span>
+<span class="normal">506</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_cfg_constraints</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">v</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">tau</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">soft_lim</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Check joint constraints violation for trajectory configurations.</span>
 
@@ -6654,7 +6636,7 @@ joint indices and violation types; callers report the outcome.</p>
 
 
 <h2 id="figaroh.utils.cubic_spline.WaypointsGeneration" class="doc doc-heading">
-              <code class="highlight language-python"><span class="n">WaypointsGeneration</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">num_waypoints</span><span class="p">,</span> <span class="n">active_joints</span><span class="p">,</span> <span class="n">soft_lim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span></code>
+              <code class="highlight language-python"><span class="n">WaypointsGeneration</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">num_waypoints</span><span class="p">,</span> <span class="n">active_joints</span><span class="p">,</span> <span class="n">soft_lim</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 <a href="#figaroh.utils.cubic_spline.WaypointsGeneration" class="headerlink" title="Permanent link">&para;</a></h2>
 
@@ -6859,6 +6841,24 @@ Defaults to 0.</p>
                   <code>0</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>rng</code>
+            </td>
+            <td>
+                  <code>optional</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Random source for :meth:<code>gen_rand_wp</code>: <code>None</code>
+(NumPy's global state, as before), a seed or an
+<code>np.random.Generator</code>; see :mod:<code>figaroh.tools.rng</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -6878,11 +6878,7 @@ set_soft_limit_pool() for custom pool limits.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/figaroh/utils/cubic_spline.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">581</span>
-<span class="normal">582</span>
-<span class="normal">583</span>
-<span class="normal">584</span>
-<span class="normal">585</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">585</span>
 <span class="normal">586</span>
 <span class="normal">587</span>
 <span class="normal">588</span>
@@ -6904,7 +6900,29 @@ set_soft_limit_pool() for custom pool limits.</p>
 <span class="normal">604</span>
 <span class="normal">605</span>
 <span class="normal">606</span>
-<span class="normal">607</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">robot</span><span class="p">,</span> <span class="n">num_waypoints</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">active_joints</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">soft_lim</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+<span class="normal">607</span>
+<span class="normal">608</span>
+<span class="normal">609</span>
+<span class="normal">610</span>
+<span class="normal">611</span>
+<span class="normal">612</span>
+<span class="normal">613</span>
+<span class="normal">614</span>
+<span class="normal">615</span>
+<span class="normal">616</span>
+<span class="normal">617</span>
+<span class="normal">618</span>
+<span class="normal">619</span>
+<span class="normal">620</span>
+<span class="normal">621</span>
+<span class="normal">622</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">,</span>
+    <span class="n">robot</span><span class="p">,</span>
+    <span class="n">num_waypoints</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">active_joints</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span>
+    <span class="n">soft_lim</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+    <span class="n">rng</span><span class="p">:</span> <span class="n">RandomSource</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Initialize waypoint generation for cubic spline trajectories.</span>
 
@@ -6918,6 +6936,9 @@ set_soft_limit_pool() for custom pool limits.</p>
 <span class="sd">        active_joints (list): List of joint names to include in trajectory</span>
 <span class="sd">        soft_lim (float, optional): Soft limit reduction factor (0-1).</span>
 <span class="sd">            Defaults to 0.</span>
+<span class="sd">        rng (optional): Random source for :meth:`gen_rand_wp`: ``None``</span>
+<span class="sd">            (NumPy's global state, as before), a seed or an</span>
+<span class="sd">            ``np.random.Generator``; see :mod:`figaroh.tools.rng`.</span>
 
 <span class="sd">    Note:</span>
 <span class="sd">        The soft_lim parameter affects the base CubicSpline initialization</span>
@@ -6925,6 +6946,7 @@ set_soft_limit_pool() for custom pool limits.</p>
 <span class="sd">        set_soft_limit_pool() for custom pool limits.</span>
 <span class="sd">    """</span>
     <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">num_waypoints</span><span class="p">,</span> <span class="n">active_joints</span><span class="p">,</span> <span class="n">soft_lim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">rng</span> <span class="o">=</span> <span class="n">resolve_rng</span><span class="p">(</span><span class="n">rng</span><span class="p">)</span>
 
     <span class="bp">self</span><span class="o">.</span><span class="n">n_set</span> <span class="o">=</span> <span class="mi">10</span>  <span class="c1"># size of waypoints pool</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">pool_q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">n_set</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">act_idxq</span><span class="p">)))</span>
@@ -6964,22 +6986,7 @@ a specific range</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/cubic_spline.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">609</span>
-<span class="normal">610</span>
-<span class="normal">611</span>
-<span class="normal">612</span>
-<span class="normal">613</span>
-<span class="normal">614</span>
-<span class="normal">615</span>
-<span class="normal">616</span>
-<span class="normal">617</span>
-<span class="normal">618</span>
-<span class="normal">619</span>
-<span class="normal">620</span>
-<span class="normal">621</span>
-<span class="normal">622</span>
-<span class="normal">623</span>
-<span class="normal">624</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">624</span>
 <span class="normal">625</span>
 <span class="normal">626</span>
 <span class="normal">627</span>
@@ -7021,16 +7028,33 @@ a specific range</p>
 <span class="normal">663</span>
 <span class="normal">664</span>
 <span class="normal">665</span>
-<span class="normal">666</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">gen_rand_pool</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">soft_limit_pool</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">666</span>
+<span class="normal">667</span>
+<span class="normal">668</span>
+<span class="normal">669</span>
+<span class="normal">670</span>
+<span class="normal">671</span>
+<span class="normal">672</span>
+<span class="normal">673</span>
+<span class="normal">674</span>
+<span class="normal">675</span>
+<span class="normal">676</span>
+<span class="normal">677</span>
+<span class="normal">678</span>
+<span class="normal">679</span>
+<span class="normal">680</span>
+<span class="normal">681</span>
+<span class="normal">682</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">gen_rand_pool</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">soft_limit_pool</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Generate a uniformly distributed waypoint pool of pos/vel/acc over</span>
 <span class="sd">    a specific range</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">soft_limit_pool</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">soft_limit_pool</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">soft_limit_pool_default</span>
-    <span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">soft_limit_pool</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span>
-        <span class="mi">3</span><span class="p">,</span>
-        <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">act_idxq</span><span class="p">),</span>
-    <span class="p">),</span> <span class="s2">"input a vector of soft limit pool with a shape of (3, len(activejoints)"</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">soft_limit_pool</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">act_idxq</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"soft_limit_pool must have shape (3, len(active joints)) = "</span>
+            <span class="sa">f</span><span class="s2">"(3, </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">act_idxq</span><span class="p">)</span><span class="si">}</span><span class="s2">), got </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">soft_limit_pool</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
     <span class="n">lim_q</span> <span class="o">=</span> <span class="n">soft_limit_pool</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span>
     <span class="n">lim_dq</span> <span class="o">=</span> <span class="n">soft_limit_pool</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]</span>
     <span class="n">lim_ddq</span> <span class="o">=</span> <span class="n">soft_limit_pool</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="p">:]</span>
@@ -7103,23 +7127,7 @@ Or, set vel and/or acc at waypoints to be zero</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/cubic_spline.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">676</span>
-<span class="normal">677</span>
-<span class="normal">678</span>
-<span class="normal">679</span>
-<span class="normal">680</span>
-<span class="normal">681</span>
-<span class="normal">682</span>
-<span class="normal">683</span>
-<span class="normal">684</span>
-<span class="normal">685</span>
-<span class="normal">686</span>
-<span class="normal">687</span>
-<span class="normal">688</span>
-<span class="normal">689</span>
-<span class="normal">690</span>
-<span class="normal">691</span>
-<span class="normal">692</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">692</span>
 <span class="normal">693</span>
 <span class="normal">694</span>
 <span class="normal">695</span>
@@ -7181,7 +7189,21 @@ Or, set vel and/or acc at waypoints to be zero</p>
 <span class="normal">751</span>
 <span class="normal">752</span>
 <span class="normal">753</span>
-<span class="normal">754</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">gen_rand_wp</span><span class="p">(</span>
+<span class="normal">754</span>
+<span class="normal">755</span>
+<span class="normal">756</span>
+<span class="normal">757</span>
+<span class="normal">758</span>
+<span class="normal">759</span>
+<span class="normal">760</span>
+<span class="normal">761</span>
+<span class="normal">762</span>
+<span class="normal">763</span>
+<span class="normal">764</span>
+<span class="normal">765</span>
+<span class="normal">766</span>
+<span class="normal">767</span>
+<span class="normal">768</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">gen_rand_wp</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">wp_init</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">vel_wp_init</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
@@ -7201,7 +7223,7 @@ Or, set vel and/or acc at waypoints to be zero</p>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">act_idxq</span><span class="p">)):</span>
             <span class="n">repeat_</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="k">while</span> <span class="n">repeat_</span><span class="p">:</span>
-                <span class="n">wps_rand</span><span class="p">[</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span><span class="p">),</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span>
+                <span class="n">wps_rand</span><span class="p">[</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span><span class="p">),</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">pool_q</span><span class="p">[:,</span> <span class="n">i</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span> <span class="o">-</span> <span class="mi">1</span>
                 <span class="p">)</span>
                 <span class="n">repeat_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">check_repeat_wp</span><span class="p">(</span>
@@ -7211,7 +7233,7 @@ Or, set vel and/or acc at waypoints to be zero</p>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">act_idxq</span><span class="p">)):</span>
             <span class="n">repeat_</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="k">while</span> <span class="n">repeat_</span><span class="p">:</span>
-                <span class="n">wps_rand</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span>
+                <span class="n">wps_rand</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">pool_q</span><span class="p">[:,</span> <span class="n">i</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span>
                 <span class="p">)</span>
                 <span class="n">repeat_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">check_repeat_wp</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">wps_rand</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]))</span>
@@ -7221,8 +7243,8 @@ Or, set vel and/or acc at waypoints to be zero</p>
             <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">act_idxv</span><span class="p">)):</span>
                 <span class="n">repeat_</span> <span class="o">=</span> <span class="kc">True</span>
                 <span class="k">while</span> <span class="n">repeat_</span><span class="p">:</span>
-                    <span class="n">vel_wps_rand</span><span class="p">[</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span><span class="p">),</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-                        <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pool_dq</span><span class="p">[:,</span> <span class="n">i</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+                    <span class="n">vel_wps_rand</span><span class="p">[</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span><span class="p">),</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">pool_dq</span><span class="p">[:,</span> <span class="n">i</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span> <span class="o">-</span> <span class="mi">1</span>
                     <span class="p">)</span>
                     <span class="n">repeat_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">check_repeat_wp</span><span class="p">(</span>
                         <span class="nb">list</span><span class="p">(</span><span class="n">vel_wps_rand</span><span class="p">[</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span><span class="p">),</span> <span class="n">i</span><span class="p">])</span>
@@ -7232,7 +7254,7 @@ Or, set vel and/or acc at waypoints to be zero</p>
             <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">act_idxv</span><span class="p">)):</span>
                 <span class="n">repeat_</span> <span class="o">=</span> <span class="kc">True</span>
                 <span class="k">while</span> <span class="n">repeat_</span><span class="p">:</span>
-                    <span class="n">vel_wps_rand</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span>
+                    <span class="n">vel_wps_rand</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">pool_dq</span><span class="p">[:,</span> <span class="n">i</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span>
                     <span class="p">)</span>
                     <span class="n">repeat_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">check_repeat_wp</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">vel_wps_rand</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]))</span>
@@ -7242,10 +7264,8 @@ Or, set vel and/or acc at waypoints to be zero</p>
             <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">act_idxv</span><span class="p">)):</span>
                 <span class="n">repeat_</span> <span class="o">=</span> <span class="kc">True</span>
                 <span class="k">while</span> <span class="n">repeat_</span><span class="p">:</span>
-                    <span class="n">acc_wps_rand</span><span class="p">[</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span><span class="p">),</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-                        <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span>
-                            <span class="bp">self</span><span class="o">.</span><span class="n">pool_ddq</span><span class="p">[:,</span> <span class="n">i</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span> <span class="o">-</span> <span class="mi">1</span>
-                        <span class="p">)</span>
+                    <span class="n">acc_wps_rand</span><span class="p">[</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span><span class="p">),</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">pool_ddq</span><span class="p">[:,</span> <span class="n">i</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span> <span class="o">-</span> <span class="mi">1</span>
                     <span class="p">)</span>
                     <span class="n">repeat_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">check_repeat_wp</span><span class="p">(</span>
                         <span class="nb">list</span><span class="p">(</span><span class="n">acc_wps_rand</span><span class="p">[</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span><span class="p">),</span> <span class="n">i</span><span class="p">])</span>
@@ -7255,7 +7275,7 @@ Or, set vel and/or acc at waypoints to be zero</p>
             <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">act_idxv</span><span class="p">)):</span>
                 <span class="n">repeat_</span> <span class="o">=</span> <span class="kc">True</span>
                 <span class="k">while</span> <span class="n">repeat_</span><span class="p">:</span>
-                    <span class="n">acc_wps_rand</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span>
+                    <span class="n">acc_wps_rand</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">pool_ddq</span><span class="p">[:,</span> <span class="n">i</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_waypoints</span>
                     <span class="p">)</span>
                     <span class="n">repeat_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">check_repeat_wp</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">acc_wps_rand</span><span class="p">[:,</span> <span class="n">i</span><span class="p">]))</span>
@@ -7283,21 +7303,7 @@ with default: zero vel and zero acc</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/cubic_spline.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">756</span>
-<span class="normal">757</span>
-<span class="normal">758</span>
-<span class="normal">759</span>
-<span class="normal">760</span>
-<span class="normal">761</span>
-<span class="normal">762</span>
-<span class="normal">763</span>
-<span class="normal">764</span>
-<span class="normal">765</span>
-<span class="normal">766</span>
-<span class="normal">767</span>
-<span class="normal">768</span>
-<span class="normal">769</span>
-<span class="normal">770</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">770</span>
 <span class="normal">771</span>
 <span class="normal">772</span>
 <span class="normal">773</span>
@@ -7306,7 +7312,21 @@ with default: zero vel and zero acc</p>
 <span class="normal">776</span>
 <span class="normal">777</span>
 <span class="normal">778</span>
-<span class="normal">779</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">gen_equal_wp</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">wp_init</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">vel_wp_init</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">acc_wp_init</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">779</span>
+<span class="normal">780</span>
+<span class="normal">781</span>
+<span class="normal">782</span>
+<span class="normal">783</span>
+<span class="normal">784</span>
+<span class="normal">785</span>
+<span class="normal">786</span>
+<span class="normal">787</span>
+<span class="normal">788</span>
+<span class="normal">789</span>
+<span class="normal">790</span>
+<span class="normal">791</span>
+<span class="normal">792</span>
+<span class="normal">793</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">gen_equal_wp</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">wp_init</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">vel_wp_init</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">acc_wp_init</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Generate equal waypoints everywhere same as first waypoints</span>
 <span class="sd">    with default: zero vel and zero acc</span>
 <span class="sd">    """</span>
@@ -7505,9 +7525,7 @@ with consistent styling and formats across different analysis types.</p>
 <span class="normal">83</span>
 <span class="normal">84</span>
 <span class="normal">85</span>
-<span class="normal">86</span>
-<span class="normal">87</span>
-<span class="normal">88</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<span class="normal">86</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">task_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
     <span class="n">robot_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"robot"</span><span class="p">,</span>
@@ -7524,12 +7542,10 @@ with consistent styling and formats across different analysis types.</p>
 <span class="sd">    """</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">task_type</span> <span class="o">=</span> <span class="n">task_type</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">robot_name</span> <span class="o">=</span> <span class="n">robot_name</span>
-    <span class="k">assert</span> <span class="p">(</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">task_type</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">PLOT_STYLES</span>
-    <span class="p">),</span> <span class="sa">f</span><span class="s2">"Unsupported task type: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">task_type</span><span class="si">}</span><span class="s2">"</span>
-    <span class="k">assert</span> <span class="p">(</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">task_type</span> <span class="o">==</span> <span class="n">results_data</span><span class="p">[</span><span class="s2">"task type"</span><span class="p">]</span> <span class="k">if</span> <span class="n">results_data</span> <span class="k">else</span> <span class="kc">True</span>
-    <span class="p">),</span> <span class="s2">"Results data must match task type"</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">task_type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">PLOT_STYLES</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unsupported task type: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">task_type</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">results_data</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">task_type</span> <span class="o">!=</span> <span class="n">results_data</span><span class="p">[</span><span class="s2">"task type"</span><span class="p">]:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Results data must match task type"</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">result</span> <span class="o">=</span> <span class="n">results_data</span> <span class="ow">or</span> <span class="p">{}</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">logger</span> <span class="o">=</span> <span class="n">setup_example_logging</span><span class="p">()</span>
 
@@ -7694,7 +7710,9 @@ with consistent styling and formats across different analysis types.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/results_manager.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 90</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 88</span>
+<span class="normal"> 89</span>
+<span class="normal"> 90</span>
 <span class="normal"> 91</span>
 <span class="normal"> 92</span>
 <span class="normal"> 93</span>
@@ -7832,9 +7850,7 @@ with consistent styling and formats across different analysis types.</p>
 <span class="normal">225</span>
 <span class="normal">226</span>
 <span class="normal">227</span>
-<span class="normal">228</span>
-<span class="normal">229</span>
-<span class="normal">230</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_calibration_results</span><span class="p">(</span>
+<span class="normal">228</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_calibration_results</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">measured_poses</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">estimated_poses</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -8143,7 +8159,9 @@ without knowing the joint count.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/results_manager.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">232</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">230</span>
+<span class="normal">231</span>
+<span class="normal">232</span>
 <span class="normal">233</span>
 <span class="normal">234</span>
 <span class="normal">235</span>
@@ -8251,9 +8269,7 @@ without knowing the joint count.</p>
 <span class="normal">337</span>
 <span class="normal">338</span>
 <span class="normal">339</span>
-<span class="normal">340</span>
-<span class="normal">341</span>
-<span class="normal">342</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_identification_results</span><span class="p">(</span>
+<span class="normal">340</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_identification_results</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">tau_measured</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">tau_identified</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -8481,7 +8497,9 @@ without knowing the joint count.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/results_manager.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">344</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
 <span class="normal">345</span>
 <span class="normal">346</span>
 <span class="normal">347</span>
@@ -8528,9 +8546,7 @@ without knowing the joint count.</p>
 <span class="normal">388</span>
 <span class="normal">389</span>
 <span class="normal">390</span>
-<span class="normal">391</span>
-<span class="normal">392</span>
-<span class="normal">393</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_optimal_calibration_results</span><span class="p">(</span>
+<span class="normal">391</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_optimal_calibration_results</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">configurations</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span>
     <span class="n">weights</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
@@ -8719,7 +8735,9 @@ joints; without them every column is plotted, which requires
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/results_manager.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">395</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">393</span>
+<span class="normal">394</span>
+<span class="normal">395</span>
 <span class="normal">396</span>
 <span class="normal">397</span>
 <span class="normal">398</span>
@@ -8843,9 +8861,7 @@ joints; without them every column is plotted, which requires
 <span class="normal">516</span>
 <span class="normal">517</span>
 <span class="normal">518</span>
-<span class="normal">519</span>
-<span class="normal">520</span>
-<span class="normal">521</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_optimal_trajectory_results</span><span class="p">(</span>
+<span class="normal">519</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_optimal_trajectory_results</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">trajectories</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
     <span class="n">condition_number</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
@@ -9096,7 +9112,9 @@ joints; without them every column is plotted, which requires
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/results_manager.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">523</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">521</span>
+<span class="normal">522</span>
+<span class="normal">523</span>
 <span class="normal">524</span>
 <span class="normal">525</span>
 <span class="normal">526</span>
@@ -9168,9 +9186,7 @@ joints; without them every column is plotted, which requires
 <span class="normal">592</span>
 <span class="normal">593</span>
 <span class="normal">594</span>
-<span class="normal">595</span>
-<span class="normal">596</span>
-<span class="normal">597</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_results</span><span class="p">(</span>
+<span class="normal">595</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_results</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">results</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">output_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"results"</span><span class="p">,</span>
@@ -9244,7 +9260,7 @@ joints; without them every column is plotted, which requires
 
     <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error saving results: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-        <span class="k">raise</span> <span class="n">FigarohExampleError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Failed to save results: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="n">FigarohError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Failed to save results: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -9279,7 +9295,9 @@ previously duplicated this same try/except pattern around a call into
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/results_manager.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">869</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">867</span>
+<span class="normal">868</span>
+<span class="normal">869</span>
 <span class="normal">870</span>
 <span class="normal">871</span>
 <span class="normal">872</span>
@@ -9294,9 +9312,7 @@ previously duplicated this same try/except pattern around a call into
 <span class="normal">881</span>
 <span class="normal">882</span>
 <span class="normal">883</span>
-<span class="normal">884</span>
-<span class="normal">885</span>
-<span class="normal">886</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_with_fallback</span><span class="p">(</span>
+<span class="normal">884</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_with_fallback</span><span class="p">(</span>
     <span class="n">primary</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="kc">None</span><span class="p">],</span>
     <span class="n">fallback</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="kc">None</span><span class="p">],</span>
     <span class="n">logger</span><span class="p">:</span> <span class="n">logging</span><span class="o">.</span><span class="n">Logger</span><span class="p">,</span>
@@ -9336,7 +9352,9 @@ previously duplicated this same try/except pattern around a call into
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/results_manager.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">890</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">888</span>
+<span class="normal">889</span>
+<span class="normal">890</span>
 <span class="normal">891</span>
 <span class="normal">892</span>
 <span class="normal">893</span>
@@ -9344,9 +9362,7 @@ previously duplicated this same try/except pattern around a call into
 <span class="normal">895</span>
 <span class="normal">896</span>
 <span class="normal">897</span>
-<span class="normal">898</span>
-<span class="normal">899</span>
-<span class="normal">900</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_calibration_results</span><span class="p">(</span><span class="n">measured_poses</span><span class="p">,</span> <span class="n">estimated_poses</span><span class="p">,</span> <span class="n">residuals</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="normal">898</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_calibration_results</span><span class="p">(</span><span class="n">measured_poses</span><span class="p">,</span> <span class="n">estimated_poses</span><span class="p">,</span> <span class="n">residuals</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Plot calibration results (convenience function)."""</span>
     <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
         <span class="s2">"plot_calibration_results is deprecated in 1.0, will be removed in 2.0; use ResultsManager.plot_calibration_results"</span><span class="p">,</span>
@@ -9379,7 +9395,9 @@ previously duplicated this same try/except pattern around a call into
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/results_manager.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">903</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">901</span>
+<span class="normal">902</span>
+<span class="normal">903</span>
 <span class="normal">904</span>
 <span class="normal">905</span>
 <span class="normal">906</span>
@@ -9387,9 +9405,7 @@ previously duplicated this same try/except pattern around a call into
 <span class="normal">908</span>
 <span class="normal">909</span>
 <span class="normal">910</span>
-<span class="normal">911</span>
-<span class="normal">912</span>
-<span class="normal">913</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_identification_results</span><span class="p">(</span><span class="n">tau_measured</span><span class="p">,</span> <span class="n">tau_identified</span><span class="p">,</span> <span class="n">parameters</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="normal">911</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_identification_results</span><span class="p">(</span><span class="n">tau_measured</span><span class="p">,</span> <span class="n">tau_identified</span><span class="p">,</span> <span class="n">parameters</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Plot identification results (convenience function)."""</span>
     <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
         <span class="s2">"plot_identification_results is deprecated in 1.0, will be removed in 2.0; use ResultsManager.plot_identification_results"</span><span class="p">,</span>
@@ -9422,15 +9438,15 @@ previously duplicated this same try/except pattern around a call into
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/results_manager.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">916</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">914</span>
+<span class="normal">915</span>
+<span class="normal">916</span>
 <span class="normal">917</span>
 <span class="normal">918</span>
 <span class="normal">919</span>
 <span class="normal">920</span>
 <span class="normal">921</span>
-<span class="normal">922</span>
-<span class="normal">923</span>
-<span class="normal">924</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_results</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">task_type</span><span class="p">,</span> <span class="n">output_dir</span><span class="o">=</span><span class="s2">"results"</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="normal">922</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_results</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">task_type</span><span class="p">,</span> <span class="n">output_dir</span><span class="o">=</span><span class="s2">"results"</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Save results (convenience function)."""</span>
     <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
         <span class="s2">"save_results is deprecated in 1.0, will be removed in 2.0; use ResultsManager.save_results"</span><span class="p">,</span>
@@ -9488,11 +9504,11 @@ utilities for robot identification and calibration workflows.</p>
 
 
 
-<h2 id="figaroh.utils.error_handling.FigarohExampleError" class="doc doc-heading">
-            <code>FigarohExampleError</code>
+<h2 id="figaroh.utils.error_handling.FigarohError" class="doc doc-heading">
+            <code>FigarohError</code>
 
 
-<a href="#figaroh.utils.error_handling.FigarohExampleError" class="headerlink" title="Permanent link">&para;</a></h2>
+<a href="#figaroh.utils.error_handling.FigarohError" class="headerlink" title="Permanent link">&para;</a></h2>
 
 
     <div class="doc doc-contents ">
@@ -9501,7 +9517,7 @@ utilities for robot identification and calibration workflows.</p>
 
 
 
-        <p>Base exception for FIGAROH examples.</p>
+        <p>Base exception for the errors FIGAROH raises itself.</p>
 
 
 
@@ -9528,7 +9544,7 @@ utilities for robot identification and calibration workflows.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="FigarohExampleError (figaroh.utils.error_handling.FigarohExampleError)" href="#figaroh.utils.error_handling.FigarohExampleError">FigarohExampleError</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="FigarohError (figaroh.utils.error_handling.FigarohError)" href="#figaroh.utils.error_handling.FigarohError">FigarohError</a></code></p>
 
 
 
@@ -9559,7 +9575,7 @@ utilities for robot identification and calibration workflows.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="FigarohExampleError (figaroh.utils.error_handling.FigarohExampleError)" href="#figaroh.utils.error_handling.FigarohExampleError">FigarohExampleError</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="FigarohError (figaroh.utils.error_handling.FigarohError)" href="#figaroh.utils.error_handling.FigarohError">FigarohError</a></code></p>
 
 
 
@@ -9590,7 +9606,7 @@ utilities for robot identification and calibration workflows.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="FigarohExampleError (figaroh.utils.error_handling.FigarohExampleError)" href="#figaroh.utils.error_handling.FigarohExampleError">FigarohExampleError</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="FigarohError (figaroh.utils.error_handling.FigarohError)" href="#figaroh.utils.error_handling.FigarohError">FigarohError</a></code></p>
 
 
 
@@ -9621,7 +9637,7 @@ utilities for robot identification and calibration workflows.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="FigarohExampleError (figaroh.utils.error_handling.FigarohExampleError)" href="#figaroh.utils.error_handling.FigarohExampleError">FigarohExampleError</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="FigarohError (figaroh.utils.error_handling.FigarohError)" href="#figaroh.utils.error_handling.FigarohError">FigarohError</a></code></p>
 
 
 
@@ -9652,7 +9668,7 @@ utilities for robot identification and calibration workflows.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="FigarohExampleError (figaroh.utils.error_handling.FigarohExampleError)" href="#figaroh.utils.error_handling.FigarohExampleError">FigarohExampleError</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="FigarohError (figaroh.utils.error_handling.FigarohError)" href="#figaroh.utils.error_handling.FigarohError">FigarohError</a></code></p>
 
 
 
@@ -9683,7 +9699,7 @@ utilities for robot identification and calibration workflows.</p>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="FigarohExampleError (figaroh.utils.error_handling.FigarohExampleError)" href="#figaroh.utils.error_handling.FigarohExampleError">FigarohExampleError</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="FigarohError (figaroh.utils.error_handling.FigarohError)" href="#figaroh.utils.error_handling.FigarohError">FigarohError</a></code></p>
 
 
 
@@ -9726,10 +9742,10 @@ utilities for robot identification and calibration workflows.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/figaroh/utils/error_handling.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">350</span>
-<span class="normal">351</span>
-<span class="normal">352</span>
-<span class="normal">353</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">operation_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">raise_on_error</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">353</span>
+<span class="normal">354</span>
+<span class="normal">355</span>
+<span class="normal">356</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">operation_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">raise_on_error</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">operation_name</span> <span class="o">=</span> <span class="n">operation_name</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">raise_on_error</span> <span class="o">=</span> <span class="n">raise_on_error</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">error</span> <span class="o">=</span> <span class="kc">None</span>
@@ -9828,10 +9844,7 @@ utilities for robot identification and calibration workflows.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/error_handling.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 85</span>
-<span class="normal"> 86</span>
-<span class="normal"> 87</span>
-<span class="normal"> 88</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 88</span>
 <span class="normal"> 89</span>
 <span class="normal"> 90</span>
 <span class="normal"> 91</span>
@@ -9846,7 +9859,10 @@ utilities for robot identification and calibration workflows.</p>
 <span class="normal">100</span>
 <span class="normal">101</span>
 <span class="normal">102</span>
-<span class="normal">103</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_robot_config</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="normal">103</span>
+<span class="normal">104</span>
+<span class="normal">105</span>
+<span class="normal">106</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_robot_config</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Validate robot configuration dictionary.</span>
 
@@ -9989,10 +10005,7 @@ utilities for robot identification and calibration workflows.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/error_handling.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">106</span>
-<span class="normal">107</span>
-<span class="normal">108</span>
-<span class="normal">109</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">109</span>
 <span class="normal">110</span>
 <span class="normal">111</span>
 <span class="normal">112</span>
@@ -10033,7 +10046,10 @@ utilities for robot identification and calibration workflows.</p>
 <span class="normal">147</span>
 <span class="normal">148</span>
 <span class="normal">149</span>
-<span class="normal">150</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_trajectory_data</span><span class="p">(</span>
+<span class="normal">150</span>
+<span class="normal">151</span>
+<span class="normal">152</span>
+<span class="normal">153</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_trajectory_data</span><span class="p">(</span>
     <span class="n">q</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
     <span class="n">qd</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">qdd</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -10202,10 +10218,7 @@ utilities for robot identification and calibration workflows.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/error_handling.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">153</span>
-<span class="normal">154</span>
-<span class="normal">155</span>
-<span class="normal">156</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">156</span>
 <span class="normal">157</span>
 <span class="normal">158</span>
 <span class="normal">159</span>
@@ -10231,7 +10244,10 @@ utilities for robot identification and calibration workflows.</p>
 <span class="normal">179</span>
 <span class="normal">180</span>
 <span class="normal">181</span>
-<span class="normal">182</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_numeric_range</span><span class="p">(</span>
+<span class="normal">182</span>
+<span class="normal">183</span>
+<span class="normal">184</span>
+<span class="normal">185</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_numeric_range</span><span class="p">(</span>
     <span class="n">value</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span>
     <span class="n">min_val</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">max_val</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -10337,10 +10353,7 @@ utilities for robot identification and calibration workflows.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/error_handling.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">186</span>
-<span class="normal">187</span>
-<span class="normal">188</span>
-<span class="normal">189</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">189</span>
 <span class="normal">190</span>
 <span class="normal">191</span>
 <span class="normal">192</span>
@@ -10355,7 +10368,10 @@ utilities for robot identification and calibration workflows.</p>
 <span class="normal">201</span>
 <span class="normal">202</span>
 <span class="normal">203</span>
-<span class="normal">204</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_robot_initialization</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="n">F</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">F</span><span class="p">:</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_robot_initialization</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="n">F</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">F</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Decorator to validate robot initialization.</span>
 
@@ -10450,10 +10466,7 @@ utilities for robot identification and calibration workflows.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/error_handling.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">207</span>
-<span class="normal">208</span>
-<span class="normal">209</span>
-<span class="normal">210</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">210</span>
 <span class="normal">211</span>
 <span class="normal">212</span>
 <span class="normal">213</span>
@@ -10478,7 +10491,10 @@ utilities for robot identification and calibration workflows.</p>
 <span class="normal">232</span>
 <span class="normal">233</span>
 <span class="normal">234</span>
-<span class="normal">235</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_input_data</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="n">F</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">F</span><span class="p">:</span>
+<span class="normal">235</span>
+<span class="normal">236</span>
+<span class="normal">237</span>
+<span class="normal">238</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">validate_input_data</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="n">F</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">F</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Decorator to validate input data for processing functions.</span>
 
@@ -10583,10 +10599,7 @@ utilities for robot identification and calibration workflows.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/error_handling.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">238</span>
-<span class="normal">239</span>
-<span class="normal">240</span>
-<span class="normal">241</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">241</span>
 <span class="normal">242</span>
 <span class="normal">243</span>
 <span class="normal">244</span>
@@ -10604,7 +10617,10 @@ utilities for robot identification and calibration workflows.</p>
 <span class="normal">256</span>
 <span class="normal">257</span>
 <span class="normal">258</span>
-<span class="normal">259</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">handle_calibration_errors</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="n">F</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">F</span><span class="p">:</span>
+<span class="normal">259</span>
+<span class="normal">260</span>
+<span class="normal">261</span>
+<span class="normal">262</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">handle_calibration_errors</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="n">F</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">F</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Decorator to handle calibration-specific errors.</span>
 
@@ -10702,10 +10718,7 @@ utilities for robot identification and calibration workflows.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/error_handling.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">262</span>
-<span class="normal">263</span>
-<span class="normal">264</span>
-<span class="normal">265</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">265</span>
 <span class="normal">266</span>
 <span class="normal">267</span>
 <span class="normal">268</span>
@@ -10723,7 +10736,10 @@ utilities for robot identification and calibration workflows.</p>
 <span class="normal">280</span>
 <span class="normal">281</span>
 <span class="normal">282</span>
-<span class="normal">283</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">handle_identification_errors</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="n">F</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">F</span><span class="p">:</span>
+<span class="normal">283</span>
+<span class="normal">284</span>
+<span class="normal">285</span>
+<span class="normal">286</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">handle_identification_errors</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="n">F</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">F</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Decorator to handle identification-specific errors.</span>
 
@@ -10851,10 +10867,7 @@ utilities for robot identification and calibration workflows.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/error_handling.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">286</span>
-<span class="normal">287</span>
-<span class="normal">288</span>
-<span class="normal">289</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">289</span>
 <span class="normal">290</span>
 <span class="normal">291</span>
 <span class="normal">292</span>
@@ -10868,7 +10881,10 @@ utilities for robot identification and calibration workflows.</p>
 <span class="normal">300</span>
 <span class="normal">301</span>
 <span class="normal">302</span>
-<span class="normal">303</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">safe_execute</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="n">F</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="normal">303</span>
+<span class="normal">304</span>
+<span class="normal">305</span>
+<span class="normal">306</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">safe_execute</span><span class="p">(</span><span class="n">func</span><span class="p">:</span> <span class="n">F</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Safely execute a function and return (success, result_or_error).</span>
 
@@ -10978,10 +10994,7 @@ utilities for robot identification and calibration workflows.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/utils/error_handling.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">307</span>
-<span class="normal">308</span>
-<span class="normal">309</span>
-<span class="normal">310</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">310</span>
 <span class="normal">311</span>
 <span class="normal">312</span>
 <span class="normal">313</span>
@@ -11014,7 +11027,10 @@ utilities for robot identification and calibration workflows.</p>
 <span class="normal">340</span>
 <span class="normal">341</span>
 <span class="normal">342</span>
-<span class="normal">343</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">setup_example_logging</span><span class="p">(</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
+<span class="normal">345</span>
+<span class="normal">346</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">setup_example_logging</span><span class="p">(</span>
     <span class="n">log_level</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"INFO"</span><span class="p">,</span> <span class="n">log_file</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">logging</span><span class="o">.</span><span class="n">Logger</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>

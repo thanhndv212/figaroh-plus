@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/figaroh-mark-light.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -3425,7 +3425,7 @@ print(f"RMS error: {results.rms_error}")</p>
 
 
 <h3 id="figaroh.integration.api.RobotIdentificationSystem.identify_parameters" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">identify_parameters</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">data_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">truncate</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">decimate</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">decimation_factor</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">zero_tolerance</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">plotting</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">save_results</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="n">identify_parameters</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">data_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">truncate</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">decimate</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">decimation_factor</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">zero_tolerance</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">plotting</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">save_results</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">report</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></code>
 
 <a href="#figaroh.integration.api.RobotIdentificationSystem.identify_parameters" class="headerlink" title="Permanent link">&para;</a></h3>
 
@@ -3571,6 +3571,23 @@ print(f"RMS error: {results.rms_error}")</p>
             </td>
             <td>
                   <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>report</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether to print the terminal quality report. Unset
+(<code>None</code>) means True with a <code>FutureWarning</code>: from 2.0
+the default is False.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -3789,7 +3806,18 @@ print(f"RMS error: {results.rms_error}")</p>
 <span class="normal">391</span>
 <span class="normal">392</span>
 <span class="normal">393</span>
-<span class="normal">394</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">identify_parameters</span><span class="p">(</span>
+<span class="normal">394</span>
+<span class="normal">395</span>
+<span class="normal">396</span>
+<span class="normal">397</span>
+<span class="normal">398</span>
+<span class="normal">399</span>
+<span class="normal">400</span>
+<span class="normal">401</span>
+<span class="normal">402</span>
+<span class="normal">403</span>
+<span class="normal">404</span>
+<span class="normal">405</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">identify_parameters</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">config</span><span class="p">,</span>
     <span class="n">data_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
@@ -3799,6 +3827,7 @@ print(f"RMS error: {results.rms_error}")</p>
     <span class="n">zero_tolerance</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span>
     <span class="n">plotting</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="n">save_results</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">report</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Run parameter identification.</span>
@@ -3820,6 +3849,9 @@ print(f"RMS error: {results.rms_error}")</p>
 <span class="sd">        zero_tolerance: Tolerance for zero column elimination (default: 0.001)</span>
 <span class="sd">        plotting: Whether to generate plots (default: False)</span>
 <span class="sd">        save_results: Whether to save results to file (default: False)</span>
+<span class="sd">        report: Whether to print the terminal quality report. Unset</span>
+<span class="sd">            (``None``) means True with a ``FutureWarning``: from 2.0</span>
+<span class="sd">            the default is False.</span>
 <span class="sd">        **kwargs: Additional solver arguments</span>
 
 <span class="sd">    Returns:</span>
@@ -3829,6 +3861,12 @@ print(f"RMS error: {results.rms_error}")</p>
 <span class="sd">        ValueError: If no data source is configured</span>
 <span class="sd">        FileNotFoundError: If config or data files not found</span>
 <span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.tools._deprecation</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_changing_defaults</span>
+
+    <span class="n">report</span> <span class="o">=</span> <span class="n">resolve_changing_defaults</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">.identify_parameters"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"report"</span><span class="p">:</span> <span class="n">report</span><span class="p">}</span>
+    <span class="p">)[</span><span class="s2">"report"</span><span class="p">]</span>
+
     <span class="c1"># Override data_dir in config if provided</span>
     <span class="n">_created_temp_config</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="k">if</span> <span class="n">data_dir</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -3907,6 +3945,7 @@ print(f"RMS error: {results.rms_error}")</p>
             <span class="n">zero_tolerance</span><span class="o">=</span><span class="n">zero_tolerance</span><span class="p">,</span>
             <span class="n">plotting</span><span class="o">=</span><span class="n">plotting</span><span class="p">,</span>
             <span class="n">save_results</span><span class="o">=</span><span class="n">save_results</span><span class="p">,</span>
+            <span class="n">report</span><span class="o">=</span><span class="n">report</span><span class="p">,</span>
         <span class="p">)</span>
 
         <span class="c1"># Extract results</span>

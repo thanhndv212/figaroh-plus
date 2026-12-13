@@ -179,12 +179,12 @@ This method must be called before solve() to prepare the calibration problem. It
 
 Raises:
 
-| Type                | Description                               |
-| ------------------- | ----------------------------------------- |
-| `FileNotFoundError` | If measurement data file not found        |
-| `ValueError`        | If data format is invalid or incompatible |
-| `AssertionError`    | If required data dimensions don't match   |
-| `CalibrationError`  | If initialization fails                   |
+| Type                | Description                                                |
+| ------------------- | ---------------------------------------------------------- |
+| `FileNotFoundError` | If measurement data file not found                         |
+| `ValueError`        | If data format is invalid or incompatible                  |
+| `CalibrationError`  | If initialization fails (e.g. data dimensions don't match) |
+| `CalibrationError`  | If initialization fails                                    |
 
 Side Effects
 
@@ -215,7 +215,7 @@ def initialize(self):
     Raises:
         FileNotFoundError: If measurement data file not found
         ValueError: If data format is invalid or incompatible
-        AssertionError: If required data dimensions don't match
+        CalibrationError: If initialization fails (e.g. data dimensions don't match)
         CalibrationError: If initialization fails
 
     Side Effects:
@@ -239,7 +239,7 @@ def initialize(self):
         raise CalibrationError(f"Initialization failed: {e}")
 ```
 
-### `solve(method='lm', max_iterations=3, outlier_threshold=None, enable_logging=True, plotting=False, save_results=False, html_report=False)`
+### `solve(method='lm', max_iterations=3, outlier_threshold=None, enable_logging=None, plotting=False, save_results=False, html_report=False, report=None)`
 
 Execute the complete calibration process.
 
@@ -253,11 +253,13 @@ The method serves as a high-level orchestrator for the calibration workflow, del
 
 Parameters:
 
-| Name                | Type | Description                                                                                                                       | Default |
-| ------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `max_iterations`    |      | Maximum number of fits; between fits, samples whose position error exceeds outlier_threshold are excluded and the rest refitted.  | `3`     |
-| `outlier_threshold` |      | Position error [m] above which a sample is excluded; None (default) uses the config's parameters.outlier_threshold (outlier_eps). | `None`  |
-| `html_report`       |      | If True, also export an HTML diagnostic report (see :meth:export_html_report) after the terminal quality report is printed.       | `False` |
+| Name                | Type | Description                                                                                                                                                                         | Default |
+| ------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `max_iterations`    |      | Maximum number of fits; between fits, samples whose position error exceeds outlier_threshold are excluded and the rest refitted.                                                    | `3`     |
+| `outlier_threshold` |      | Position error [m] above which a sample is excluded; None (default) uses the config's parameters.outlier_threshold (outlier_eps).                                                   | `None`  |
+| `enable_logging`    |      | If True, attach a console handler to this module's logger and log the run (see :meth:\_setup_logging). Unset (None) means True with a FutureWarning: from 2.0 the default is False. | `None`  |
+| `html_report`       |      | If True, also export an HTML diagnostic report (see :meth:export_html_report).                                                                                                      | `False` |
+| `report`            |      | If True, print the terminal quality report (:meth:print_quality_report). Unset (None) means True with a FutureWarning: from 2.0 the default is False.                               | `None`  |
 
 Side Effects
 
@@ -277,10 +279,11 @@ def solve(
     method="lm",
     max_iterations=3,
     outlier_threshold=None,
-    enable_logging=True,
+    enable_logging=None,
     plotting=False,
     save_results=False,
     html_report=False,
+    report=None,
 ):
     """Execute the complete calibration process.
 
@@ -300,9 +303,15 @@ def solve(
         outlier_threshold: Position error [m] above which a sample is
             excluded; ``None`` (default) uses the config's
             ``parameters.outlier_threshold`` (``outlier_eps``).
+        enable_logging: If True, attach a console handler to this
+            module's logger and log the run (see :meth:`_setup_logging`).
+            Unset (``None``) means True with a ``FutureWarning``: from
+            2.0 the default is False.
         html_report: If True, also export an HTML diagnostic report
-            (see :meth:`export_html_report`) after the terminal
-            quality report is printed.
+            (see :meth:`export_html_report`).
+        report: If True, print the terminal quality report
+            (:meth:`print_quality_report`). Unset (``None``) means True
+            with a ``FutureWarning``: from 2.0 the default is False.
 
     Side Effects:
         - Updates calibration parameters through optimization
@@ -317,7 +326,14 @@ def solve(
         plot: Visualization and analysis plotting
         export_html_report: Visual counterpart of the terminal report
     """
+    from figaroh.tools._deprecation import resolve_changing_defaults
     from figaroh.tools.stages import record_stage
+
+    flags = resolve_changing_defaults(
+        f"{type(self).__name__}.solve",
+        {"enable_logging": enable_logging, "report": report},
+    )
+    enable_logging, report = flags["enable_logging"], flags["report"]
 
     self._run_started_at = datetime.now(timezone.utc).isoformat()
     try:
@@ -360,8 +376,8 @@ def solve(
     # Store results
     self._store_optimization_results(result, evaluation, outlier_indices)
 
-    # Print quality report
-    self.print_quality_report()
+    if report:
+        self.print_quality_report()
 
     # Generate plots if required
     if plotting:
@@ -1185,7 +1201,7 @@ Raises:
 | Type               | Description                      |
 | ------------------ | -------------------------------- |
 | `ValueError`       | If optimization fails completely |
-| `AssertionError`   | If required data is not loaded   |
+| `CalibrationError` | If required data is not loaded   |
 | `CalibrationError` | If optimization fails            |
 
 Side Effects
@@ -1225,7 +1241,7 @@ def solve_optimisation(
 
     Raises:
         ValueError: If optimization fails completely
-        AssertionError: If required data is not loaded
+        CalibrationError: If required data is not loaded
         CalibrationError: If optimization fails
 
     Side Effects:
@@ -1242,7 +1258,7 @@ def solve_optimisation(
 
     # Setup logging
     if enable_logging:
-        logger = self._setup_logging()
+        self._setup_logging()
         logger.info("Starting calibration optimization")
         logger.info(f"Parameters: {len(self.calib_config['param_name'])}")
         logger.info(f"Parameter names: {self.calib_config['param_name']}")
@@ -1271,7 +1287,6 @@ def solve_optimisation(
 
     except Exception as e:
         if enable_logging:
-            logger = logging.getLogger("calibration")
             logger.error(f"Calibration failed: {str(e)}")
         raise CalibrationError(f"Optimization failed: {str(e)}")
 ```
@@ -1888,32 +1903,55 @@ def plot_joint_configurations(self):
 
 Save calibration results using unified results manager.
 
+Returns:
+
+| Name   | Type | Description                                          |
+| ------ | ---- | ---------------------------------------------------- |
+| `dict` |      | format -> path written; None when there is no result |
+|        |      | yet.                                                 |
+
+Raises:
+
+| Type           | Description                                                                  |
+| -------------- | ---------------------------------------------------------------------------- |
+| `RuntimeError` | If no results manager was set up by solve().                                 |
+| `Exception`    | Whatever the writer raised. A failed save is not reported as a return value. |
+
 Source code in `src/figaroh/calibration/base_calibration.py`
 
 ```
 def save_results(self, output_dir="results"):
-    """Save calibration results using unified results manager."""
+    """Save calibration results using unified results manager.
+
+    Returns:
+        dict: format -> path written; ``None`` when there is no result
+        yet.
+
+    Raises:
+        RuntimeError: If no results manager was set up by ``solve()``.
+        Exception: Whatever the writer raised. A failed save is not
+            reported as a return value.
+    """
     if not hasattr(self, "result") or self.results_data is None:
         logger.warning("No calibration results to save. Run solve() first.")
         return
 
     # Use pre-initialized results manager if available
-    if hasattr(self, "results_manager") and self.results_manager is not None:
-        try:
-            # Save using unified manager with self.result data
-            saved_files = self.results_manager.save_results(
-                output_dir=output_dir, save_formats=["yaml", "csv", "npz"]
-            )
+    if getattr(self, "results_manager", None) is None:
+        raise RuntimeError(
+            "No results manager available; calibration results were not saved."
+        )
 
-            logger.info("Calibration results saved using ResultsManager")
-            for fmt, path in saved_files.items():
-                logger.info(f"  {fmt}: {path}")
+    # Save using unified manager with self.result data
+    saved_files = self.results_manager.save_results(
+        output_dir=output_dir, save_formats=["yaml", "csv", "npz"]
+    )
 
-            return saved_files
+    logger.info("Calibration results saved using ResultsManager")
+    for fmt, path in saved_files.items():
+        logger.info(f"  {fmt}: {path}")
 
-        except Exception as e:
-            logger.error(f"Error saving with ResultsManager: {e}")
-            logger.info("Falling back to basic saving...")
+    return saved_files
 ```
 
 ### `export_html_report(output_path=None, output_dir='results')`
@@ -2333,7 +2371,9 @@ def print_quality_report(self):
                 f"{gain:13.1f}%  {arrow}"
             )
         for k, (nominal, calibrated) in enumerate(_per_point_rows(val)):
-            gain = (nominal - calibrated) / nominal * 100 if nominal else 0.0
+            gain = (
+                (nominal - calibrated) / nominal * 100 if nominal else float("nan")
+            )
             arrow = "\u2193" if gain > 0 else "\u2191"
             print(
                 f"  {f'  point {k + 1} RMSE':<20s} "
@@ -2430,10 +2470,10 @@ Returns:
 
 Raises:
 
-| Type             | Description                                        |
-| ---------------- | -------------------------------------------------- |
-| `KeyError`       | If required fields are missing from unified config |
-| `AssertionError` | If frame validation fails                          |
+| Type         | Description                                        |
+| ------------ | -------------------------------------------------- |
+| `KeyError`   | If required fields are missing from unified config |
+| `ValueError` | If frame validation fails                          |
 
 Example
 
@@ -2457,7 +2497,7 @@ def unified_to_legacy_config(robot, unified_calib_config) -> dict:
 
     Raises:
         KeyError: If required fields are missing from unified config
-        AssertionError: If frame validation fails
+        ValueError: If frame validation fails
 
     Example:
         >>> unified_config = create_task_config(robot, parsed_config,
@@ -2538,9 +2578,9 @@ Returns:
 
 Raises:
 
-| Type             | Description                                      |
-| ---------------- | ------------------------------------------------ |
-| `AssertionError` | If end frame appears before start frame in chain |
+| Type         | Description                                      |
+| ------------ | ------------------------------------------------ |
+| `ValueError` | If end frame appears before start frame in chain |
 
 Note
 
@@ -2567,7 +2607,7 @@ def get_sup_joints(model, start_frame, end_frame):
             3. Partially overlapping branches
 
     Raises:
-        AssertionError: If end frame appears before start frame in chain
+        ValueError: If end frame appears before start frame in chain
 
     Note:
         Excludes "universe" joints from returned list since they don't
@@ -2599,7 +2639,8 @@ def get_sup_joints(model, start_frame, end_frame):
         if shared_joints == branch_s:
             sup_joints = [branch_s[-1]] + list_2
         else:
-            assert shared_joints != branch_e, "End frame should be before start frame."
+            if shared_joints == branch_e:
+                raise ValueError("End frame should be before start frame.")
             # case 3: there are overlapping joints between two branches
             sup_joints = list_1 + [shared_joints[-1]] + list_2
     return sup_joints
@@ -2653,10 +2694,11 @@ def get_joint_offset(model, joint_names):
     joint_off = []
     joint_names = list(model.names[1:])
     joints = list(model.joints[1:])
-    assert len(joint_names) == len(
-        joints
-    ), "Number of jointnames does not match number of joints! Please check\
-        imported model."
+    if len(joint_names) != len(joints):
+        raise ValueError(
+            "Number of joint names does not match number of joints; "
+            "check the imported model."
+        )
     for id, joint in enumerate(joints):
         name = joint_names[id]
         shortname = joint.shortname()
@@ -3138,9 +3180,9 @@ Returns:
 
 Raises:
 
-| Type             | Description                           |
-| ---------------- | ------------------------------------- |
-| `AssertionError` | If joint name does not exist in model |
+| Type         | Description                           |
+| ------------ | ------------------------------------- |
+| `ValueError` | If joint name does not exist in model |
 
 Source code in `src/figaroh/calibration/data_loader.py`
 
@@ -3156,9 +3198,10 @@ def get_idxq_from_jname(model, joint_name):
         int: Index of joint in configuration vector q
 
     Raises:
-        AssertionError: If joint name does not exist in model
+        ValueError: If joint name does not exist in model
     """
-    assert joint_name in model.names, "Given joint name does not exist."
+    if joint_name not in model.names:
+        raise ValueError(f"Given joint name does not exist: {joint_name!r}")
     jointId = model.getJointId(joint_name)
     joint_idx = model.joints[jointId].idx_q
     return joint_idx
@@ -3278,9 +3321,9 @@ Returns:
 
 Raises:
 
-| Type             | Description                         |
-| ---------------- | ----------------------------------- |
-| `AssertionError` | If frame names don't exist in model |
+| Type         | Description                         |
+| ------------ | ----------------------------------- |
+| `ValueError` | If frame names don't exist in model |
 
 Source code in `src/figaroh/calibration/calibration_tools.py`
 
@@ -3301,11 +3344,12 @@ def get_rel_transform(model, data, start_frame, end_frame):
         pin.SE3: Relative transformation sMt from start to target frame
 
     Raises:
-        AssertionError: If frame names don't exist in model
+        ValueError: If frame names don't exist in model
     """
     frames = [f.name for f in model.frames]
-    assert start_frame in frames, "{} does not exist.".format(start_frame)
-    assert end_frame in frames, "{} does not exist.".format(end_frame)
+    for frame in (start_frame, end_frame):
+        if frame not in frames:
+            raise ValueError("{} does not exist.".format(frame))
     start_frameId = model.getFrameId(start_frame)
     oMsf = data.oMf[start_frameId]
     end_frameId = model.getFrameId(end_frame)
@@ -3448,7 +3492,7 @@ def get_rel_jac(model, data, start_frame, end_frame, q, backend=None):
     return J_rel
 ```
 
-## `initialize_variables(calib_config, mode=0, seed=0)`
+## `initialize_variables(calib_config, mode=0, seed=0, rng=None)`
 
 Initialize variables for Levenberg-Marquardt optimization.
 
@@ -3456,11 +3500,12 @@ Creates initial parameter vector either as zeros or random values within bounds.
 
 Parameters:
 
-| Name           | Type    | Description                                                                                      | Default    |
-| -------------- | ------- | ------------------------------------------------------------------------------------------------ | ---------- |
-| `calib_config` | `dict`  | Parameter dictionary containing: - param_name: List of parameter names to initialize             | *required* |
-| `mode`         | `int`   | Initialization mode: - 0: Zero initialization - 1: Random uniform initialization. Defaults to 0. | `0`        |
-| `seed`         | `float` | Range [-seed,seed] for random init. Defaults to 0.                                               | `0`        |
+| Name           | Type       | Description                                                                                                                     | Default    |
+| -------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `calib_config` | `dict`     | Parameter dictionary containing: - param_name: List of parameter names to initialize                                            | *required* |
+| `mode`         | `int`      | Initialization mode: - 0: Zero initialization - 1: Random uniform initialization. Defaults to 0.                                | `0`        |
+| `seed`         | `float`    | Half-width of the range [-seed, seed] for random init (not a random seed). Defaults to 0.                                       | `0`        |
+| `rng`          | `optional` | Random source for mode=1: None (NumPy's global state, as before), a seed or an np.random.Generator; see :mod:figaroh.tools.rng. | `None`     |
 
 Returns:
 
@@ -3475,7 +3520,7 @@ Example
 Source code in `src/figaroh/calibration/calibration_tools.py`
 
 ```
-def initialize_variables(calib_config, mode=0, seed=0):
+def initialize_variables(calib_config, mode=0, seed=0, rng=None):
     """Initialize variables for Levenberg-Marquardt optimization.
 
     Creates initial parameter vector either as zeros or random values within bounds.
@@ -3486,7 +3531,11 @@ def initialize_variables(calib_config, mode=0, seed=0):
         mode (int, optional): Initialization mode:
             - 0: Zero initialization
             - 1: Random uniform initialization. Defaults to 0.
-        seed (float, optional): Range [-seed,seed] for random init. Defaults to 0.
+        seed (float, optional): Half-width of the range [-seed, seed] for
+            random init (not a random seed). Defaults to 0.
+        rng (optional): Random source for ``mode=1``: ``None`` (NumPy's
+            global state, as before), a seed or an ``np.random.Generator``;
+            see :mod:`figaroh.tools.rng`.
 
     Returns:
         tuple:
@@ -3503,7 +3552,7 @@ def initialize_variables(calib_config, mode=0, seed=0):
     if mode == 0:
         var = np.zeros(nvar)
     elif mode == 1:
-        var = np.random.uniform(-seed, seed, nvar)
+        var = resolve_rng(rng).uniform(-seed, seed, nvar)
     return var, nvar
 ```
 
@@ -3617,9 +3666,11 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
         axis_tpl = JOINT_OFFSETTPL
 
     # order of joint in variables are arranged as in calib_config['actJoint_idx']
-    assert len(var) == len(
-        calib_config["param_name"]
-    ), "Length of variables != length of params"
+    if len(var) != len(calib_config["param_name"]):
+        raise ValueError(
+            "Length of variables != length of params "
+            f"({len(var)} != {len(calib_config['param_name'])})"
+        )
     param_dict = dict(zip(calib_config["param_name"], var))
 
     # store parameter updated to the model
@@ -3754,11 +3805,12 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
                     updated_params.append(key)
 
     # check if all parameters are updated to the model
-    assert len(updated_params) == len(
-        list(param_dict.keys())
-    ), "Not all parameters are updated {} and {}".format(
-        updated_params, list(param_dict.keys())
-    )
+    if len(updated_params) != len(param_dict):
+        raise RuntimeError(
+            "Not all parameters are updated {} and {}".format(
+                updated_params, list(param_dict.keys())
+            )
+        )
 
     # pose vector of the markers: rows are marker-major, then component
     n_dofs = calib_config["calibration_index"]
@@ -4664,7 +4716,10 @@ def chain_jacobian(model, data, var, q, calib_config):
         raise ValueError("chain_jacobian does not support joint elasticity")
     names = list(calib_config["param_name"])
     var = np.asarray(var, dtype=float)
-    assert len(var) == len(names), "Length of variables != length of params"
+    if len(var) != len(names):
+        raise ValueError(
+            f"Length of variables != length of params ({len(var)} != {len(names)})"
+        )
     index = {n: i for i, n in enumerate(names)}
     q = np.atleast_2d(q)
 
@@ -5483,9 +5538,9 @@ Returns:
 
 Raises:
 
-| Type             | Description                                      |
-| ---------------- | ------------------------------------------------ |
-| `AssertionError` | If end frame appears before start frame in chain |
+| Type         | Description                                      |
+| ------------ | ------------------------------------------------ |
+| `ValueError` | If end frame appears before start frame in chain |
 
 Note
 
@@ -5512,7 +5567,7 @@ def get_sup_joints(model, start_frame, end_frame):
             3. Partially overlapping branches
 
     Raises:
-        AssertionError: If end frame appears before start frame in chain
+        ValueError: If end frame appears before start frame in chain
 
     Note:
         Excludes "universe" joints from returned list since they don't
@@ -5544,7 +5599,8 @@ def get_sup_joints(model, start_frame, end_frame):
         if shared_joints == branch_s:
             sup_joints = [branch_s[-1]] + list_2
         else:
-            assert shared_joints != branch_e, "End frame should be before start frame."
+            if shared_joints == branch_e:
+                raise ValueError("End frame should be before start frame.")
             # case 3: there are overlapping joints between two branches
             sup_joints = list_1 + [shared_joints[-1]] + list_2
     return sup_joints
@@ -5571,10 +5627,10 @@ Returns:
 
 Raises:
 
-| Type             | Description                                        |
-| ---------------- | -------------------------------------------------- |
-| `KeyError`       | If required fields are missing from unified config |
-| `AssertionError` | If frame validation fails                          |
+| Type         | Description                                        |
+| ------------ | -------------------------------------------------- |
+| `KeyError`   | If required fields are missing from unified config |
+| `ValueError` | If frame validation fails                          |
 
 Example
 
@@ -5598,7 +5654,7 @@ def unified_to_legacy_config(robot, unified_calib_config) -> dict:
 
     Raises:
         KeyError: If required fields are missing from unified config
-        AssertionError: If frame validation fails
+        ValueError: If frame validation fails
 
     Example:
         >>> unified_config = create_task_config(robot, parsed_config,
@@ -5717,10 +5773,11 @@ def get_joint_offset(model, joint_names):
     joint_off = []
     joint_names = list(model.names[1:])
     joints = list(model.joints[1:])
-    assert len(joint_names) == len(
-        joints
-    ), "Number of jointnames does not match number of joints! Please check\
-        imported model."
+    if len(joint_names) != len(joints):
+        raise ValueError(
+            "Number of joint names does not match number of joints; "
+            "check the imported model."
+        )
     for id, joint in enumerate(joints):
         name = joint_names[id]
         shortname = joint.shortname()
@@ -6035,9 +6092,9 @@ Returns:
 
 Raises:
 
-| Type             | Description                           |
-| ---------------- | ------------------------------------- |
-| `AssertionError` | If joint name does not exist in model |
+| Type         | Description                           |
+| ------------ | ------------------------------------- |
+| `ValueError` | If joint name does not exist in model |
 
 Source code in `src/figaroh/calibration/data_loader.py`
 
@@ -6053,9 +6110,10 @@ def get_idxq_from_jname(model, joint_name):
         int: Index of joint in configuration vector q
 
     Raises:
-        AssertionError: If joint name does not exist in model
+        ValueError: If joint name does not exist in model
     """
-    assert joint_name in model.names, "Given joint name does not exist."
+    if joint_name not in model.names:
+        raise ValueError(f"Given joint name does not exist: {joint_name!r}")
     jointId = model.getJointId(joint_name)
     joint_idx = model.joints[jointId].idx_q
     return joint_idx

@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/figaroh-mark-light.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -2626,7 +2626,7 @@ means that module is public too and is listed on its own line.</p>
 <p><code>figaroh.calibration.data_loader</code>: <code>read_config_data</code>, <code>load_data</code>, <code>get_idxq_from_jname</code></p>
 </li>
 <li>
-<p><code>figaroh.identification</code>: <code>identification_tools</code>, <code>parameter</code>, <code>physical_fit</code>, <code>BaseIdentification</code>, <code>BaseResult</code>, <code>ReconstructionResult</code>, <code>prior_vector_from_dict</code>, <code>reconstruct_from_base</code>, <code>reconstruct_full_parameters</code>, <code>reconstruct_theta_r</code>, <code>run_reconstruction</code>, <code>run_option_a_reconstruction</code>, <code>ProjectionReport</code>, <code>RobotProjectionReport</code>, <code>check_p10_feasibility</code>, <code>is_feasible_link</code>, <code>p10_by_joint_from_param_dict</code>, <code>param_dict_with_p10_by_joint</code>, <code>project_link</code>, <code>project_p10_lmi</code>, <code>project_robot_p10_lmi</code>, <code>pseudo_inertia_matrix_from_p10</code>, <code>CADConstraints</code>, <code>add_mass_bounds</code>, <code>add_com_bounds</code>, <code>add_symmetry_constraints</code>, <code>bounds_from_urdf</code>, <code>build_cad_constraints_from_config</code></p>
+<p><code>figaroh.identification</code>: <code>identification_tools</code>, <code>parameter</code>, <code>physical_fit</code>, <code>BaseIdentification</code>, <code>BaseResult</code>, <code>ReconstructionResult</code>, <code>prior_vector_from_dict</code>, <code>reconstruct_from_base</code>, <code>reconstruct_full_parameters</code>, <code>reconstruct_theta_r</code>, <code>run_reconstruction</code>, <code>run_option_a_reconstruction</code> (deprecated), <code>ProjectionReport</code>, <code>RobotProjectionReport</code>, <code>check_p10_feasibility</code>, <code>is_feasible_link</code>, <code>p10_by_joint_from_param_dict</code>, <code>param_dict_with_p10_by_joint</code>, <code>project_link</code>, <code>project_p10_lmi</code>, <code>project_robot_p10_lmi</code>, <code>pseudo_inertia_matrix_from_p10</code>, <code>CADConstraints</code>, <code>add_mass_bounds</code>, <code>add_com_bounds</code>, <code>add_symmetry_constraints</code>, <code>bounds_from_urdf</code>, <code>build_cad_constraints_from_config</code></p>
 </li>
 <li><code>figaroh.identification.identification_tools</code>: <code>base_param_from_standard</code>, <code>relative_stdev</code>, <code>index_in_base_params</code>, <code>weigthed_least_squares</code>, <code>calculate_first_second_order_differentiation</code>, <code>low_pass_filter_data</code></li>
 <li><code>figaroh.identification.parameter</code>: <code>reorder_inertial_parameters</code>, <code>add_standard_additional_parameters</code>, <code>add_custom_parameters</code>, <code>get_standard_parameters</code>, <code>get_parameter_info</code></li>
@@ -2666,10 +2666,10 @@ means that module is public too and is listed on its own line.</p>
 <p><code>figaroh.tools.robotipopt</code>: <code>IPOPTConfig</code>, <code>BaseOptimizationProblem</code>, <code>RobotIPOPTSolver</code>, <code>TrajectoryOptimizationProblem</code>, <code>create_trajectory_solver</code></p>
 </li>
 <li>
-<p><code>figaroh.utils</code>: <code>config_parser</code>, <code>error_handling</code>, <code>ResultsManager</code>, <code>FigarohExampleError</code>, <code>CalibrationError</code>, <code>IdentificationError</code>, <code>handle_calibration_errors</code>, <code>handle_identification_errors</code>, <code>validate_input_data</code>, <code>setup_example_logging</code></p>
+<p><code>figaroh.utils</code>: <code>config_parser</code>, <code>error_handling</code>, <code>ResultsManager</code>, <code>FigarohError</code>, <code>FigarohExampleError</code>, <code>CalibrationError</code>, <code>IdentificationError</code>, <code>handle_calibration_errors</code>, <code>handle_identification_errors</code>, <code>validate_input_data</code>, <code>setup_example_logging</code></p>
 </li>
 <li><code>figaroh.utils.config_parser</code>: <code>UnifiedConfigParser</code>, <code>create_task_config</code>, <code>parse_configuration</code>, <code>get_param_from_yaml</code>, <code>is_unified_config</code>, <code>ConfigurationError</code></li>
-<li><code>figaroh.utils.error_handling</code>: <code>FigarohExampleError</code>, <code>RobotInitializationError</code>, <code>ConfigurationError</code>, <code>DataProcessingError</code>, <code>CalibrationError</code>, <code>IdentificationError</code>, <code>ValidationError</code>, <code>validate_robot_config</code>, <code>validate_trajectory_data</code>, <code>validate_numeric_range</code>, <code>validate_robot_initialization</code>, <code>validate_input_data</code>, <code>handle_calibration_errors</code>, <code>handle_identification_errors</code>, <code>safe_execute</code>, <code>setup_example_logging</code>, <code>ErrorContext</code></li>
+<li><code>figaroh.utils.error_handling</code>: <code>FigarohError</code>, <code>FigarohExampleError</code>, <code>RobotInitializationError</code>, <code>ConfigurationError</code>, <code>DataProcessingError</code>, <code>CalibrationError</code>, <code>IdentificationError</code>, <code>ValidationError</code>, <code>validate_robot_config</code>, <code>validate_trajectory_data</code>, <code>validate_numeric_range</code>, <code>validate_robot_initialization</code>, <code>validate_input_data</code>, <code>handle_calibration_errors</code>, <code>handle_identification_errors</code>, <code>safe_execute</code>, <code>setup_example_logging</code>, <code>ErrorContext</code></li>
 </ul>
 <p>Notes on judgement calls:</p>
 <ul>
@@ -2744,7 +2744,7 @@ may change or disappear in any release.</p>
 </ul>
 <h2 id="deprecated">Deprecated<a class="headerlink" href="#deprecated" title="Permanent link">&para;</a></h2>
 <p>These names still work but emit a <code>DeprecationWarning</code>. Each is deprecated
-in 1.0 and scheduled for removal in 2.0.</p>
+in 1.0 unless noted and scheduled for removal in 2.0.</p>
 <ul>
 <li><code>figaroh.tools.qrdecomposition.QR_pivoting</code> and <code>double_QR</code>: use
   <code>QRDecomposer.decompose_with_pivoting</code> and
@@ -2760,7 +2760,15 @@ in 1.0 and scheduled for removal in 2.0.</p>
   <code>figaroh.utils.results_manager</code>: use the <code>ResultsManager</code> methods of the
   same names;</li>
 <li>the flat <code>physical_consistency_enabled</code> identification config key: use
-  <code>physical_consistency.enabled</code>.</li>
+  <code>physical_consistency.enabled</code>;</li>
+<li><code>FigarohExampleError</code> in <code>figaroh.utils</code> and
+  <code>figaroh.utils.error_handling</code> (deprecated in 1.3, warns when the name is
+  looked up): use <code>FigarohError</code>, which is the same class;</li>
+<li><code>figaroh.identification.run_option_a_reconstruction</code> (deprecated in 1.3,
+  warns on call): use <code>run_reconstruction</code>, which takes the same arguments;</li>
+<li>the internal module <code>figaroh.identification._physical_comparator</code>
+  (deprecated in 1.3, warns on first import): import
+  <code>figaroh.identification.physical_fit</code>, which it aliases.</li>
 </ul>
 <h2 id="removed-in-10">Removed in 1.0<a class="headerlink" href="#removed-in-10" title="Permanent link">&para;</a></h2>
 <p>These warned for at least one minor release and were removed in 1.0 (issue

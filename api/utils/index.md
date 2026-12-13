@@ -13,7 +13,7 @@ This module provides a unified configuration parsing system that supports:
 
 ## `ConfigurationError`
 
-Bases: `FigarohExampleError`
+Bases: `FigarohError`
 
 Exception raised for configuration-related issues.
 
@@ -647,10 +647,6 @@ Parameters:
 
 Raises:
 
-| Type             | Description                                 |
-| ---------------- | ------------------------------------------- |
-| `AssertionError` | If joint names are not found in robot model |
-
 Examples:
 
 ```
@@ -678,7 +674,6 @@ def __init__(self, robot, num_waypoints: int, active_joints: list, soft_lim=0):
             Defaults to 0.
 
     Raises:
-        AssertionError: If joint names are not found in robot model
 
     Examples:
         ```python
@@ -755,23 +750,26 @@ def get_active_config(
 ):
     """Generate cubic splines on active joints"""
     # dimensions
-    assert (
-        self.dim_q == waypoints.shape
-    ), "(Pos) Check size \
-                                    (num_active_joints,num_waypoints)!"
+    if self.dim_q != waypoints.shape:
+        raise ValueError(
+            "Position waypoints must have shape (num_active_joints, "
+            f"num_waypoints) = {self.dim_q}, got {waypoints.shape}"
+        )
     self.pc = ndcurves.piecewise()  # set piecewise object to join segments
 
     # C_2 continuous at waypoints
     if vel_waypoints is not None and acc_waypoints is not None:
         # dimensions
-        assert (
-            self.dim_v == vel_waypoints.shape
-        ), "(Vel) Check size\
-                                    (num_active_joints, num_waypoints)!"
-        assert (
-            self.dim_v == acc_waypoints.shape
-        ), "(Acc) Check size\
-                                    (num_active_joints, num_waypoints)!"
+        if self.dim_v != vel_waypoints.shape:
+            raise ValueError(
+                "Velocity waypoints must have shape (num_active_joints, "
+                f"num_waypoints) = {self.dim_v}, got {vel_waypoints.shape}"
+            )
+        if self.dim_v != acc_waypoints.shape:
+            raise ValueError(
+                "Acceleration waypoints must have shape (num_active_joints, "
+                f"num_waypoints) = {self.dim_v}, got {acc_waypoints.shape}"
+            )
 
         # make exact cubic WITH constraints on vel and acc on both ends
         for i in range(self.num_waypoints - 1):
@@ -850,9 +848,9 @@ Returns:
 
 Raises:
 
-| Type             | Description                                      |
-| ---------------- | ------------------------------------------------ |
-| `AssertionError` | If waypoint dimensions don't match active joints |
+| Type         | Description                                      |
+| ------------ | ------------------------------------------------ |
+| `ValueError` | If waypoint dimensions don't match active joints |
 
 Examples:
 
@@ -929,7 +927,7 @@ def get_full_config(
             Where N = int(total_time * freq) + 1
 
     Raises:
-        AssertionError: If waypoint dimensions don't match active joints
+        ValueError: If waypoint dimensions don't match active joints
 
     Examples:
         Position-only trajectory:
@@ -1117,7 +1115,7 @@ def check_cfg_constraints(self, q, v=None, tau=None, soft_lim=0):
     return __isViolated
 ````
 
-## `WaypointsGeneration(robot, num_waypoints, active_joints, soft_lim=0)`
+## `WaypointsGeneration(robot, num_waypoints, active_joints, soft_lim=0, rng=None)`
 
 Bases: `CubicSpline`
 
@@ -1180,12 +1178,13 @@ Sets up pools for generating random feasible waypoints that respect robot joint 
 
 Parameters:
 
-| Name            | Type    | Description                                           | Default    |
-| --------------- | ------- | ----------------------------------------------------- | ---------- |
-| `robot`         |         | Robot model instance containing kinematic information | *required* |
-| `num_waypoints` | `int`   | Number of waypoints for trajectory generation         | *required* |
-| `active_joints` | `list`  | List of joint names to include in trajectory          | *required* |
-| `soft_lim`      | `float` | Soft limit reduction factor (0-1). Defaults to 0.     | `0`        |
+| Name            | Type       | Description                                                                                                                                | Default    |
+| --------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| `robot`         |            | Robot model instance containing kinematic information                                                                                      | *required* |
+| `num_waypoints` | `int`      | Number of waypoints for trajectory generation                                                                                              | *required* |
+| `active_joints` | `list`     | List of joint names to include in trajectory                                                                                               | *required* |
+| `soft_lim`      | `float`    | Soft limit reduction factor (0-1). Defaults to 0.                                                                                          | `0`        |
+| `rng`           | `optional` | Random source for :meth:gen_rand_wp: None (NumPy's global state, as before), a seed or an np.random.Generator; see :mod:figaroh.tools.rng. | `None`     |
 
 Note
 
@@ -1194,7 +1193,14 @@ The soft_lim parameter affects the base CubicSpline initialization but does not 
 Source code in `src/figaroh/utils/cubic_spline.py`
 
 ```
-def __init__(self, robot, num_waypoints: int, active_joints: list, soft_lim=0):
+def __init__(
+    self,
+    robot,
+    num_waypoints: int,
+    active_joints: list,
+    soft_lim=0,
+    rng: RandomSource = None,
+):
     """
     Initialize waypoint generation for cubic spline trajectories.
 
@@ -1208,6 +1214,9 @@ def __init__(self, robot, num_waypoints: int, active_joints: list, soft_lim=0):
         active_joints (list): List of joint names to include in trajectory
         soft_lim (float, optional): Soft limit reduction factor (0-1).
             Defaults to 0.
+        rng (optional): Random source for :meth:`gen_rand_wp`: ``None``
+            (NumPy's global state, as before), a seed or an
+            ``np.random.Generator``; see :mod:`figaroh.tools.rng`.
 
     Note:
         The soft_lim parameter affects the base CubicSpline initialization
@@ -1215,6 +1224,7 @@ def __init__(self, robot, num_waypoints: int, active_joints: list, soft_lim=0):
         set_soft_limit_pool() for custom pool limits.
     """
     super().__init__(robot, num_waypoints, active_joints, soft_lim=0)
+    self.rng = resolve_rng(rng)
 
     self.n_set = 10  # size of waypoints pool
     self.pool_q = np.zeros((self.n_set, len(self.act_idxq)))
@@ -1236,10 +1246,11 @@ def gen_rand_pool(self, soft_limit_pool=None):
     """
     if soft_limit_pool is None:
         soft_limit_pool = self.soft_limit_pool_default
-    assert np.array(soft_limit_pool).shape == (
-        3,
-        len(self.act_idxq),
-    ), "input a vector of soft limit pool with a shape of (3, len(activejoints)"
+    if np.array(soft_limit_pool).shape != (3, len(self.act_idxq)):
+        raise ValueError(
+            "soft_limit_pool must have shape (3, len(active joints)) = "
+            f"(3, {len(self.act_idxq)}), got {np.array(soft_limit_pool).shape}"
+        )
     lim_q = soft_limit_pool[0, :]
     lim_dq = soft_limit_pool[1, :]
     lim_ddq = soft_limit_pool[2, :]
@@ -1317,7 +1328,7 @@ def gen_rand_wp(
         for i in range(len(self.act_idxq)):
             repeat_ = True
             while repeat_:
-                wps_rand[range(1, self.num_waypoints), i] = np.random.choice(
+                wps_rand[range(1, self.num_waypoints), i] = self.rng.choice(
                     self.pool_q[:, i], self.num_waypoints - 1
                 )
                 repeat_ = self.check_repeat_wp(
@@ -1327,7 +1338,7 @@ def gen_rand_wp(
         for i in range(len(self.act_idxq)):
             repeat_ = True
             while repeat_:
-                wps_rand[:, i] = np.random.choice(
+                wps_rand[:, i] = self.rng.choice(
                     self.pool_q[:, i], self.num_waypoints
                 )
                 repeat_ = self.check_repeat_wp(list(wps_rand[:, i]))
@@ -1337,8 +1348,8 @@ def gen_rand_wp(
             for i in range(len(self.act_idxv)):
                 repeat_ = True
                 while repeat_:
-                    vel_wps_rand[range(1, self.num_waypoints), i] = (
-                        np.random.choice(self.pool_dq[:, i], self.num_waypoints - 1)
+                    vel_wps_rand[range(1, self.num_waypoints), i] = self.rng.choice(
+                        self.pool_dq[:, i], self.num_waypoints - 1
                     )
                     repeat_ = self.check_repeat_wp(
                         list(vel_wps_rand[range(1, self.num_waypoints), i])
@@ -1348,7 +1359,7 @@ def gen_rand_wp(
             for i in range(len(self.act_idxv)):
                 repeat_ = True
                 while repeat_:
-                    vel_wps_rand[:, i] = np.random.choice(
+                    vel_wps_rand[:, i] = self.rng.choice(
                         self.pool_dq[:, i], self.num_waypoints
                     )
                     repeat_ = self.check_repeat_wp(list(vel_wps_rand[:, i]))
@@ -1358,10 +1369,8 @@ def gen_rand_wp(
             for i in range(len(self.act_idxv)):
                 repeat_ = True
                 while repeat_:
-                    acc_wps_rand[range(1, self.num_waypoints), i] = (
-                        np.random.choice(
-                            self.pool_ddq[:, i], self.num_waypoints - 1
-                        )
+                    acc_wps_rand[range(1, self.num_waypoints), i] = self.rng.choice(
+                        self.pool_ddq[:, i], self.num_waypoints - 1
                     )
                     repeat_ = self.check_repeat_wp(
                         list(acc_wps_rand[range(1, self.num_waypoints), i])
@@ -1371,7 +1380,7 @@ def gen_rand_wp(
             for i in range(len(self.act_idxv)):
                 repeat_ = True
                 while repeat_:
-                    acc_wps_rand[:, i] = np.random.choice(
+                    acc_wps_rand[:, i] = self.rng.choice(
                         self.pool_ddq[:, i], self.num_waypoints
                     )
                     repeat_ = self.check_repeat_wp(list(acc_wps_rand[:, i]))
@@ -1455,12 +1464,10 @@ def __init__(
     """
     self.task_type = task_type.lower()
     self.robot_name = robot_name
-    assert (
-        self.task_type in self.PLOT_STYLES
-    ), f"Unsupported task type: {self.task_type}"
-    assert (
-        self.task_type == results_data["task type"] if results_data else True
-    ), "Results data must match task type"
+    if self.task_type not in self.PLOT_STYLES:
+        raise ValueError(f"Unsupported task type: {self.task_type}")
+    if results_data and self.task_type != results_data["task type"]:
+        raise ValueError("Results data must match task type")
     self.result = results_data or {}
     self.logger = setup_example_logging()
 
@@ -2077,7 +2084,7 @@ def save_results(
 
     except Exception as e:
         self.logger.error(f"Error saving results: {e}")
-        raise FigarohExampleError(f"Failed to save results: {e}")
+        raise FigarohError(f"Failed to save results: {e}")
 ```
 
 ## `plot_with_fallback(primary, fallback, logger, context)`
@@ -2173,45 +2180,45 @@ Custom exceptions and error handling for FIGAROH examples.
 
 This module provides standardized error handling and validation utilities for robot identification and calibration workflows.
 
-## `FigarohExampleError`
+## `FigarohError`
 
 Bases: `Exception`
 
-Base exception for FIGAROH examples.
+Base exception for the errors FIGAROH raises itself.
 
 ## `RobotInitializationError`
 
-Bases: `FigarohExampleError`
+Bases: `FigarohError`
 
 Exception raised when robot initialization fails.
 
 ## `ConfigurationError`
 
-Bases: `FigarohExampleError`
+Bases: `FigarohError`
 
 Exception raised for configuration-related issues.
 
 ## `DataProcessingError`
 
-Bases: `FigarohExampleError`
+Bases: `FigarohError`
 
 Exception raised during data processing operations.
 
 ## `CalibrationError`
 
-Bases: `FigarohExampleError`
+Bases: `FigarohError`
 
 Exception raised during calibration procedures.
 
 ## `IdentificationError`
 
-Bases: `FigarohExampleError`
+Bases: `FigarohError`
 
 Exception raised during identification procedures.
 
 ## `ValidationError`
 
-Bases: `FigarohExampleError`
+Bases: `FigarohError`
 
 Exception raised when validation fails.
 

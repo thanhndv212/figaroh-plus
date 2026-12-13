@@ -215,10 +215,10 @@ Side Effects
 
 Raises:
 
-| Type             | Description                                        |
-| ---------------- | -------------------------------------------------- |
-| `ValueError`     | If sample configuration file is invalid or missing |
-| `AssertionError` | If regressor calculation fails                     |
+| Type           | Description                                        |
+| -------------- | -------------------------------------------------- |
+| `ValueError`   | If sample configuration file is invalid or missing |
+| `RuntimeError` | If regressor calculation fails                     |
 
 See Also
 
@@ -251,7 +251,7 @@ def initialize(self):
 
     Raises:
         ValueError: If sample configuration file is invalid or missing
-        AssertionError: If regressor calculation fails
+        RuntimeError: If regressor calculation fails
 
     See Also:
         load_candidate_configurations: Configuration data loading
@@ -295,11 +295,11 @@ Side Effects
 
 Raises:
 
-| Type             | Description                                  |
-| ---------------- | -------------------------------------------- |
-| `AssertionError` | If minimum configuration requirement not met |
-| `ValueError`     | If optimization problem is infeasible        |
-| `IOError`        | If file saving fails (logged as warning)     |
+| Type           | Description                                  |
+| -------------- | -------------------------------------------- |
+| `RuntimeError` | If minimum configuration requirement not met |
+| `ValueError`   | If optimization problem is infeasible        |
+| `IOError`      | If file saving fails (logged as warning)     |
 
 Example
 
@@ -345,7 +345,7 @@ def solve(self, save_file=False, selection_method="threshold", **selection_kwarg
         - Prints progress and results to console
 
     Raises:
-        AssertionError: If minimum configuration requirement not met
+        RuntimeError: If minimum configuration requirement not met
         ValueError: If optimization problem is infeasible
         IOError: If file saving fails (logged as warning)
 
@@ -651,10 +651,10 @@ Prerequisites
 
 Raises:
 
-| Type             | Description                                  |
-| ---------------- | -------------------------------------------- |
-| `AssertionError` | If regressor calculation not performed first |
-| `ImportError`    | If picos library not available               |
+| Type           | Description                    |
+| -------------- | ------------------------------ |
+| `RuntimeError` | If regressor calculation fails |
+| `ImportError`  | If picos library not available |
 
 See Also
 
@@ -687,7 +687,7 @@ def calculate_detroot_whole(self):
         - Requires picos library for determinant computation
 
     Raises:
-        AssertionError: If regressor calculation not performed first
+        RuntimeError: If regressor calculation fails
         ImportError: If picos library not available
 
     See Also:
@@ -696,7 +696,9 @@ def calculate_detroot_whole(self):
     """
     import picos as pc
 
-    assert self.calculate_regressor(), "Calculate regressor first."
+    # Not an assert: the call computes the regressor and must run under -O.
+    if not self.calculate_regressor():
+        raise RuntimeError("Regressor calculation failed.")
     M_whole = np.matmul(self.R_rearr.T, self.R_rearr)
     self.detroot_whole = pc.DetRootN(M_whole) / np.sqrt(M_whole.shape[0])
     logger.info(f"detrootn of whole matrix: {self.detroot_whole}")
@@ -843,10 +845,10 @@ Returns:
 
 Raises:
 
-| Type             | Description                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| `AssertionError` | If regressor not calculated or if insufficient configurations selected (infeasible design) |
-| `ValueError`     | If selection_method is not "threshold" or "iroc"                                           |
+| Type           | Description                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| `RuntimeError` | If regressor calculation fails or if insufficient configurations selected (infeasible design) |
+| `ValueError`   | If selection_method is not "threshold" or "iroc"                                              |
 
 Example
 
@@ -926,7 +928,7 @@ def calculate_optimal_configurations(
         bool: True if optimization successful and feasible
 
     Raises:
-        AssertionError: If regressor not calculated or if insufficient
+        RuntimeError: If regressor calculation fails or if insufficient
                       configurations selected (infeasible design)
         ValueError: If selection_method is not "threshold" or "iroc"
 
@@ -946,7 +948,9 @@ def calculate_optimal_configurations(
     """
     import time
 
-    assert self.calculate_regressor(), "Calculate regressor first."
+    # Not an assert: the call computes the regressor and must run under -O.
+    if not self.calculate_regressor():
+        raise RuntimeError("Regressor calculation failed.")
 
     # Picos optimization (A-optimality, C-optimality, D-optimality)
     prev_time = time.time()
@@ -965,9 +969,11 @@ def calculate_optimal_configurations(
             f"{selection_method!r}."
         )
 
-    assert (
-        len(chosen_config) >= self.minNbChosen
-    ), "Infeasible design, try to increase NbSample."
+    if len(chosen_config) < self.minNbChosen:
+        raise RuntimeError(
+            "Infeasible design, try to increase NbSample "
+            f"({len(chosen_config)} chosen, {self.minNbChosen} needed)."
+        )
 
     logger.info(f"{len(chosen_config)} configs are chosen: {chosen_config}")
     self.nb_chosen = len(chosen_config)
@@ -1088,10 +1094,8 @@ def plot(self):
     """
     import picos as pc
 
-    assert (
-        hasattr(self, "optimal_configurations")
-        and self.optimal_configurations is not None
-    ), "Calculate optimal configurations first."
+    if getattr(self, "optimal_configurations", None) is None:
+        raise RuntimeError("Calculate optimal configurations first.")
 
     # Plotting
     det_root_list = []
@@ -1353,7 +1357,7 @@ def save_results(self, output_dir=None):
         return {"yaml": os.path.join(output_dir, filename)}
 ```
 
-## `BaseOptimalTrajectory(robot, active_joints, config_file='config/robot_config.yaml')`
+## `BaseOptimalTrajectory(robot, active_joints, config_file='config/robot_config.yaml', rng=None)`
 
 Base class for IPOPT-based optimal trajectory generation.
 
@@ -1368,6 +1372,15 @@ This base class can be extended for specific robots by implementing robot-specif
 
 Initialize the optimal trajectory generator.
 
+Parameters:
+
+| Name            | Type           | Description                                                                                                                                                                                                                                        | Default                      |
+| --------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `robot`         |                | Robot model wrapper.                                                                                                                                                                                                                               | *required*                   |
+| `active_joints` | `List[str]`    | Names of the joints the trajectory moves.                                                                                                                                                                                                          | *required*                   |
+| `config_file`   | `str`          | Path to the YAML configuration.                                                                                                                                                                                                                    | `'config/robot_config.yaml'` |
+| `rng`           | `RandomSource` | Random source for the initial waypoint and the waypoints: None (NumPy's global state, as before), a seed or an np.random.Generator; see :mod:figaroh.tools.rng. A subclass that builds its own WaypointsGeneration should pass rng=self.rng to it. | `None`                       |
+
 Source code in `src/figaroh/optimal/base_optimal_trajectory.py`
 
 ```
@@ -1376,9 +1389,22 @@ def __init__(
     robot,
     active_joints: List[str],
     config_file: str = "config/robot_config.yaml",
+    rng: RandomSource = None,
 ):
-    """Initialize the optimal trajectory generator."""
+    """Initialize the optimal trajectory generator.
+
+    Args:
+        robot: Robot model wrapper.
+        active_joints: Names of the joints the trajectory moves.
+        config_file: Path to the YAML configuration.
+        rng: Random source for the initial waypoint and the waypoints:
+            ``None`` (NumPy's global state, as before), a seed or an
+            ``np.random.Generator``; see :mod:`figaroh.tools.rng`. A
+            subclass that builds its own ``WaypointsGeneration`` should
+            pass ``rng=self.rng`` to it.
+    """
     self.robot = robot
+    self.rng = resolve_rng(rng)
     self.model = self.robot.model
     self.active_joints = active_joints
 
@@ -1431,6 +1457,7 @@ def initialize(self):
         self.trajectory_config["n_wps"],
         self.active_joints,
         self.trajectory_config["soft_lim"],
+        rng=self.rng,
     )
 
     # Initialize specialized components
@@ -1491,7 +1518,7 @@ def solve(self, stack_reps: int = 2) -> Dict[str, Any]:
 
         # Random initial position
         for idx in range(len(self.CB.act_idxq)):
-            wp_init[idx] = np.random.choice(self.WP.pool_q[:, idx], 1)[0]
+            wp_init[idx] = self.rng.choice(self.WP.pool_q[:, idx], 1)[0]
 
         W_stack = None
 
@@ -2293,10 +2320,10 @@ Side Effects
 
 Raises:
 
-| Type             | Description                                        |
-| ---------------- | -------------------------------------------------- |
-| `ValueError`     | If sample configuration file is invalid or missing |
-| `AssertionError` | If regressor calculation fails                     |
+| Type           | Description                                        |
+| -------------- | -------------------------------------------------- |
+| `ValueError`   | If sample configuration file is invalid or missing |
+| `RuntimeError` | If regressor calculation fails                     |
 
 See Also
 
@@ -2329,7 +2356,7 @@ def initialize(self):
 
     Raises:
         ValueError: If sample configuration file is invalid or missing
-        AssertionError: If regressor calculation fails
+        RuntimeError: If regressor calculation fails
 
     See Also:
         load_candidate_configurations: Configuration data loading
@@ -2373,11 +2400,11 @@ Side Effects
 
 Raises:
 
-| Type             | Description                                  |
-| ---------------- | -------------------------------------------- |
-| `AssertionError` | If minimum configuration requirement not met |
-| `ValueError`     | If optimization problem is infeasible        |
-| `IOError`        | If file saving fails (logged as warning)     |
+| Type           | Description                                  |
+| -------------- | -------------------------------------------- |
+| `RuntimeError` | If minimum configuration requirement not met |
+| `ValueError`   | If optimization problem is infeasible        |
+| `IOError`      | If file saving fails (logged as warning)     |
 
 Example
 
@@ -2423,7 +2450,7 @@ def solve(self, save_file=False, selection_method="threshold", **selection_kwarg
         - Prints progress and results to console
 
     Raises:
-        AssertionError: If minimum configuration requirement not met
+        RuntimeError: If minimum configuration requirement not met
         ValueError: If optimization problem is infeasible
         IOError: If file saving fails (logged as warning)
 
@@ -2729,10 +2756,10 @@ Prerequisites
 
 Raises:
 
-| Type             | Description                                  |
-| ---------------- | -------------------------------------------- |
-| `AssertionError` | If regressor calculation not performed first |
-| `ImportError`    | If picos library not available               |
+| Type           | Description                    |
+| -------------- | ------------------------------ |
+| `RuntimeError` | If regressor calculation fails |
+| `ImportError`  | If picos library not available |
 
 See Also
 
@@ -2765,7 +2792,7 @@ def calculate_detroot_whole(self):
         - Requires picos library for determinant computation
 
     Raises:
-        AssertionError: If regressor calculation not performed first
+        RuntimeError: If regressor calculation fails
         ImportError: If picos library not available
 
     See Also:
@@ -2774,7 +2801,9 @@ def calculate_detroot_whole(self):
     """
     import picos as pc
 
-    assert self.calculate_regressor(), "Calculate regressor first."
+    # Not an assert: the call computes the regressor and must run under -O.
+    if not self.calculate_regressor():
+        raise RuntimeError("Regressor calculation failed.")
     M_whole = np.matmul(self.R_rearr.T, self.R_rearr)
     self.detroot_whole = pc.DetRootN(M_whole) / np.sqrt(M_whole.shape[0])
     logger.info(f"detrootn of whole matrix: {self.detroot_whole}")
@@ -2921,10 +2950,10 @@ Returns:
 
 Raises:
 
-| Type             | Description                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| `AssertionError` | If regressor not calculated or if insufficient configurations selected (infeasible design) |
-| `ValueError`     | If selection_method is not "threshold" or "iroc"                                           |
+| Type           | Description                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| `RuntimeError` | If regressor calculation fails or if insufficient configurations selected (infeasible design) |
+| `ValueError`   | If selection_method is not "threshold" or "iroc"                                              |
 
 Example
 
@@ -3004,7 +3033,7 @@ def calculate_optimal_configurations(
         bool: True if optimization successful and feasible
 
     Raises:
-        AssertionError: If regressor not calculated or if insufficient
+        RuntimeError: If regressor calculation fails or if insufficient
                       configurations selected (infeasible design)
         ValueError: If selection_method is not "threshold" or "iroc"
 
@@ -3024,7 +3053,9 @@ def calculate_optimal_configurations(
     """
     import time
 
-    assert self.calculate_regressor(), "Calculate regressor first."
+    # Not an assert: the call computes the regressor and must run under -O.
+    if not self.calculate_regressor():
+        raise RuntimeError("Regressor calculation failed.")
 
     # Picos optimization (A-optimality, C-optimality, D-optimality)
     prev_time = time.time()
@@ -3043,9 +3074,11 @@ def calculate_optimal_configurations(
             f"{selection_method!r}."
         )
 
-    assert (
-        len(chosen_config) >= self.minNbChosen
-    ), "Infeasible design, try to increase NbSample."
+    if len(chosen_config) < self.minNbChosen:
+        raise RuntimeError(
+            "Infeasible design, try to increase NbSample "
+            f"({len(chosen_config)} chosen, {self.minNbChosen} needed)."
+        )
 
     logger.info(f"{len(chosen_config)} configs are chosen: {chosen_config}")
     self.nb_chosen = len(chosen_config)
@@ -3166,10 +3199,8 @@ def plot(self):
     """
     import picos as pc
 
-    assert (
-        hasattr(self, "optimal_configurations")
-        and self.optimal_configurations is not None
-    ), "Calculate optimal configurations first."
+    if getattr(self, "optimal_configurations", None) is None:
+        raise RuntimeError("Calculate optimal configurations first.")
 
     # Plotting
     det_root_list = []
@@ -3636,9 +3667,9 @@ Returns:
 
 Raises:
 
-| Type             | Description                                      |
-| ---------------- | ------------------------------------------------ |
-| `AssertionError` | If any configuration index not in candidate pool |
+| Type         | Description                                      |
+| ------------ | ------------------------------------------------ |
+| `ValueError` | If any configuration index not in candidate pool |
 
 Mathematical Details
 
@@ -3668,7 +3699,7 @@ def get_critD(self, set):
               Higher values indicate better parameter identifiability
 
     Raises:
-        AssertionError: If any configuration index not in candidate pool
+        ValueError: If any configuration index not in candidate pool
 
     Mathematical Details:
         For subset S, computes: det(Σᵢ∈S Xᵢ)^(1/n)
@@ -3683,7 +3714,8 @@ def get_critD(self, set):
 
     infor_mat = 0
     for idx in set:
-        assert idx in self.pool.keys(), "chosen sample not in candidate pool"
+        if idx not in self.pool:
+            raise ValueError(f"chosen sample {idx!r} not in candidate pool")
         infor_mat += self.pool[idx]
     return float(pc.DetRootN(infor_mat))
 ```
@@ -3860,7 +3892,7 @@ Base Optimal Trajectory Generation Framework
 
 This module provides base classes for optimal trajectory generation with configuration management, parameter computation, constraint handling, and IPOPT-based optimization. This framework can be extended for different robots.
 
-## `BaseOptimalTrajectory(robot, active_joints, config_file='config/robot_config.yaml')`
+## `BaseOptimalTrajectory(robot, active_joints, config_file='config/robot_config.yaml', rng=None)`
 
 Base class for IPOPT-based optimal trajectory generation.
 
@@ -3875,6 +3907,15 @@ This base class can be extended for specific robots by implementing robot-specif
 
 Initialize the optimal trajectory generator.
 
+Parameters:
+
+| Name            | Type           | Description                                                                                                                                                                                                                                        | Default                      |
+| --------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `robot`         |                | Robot model wrapper.                                                                                                                                                                                                                               | *required*                   |
+| `active_joints` | `List[str]`    | Names of the joints the trajectory moves.                                                                                                                                                                                                          | *required*                   |
+| `config_file`   | `str`          | Path to the YAML configuration.                                                                                                                                                                                                                    | `'config/robot_config.yaml'` |
+| `rng`           | `RandomSource` | Random source for the initial waypoint and the waypoints: None (NumPy's global state, as before), a seed or an np.random.Generator; see :mod:figaroh.tools.rng. A subclass that builds its own WaypointsGeneration should pass rng=self.rng to it. | `None`                       |
+
 Source code in `src/figaroh/optimal/base_optimal_trajectory.py`
 
 ```
@@ -3883,9 +3924,22 @@ def __init__(
     robot,
     active_joints: List[str],
     config_file: str = "config/robot_config.yaml",
+    rng: RandomSource = None,
 ):
-    """Initialize the optimal trajectory generator."""
+    """Initialize the optimal trajectory generator.
+
+    Args:
+        robot: Robot model wrapper.
+        active_joints: Names of the joints the trajectory moves.
+        config_file: Path to the YAML configuration.
+        rng: Random source for the initial waypoint and the waypoints:
+            ``None`` (NumPy's global state, as before), a seed or an
+            ``np.random.Generator``; see :mod:`figaroh.tools.rng`. A
+            subclass that builds its own ``WaypointsGeneration`` should
+            pass ``rng=self.rng`` to it.
+    """
     self.robot = robot
+    self.rng = resolve_rng(rng)
     self.model = self.robot.model
     self.active_joints = active_joints
 
@@ -3938,6 +3992,7 @@ def initialize(self):
         self.trajectory_config["n_wps"],
         self.active_joints,
         self.trajectory_config["soft_lim"],
+        rng=self.rng,
     )
 
     # Initialize specialized components
@@ -3998,7 +4053,7 @@ def solve(self, stack_reps: int = 2) -> Dict[str, Any]:
 
         # Random initial position
         for idx in range(len(self.CB.act_idxq)):
-            wp_init[idx] = np.random.choice(self.WP.pool_q[:, idx], 1)[0]
+            wp_init[idx] = self.rng.choice(self.WP.pool_q[:, idx], 1)[0]
 
         W_stack = None
 
