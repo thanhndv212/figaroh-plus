@@ -359,6 +359,37 @@ def _get_xyz_array(elem: ET.Element, attr: str = "xyz") -> List[float]:
     return [float(v) for v in val.split()]
 
 
+def _joint_axis(joint: ET.Element) -> Optional[List[float]]:
+    """The joint's motion axis as written in the URDF, or ``None``.
+
+    A moving joint without an ``<axis>`` element has the URDF default
+    ``1 0 0``; a fixed or floating joint has no axis.
+    """
+    if joint.get("type") not in ("revolute", "continuous", "prismatic"):
+        return None
+    axis = joint.find("axis")
+    text = axis.get("xyz", "1 0 0") if axis is not None else "1 0 0"
+    return [float(v) for v in text.split()]
+
+
+def _joint_offset_axis_sign(axis, idx: int) -> float:
+    """Sign with which a ``joint_offset`` value acts on the joint's origin.
+
+    The offset ``d`` is the configuration ``q + d`` about the joint's own axis,
+    but ``<origin>`` is written about the fixed frame axes, so a negative
+    coordinate axis needs ``-d``.
+
+    Args:
+        axis: The joint's axis vector as written, or ``None`` (fixed joint).
+        idx: Sub-index of the offset parameter (0-2 along, 3-5 about x/y/z).
+    """
+    if axis is None:
+        return 1.0
+    axis = np.asarray(axis, dtype=float)
+    norm = np.linalg.norm(axis)
+    return -1.0 if norm > 0.0 and np.isclose(axis[idx % 3], -norm) else 1.0
+
+
 def _set_xyz_array(elem: ET.Element, values: List[float], attr: str = "xyz") -> None:
     """Set a space-separated triple attribute from a float list.
 
@@ -464,6 +495,7 @@ def _apply_joint_offset(
     Joint offsets are always additive.
     """
     joint = _require_joint(doc, target)
+    value = value * _joint_offset_axis_sign(_joint_axis(joint), idx)
 
     origin = _get_or_create_element(joint, "origin")
     xyz = np.array(_get_xyz_array(origin, "xyz"), dtype=float)
