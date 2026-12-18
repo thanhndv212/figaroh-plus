@@ -49,7 +49,11 @@ import numpy as np
 import pinocchio as pin
 import yaml
 
-from figaroh.tools.urdf_exporter import _parse_param_name
+from figaroh.tools.urdf_exporter import (
+    _joint_axis,
+    _joint_offset_axis_sign,
+    _parse_param_name,
+)
 
 logger = logging.getLogger(__name__)
 logger.addHandler(logging.NullHandler())
@@ -107,6 +111,25 @@ def _urdf_origins(nominal_urdf) -> Dict[str, tuple]:
             np.array([float(v) for v in get("rpy").split()]),
         )
     return origins
+
+
+def _urdf_axes(nominal_urdf) -> Dict[str, Optional[list]]:
+    """``{joint: axis}`` as written in the URDF's ``<axis>`` (``None`` if fixed)."""
+    import xml.etree.ElementTree as ET
+
+    return {
+        joint.get("name"): _joint_axis(joint)
+        for joint in ET.parse(str(nominal_urdf)).getroot().findall("joint")
+    }
+
+
+def _model_axis(model, joint: str) -> Optional[list]:
+    """The joint's motion axis in a Pinocchio model; ``None`` for an aligned
+    joint (RX/RY/RZ, a positive coordinate axis) or an unknown joint."""
+    if model is None or not model.existJointName(joint):
+        return None
+    axis = getattr(model.joints[model.getJointId(joint)].extract(), "axis", None)
+    return None if axis is None else np.asarray(axis, dtype=float).tolist()
 
 
 def _rpy_delta(rpy: np.ndarray, target: np.ndarray) -> np.ndarray:
@@ -232,6 +255,10 @@ def build_geometric_calibration(
         require(allow_failed_fit)
     redistributed = calibrator.redistribute_parameters()
 
+    model = getattr(calibrator, "model", None)
+    origins = _urdf_origins(nominal_urdf) if nominal_urdf is not None else {}
+    axes = _urdf_axes(nominal_urdf) if nominal_urdf is not None else {}
+
     corrections: Dict[str, np.ndarray] = {}
     offsets = set()
     for name, info in redistributed.items():
@@ -247,12 +274,13 @@ def build_geometric_calibration(
             if sigma < min_sigma:
                 continue
 
-        corrections.setdefault(target, np.zeros(6))[sub_idx] = value
         if category == "joint_offset":
+            # q + d about the joint's own axis
+            axis = axes[target] if target in axes else _model_axis(model, target)
+            value *= _joint_offset_axis_sign(axis, sub_idx)
             offsets.add(target)
+        corrections.setdefault(target, np.zeros(6))[sub_idx] = value
 
-    model = getattr(calibrator, "model", None)
-    origins = _urdf_origins(nominal_urdf) if nominal_urdf is not None else {}
     geometric_calibration: Dict[str, float] = {}
     for target, xyz_rpy in corrections.items():
         placement, rpy = pin.SE3.Identity(), None
