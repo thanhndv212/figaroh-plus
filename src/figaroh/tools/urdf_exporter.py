@@ -128,6 +128,9 @@ _PARAM_REGISTRY: List[tuple] = [
     ("offsetRX", "prefix", "joint_offset", 3),
     ("offsetRY", "prefix", "joint_offset", 4),
     ("offsetRZ", "prefix", "joint_offset", 5),
+    # get_joint_offset keeps the shortname when no coordinate axis fits.
+    ("offsetRevoluteUnaligned", "prefix", "unaligned_offset", None),
+    ("offsetPrismaticUnaligned", "prefix", "unaligned_offset", None),
     # ── ELASTICITY (additive, format: k_PX_{joint}) ──
     ("k_PX", "prefix", "elasticity", 0),
     ("k_PY", "prefix", "elasticity", 1),
@@ -359,6 +362,48 @@ def _get_xyz_array(elem: ET.Element, attr: str = "xyz") -> List[float]:
     return [float(v) for v in val.split()]
 
 
+def _joint_axis(joint: ET.Element) -> Optional[List[float]]:
+    """The joint's motion axis as written in the URDF, or ``None``.
+
+    A moving joint without an ``<axis>`` element has the URDF default
+    ``1 0 0``; a fixed or floating joint has no axis.
+    """
+    if joint.get("type") not in ("revolute", "continuous", "prismatic"):
+        return None
+    axis = joint.find("axis")
+    text = axis.get("xyz", "1 0 0") if axis is not None else "1 0 0"
+    return [float(v) for v in text.split()]
+
+
+def _joint_offset_axis_sign(axis, idx: int, *, joint_name: str = "") -> float:
+    """Sign with which a ``joint_offset`` value acts on the joint's origin.
+
+    The offset ``d`` is the configuration ``q + d`` about the joint's own axis,
+    but ``<origin>`` is written about the fixed frame axes, so a negative
+    coordinate axis needs ``-d``.
+
+    Args:
+        axis: The joint's axis vector as written, or ``None`` (fixed joint).
+        idx: Sub-index of the offset parameter (0-2 along, 3-5 about x/y/z).
+        joint_name: Joint to identify in the error for a tilted axis.
+    """
+    if axis is None:
+        return 1.0
+    axis = np.asarray(axis, dtype=float)
+    norm = np.linalg.norm(axis)
+    # Match _determine_axis_motion on the unit axis. Raw URDF axes may
+    # have a different length. Eligibility is independent of the requested idx.
+    if axis.shape != (3,) or not np.isfinite(norm) or norm == 0.0:
+        raise ValueError(f"joint_offset: invalid axis {axis.tolist()} on {joint_name}")
+    hits = np.flatnonzero(np.isclose(np.abs(axis / norm), 1.0))
+    if len(hits) != 1:
+        raise ValueError(
+            f"joint_offset: joint {joint_name!r} has axis {axis.tolist()} "
+            "which is not a coordinate axis"
+        )
+    return -1.0 if hits[0] == idx % 3 and axis[idx % 3] < 0 else 1.0
+
+
 def _set_xyz_array(elem: ET.Element, values: List[float], attr: str = "xyz") -> None:
     """Set a space-separated triple attribute from a float list.
 
@@ -464,6 +509,8 @@ def _apply_joint_offset(
     Joint offsets are always additive.
     """
     joint = _require_joint(doc, target)
+    sign = _joint_offset_axis_sign(_joint_axis(joint), idx, joint_name=target)
+    value = value * sign
 
     origin = _get_or_create_element(joint, "origin")
     xyz = np.array(_get_xyz_array(origin, "xyz"), dtype=float)
@@ -801,6 +848,7 @@ _HANDLERS = {
 # Recognised but not written: refusing them keeps the URDF from silently
 # differing from the estimate (#62)
 _UNSUPPORTED = {
+    "unaligned_offset": "offsets whose joint axis is not a coordinate axis",
     "legacy_offset": "legacy joint offsets (off_*); use offsetR*_/offsetP*_",
 }
 
@@ -935,7 +983,8 @@ def export_urdf(
         FileNotFoundError: If *nominal_urdf_path* does not exist.
         ValueError: If a parameter name is unknown, names a joint or link
             the URDF does not have, belongs to a category the exporter does
-            not write (legacy ``off_*``), a joint carries both ``offset*``
+            not write (legacy ``off_*``), an offset targets a non-coordinate
+            axis, a joint carries both ``offset*``
             and ``d_*`` corrections, or an inertial set is partial, targets
             a merged Pinocchio body, has ``m <= 0`` or (unless
             *allow_infeasible*) is physically inconsistent. Nothing is

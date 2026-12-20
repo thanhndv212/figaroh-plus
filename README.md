@@ -126,7 +126,9 @@ parts of it:
 
 The exporter refuses inertias that are not physically consistent unless you
 pass `allow_infeasible=True`. Identification exports only an accepted
-estimate and reloads the written URDF with Pinocchio as a check.
+estimate and reloads the written URDF with Pinocchio as a check. Calibration
+exports can be checked the same way: `verify_calibration_export` reloads the
+saved URDF and PAL YAML files and compares them with the fitted marker poses.
 
 Every run can also write:
 
@@ -136,6 +138,11 @@ Every run can also write:
   (`export_verification_report()`).
 
 ## What's new in 1.3
+
+**1.3.1** fixes geometric calibration export for joints about negative
+coordinate axes. 1.3.0 wrote their joint offsets with the wrong sign, so
+re-export those files. Offsets on tilted axes now raise `ValueError`.
+`verify_calibration_export` checks saved files against the fit (#283, #285).
 
 1.3 makes the library fail loudly instead of quietly returning something that
 reads like a result. Upgrade notes:

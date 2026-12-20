@@ -43,6 +43,8 @@ __all__ = [
     "FkConsistencyResult",
     "PoseError",
     "URDFComparison",
+    "CalibrationExportResult",
+    "verify_calibration_export",
 ]
 
 
@@ -186,12 +188,10 @@ class URDFComparison:
         n_samples: int = 100,
         seed: int = 42,
     ) -> FkConsistencyResult:
-        """Check the exported URDF reproduces the calibrated FK numerically.
+        """Measure the FK change between the two supplied URDFs.
 
-        This is a file-integrity check — it verifies the exported URDF file
-        is self-consistent with the calibration results. It does NOT test
-        against ground-truth measurements (use calibration validation for
-        that).
+        Use :func:`verify_calibration_export` to check a file against a fit.
+        A nonzero nominal-to-export difference is normal after calibration.
 
         Args:
             n_samples: Number of random configurations to sample.
@@ -775,7 +775,8 @@ class URDFComparison:
             q=q.copy(),
         )
 
-    def _aggregate(self, deltas: List[PoseDelta]) -> FkConsistencyResult:
+    @staticmethod
+    def _aggregate(deltas: List[PoseDelta]) -> FkConsistencyResult:
         """Aggregate per-sample deltas into summary metrics."""
         positions = np.array([d.translation for d in deltas])
         orientations = np.array([d.twist[3:] for d in deltas])
@@ -867,3 +868,181 @@ class URDFComparison:
         # Give the server a moment to start
         time.sleep(0.5)
         return srv
+
+
+@dataclass
+class CalibrationExportResult:
+    """Maximum and RMS errors against the fit for each requested artifact."""
+
+    passed: bool
+    n_samples: int
+    urdf: Optional[FkConsistencyResult]
+    pal: Optional[FkConsistencyResult]
+
+
+def _load_pal_model(nominal_urdf, pal_yaml):
+    """Apply PAL's additive xyz/RPY convention to the original XML in memory."""
+    import xml.etree.ElementTree as ET
+
+    import yaml
+
+    with open(pal_yaml) as stream:
+        data = yaml.safe_load(stream)
+    try:
+        corrections = data["robot_state_publisher"]["geometric_calibration"]
+    except (KeyError, TypeError) as exc:
+        raise ValueError("Missing PAL geometric_calibration mapping") from exc
+    if not isinstance(corrections, dict):
+        raise ValueError("Expected a mapping of PAL corrections")
+
+    root = ET.parse(str(nominal_urdf)).getroot()
+    joints = {j.get("name"): j for j in root.findall("joint")}
+    suffixes = ("dx", "dy", "dz", "droll", "dpitch", "dyaw")
+    for key, value in corrections.items():
+        name, _, suffix = str(key).rpartition("_")
+        joint = joints.get(name + "_joint", joints.get(name))
+        if joint is None or suffix not in suffixes:
+            raise ValueError(f"Unknown PAL correction {key!r}")
+        if type(value) not in (int, float) or not np.isfinite(value):
+            raise ValueError(f"Invalid PAL correction {key!r}")
+        origin = joint.find("origin")
+        if origin is None:
+            origin = ET.SubElement(joint, "origin")
+        idx = suffixes.index(suffix)
+        attr = "xyz" if idx < 3 else "rpy"
+        fields = origin.get(attr, "0 0 0").split()
+        fields[idx % 3] = str(float(fields[idx % 3]) + value)
+        origin.set(attr, " ".join(fields))
+    return pin.buildModelFromXML(ET.tostring(root, encoding="unicode"))
+
+
+def _marker_poses(model, cfg, values, q):
+    """Evaluate every marker in SE(3), even for a position-only fit."""
+    from figaroh.calibration.calibration_tools import calc_updated_fkm
+
+    cfg = dict(cfg, measurability=[True] * 6, calibration_index=6, NbSample=len(q))
+    rows = calc_updated_fkm(model, model.createData(), values, q, cfg)
+    if not np.isfinite(rows).all():
+        raise ValueError("Non-finite calibrated or exported FK")
+    poses = rows.reshape(cfg["NbMarkers"], 6, len(q)).transpose(2, 0, 1)
+    return [
+        pin.SE3(pin.rpy.rpyToMatrix(pose[3:]), pose[:3])
+        for sample in poses
+        for pose in sample
+    ]
+
+
+def _compare_fit(model, fit, reference, frames, q):
+    nominal = fit.model
+    if (
+        list(model.names) != list(nominal.names)
+        or list(model.nqs) != list(nominal.nqs)
+        or list(model.nvs) != list(nominal.nvs)
+    ):
+        raise ValueError("Exported joint layout differs from the calibrated model")
+    cfg = dict(fit.calib_config, param_name=list(frames))
+    actual = _marker_poses(model, cfg, np.asarray(list(frames.values())), q)
+    deltas = []
+    for i, (expected, observed) in enumerate(zip(reference, actual)):
+        delta = expected.actInv(observed)
+        deltas.append(
+            PoseDelta(
+                delta.translation.copy(),
+                delta.rotation.copy(),
+                pin.log6(delta).vector.copy(),
+                q[i // cfg["NbMarkers"]].copy(),
+            )
+        )
+    return URDFComparison._aggregate(deltas)
+
+
+def verify_calibration_export(
+    calibrator,
+    *,
+    exported_urdf=None,
+    nominal_urdf=None,
+    pal_yaml=None,
+    configurations=None,
+    n_samples=100,
+    seed=42,
+    atol_position=1e-9,
+    atol_orientation=1e-9,
+) -> CalibrationExportResult:
+    """Compare saved URDF and/or PAL files independently against fitted FK.
+
+    Pass a solved geometric calibration and at least one artifact. PAL YAML
+    requires the original nominal URDF. Each model sees the same finite
+    (n_samples, nq) configurations, or seeded samples within joint limits.
+    Only fitted metrology frames are reapplied to the exported models.
+
+    Compare full marker poses, including unmeasured orientation. Each result
+    contains one delta per configuration and marker, in that order. Maxima
+    must satisfy both tolerances (metres and radians). A filtered export is
+    still checked against the entire fit. Records the export stage and raises
+    on malformed inputs. A numerical mismatch returns a failed result.
+    """
+    from figaroh.calibration.calibration_tools import random_joint_configuration
+    from figaroh.tools.stages import record_stage
+
+    calibrator.require_exportable()
+    artifacts = [str(p) for p in (exported_urdf, pal_yaml) if p is not None]
+    try:
+        if not artifacts:
+            raise ValueError("Provide exported_urdf or pal_yaml")
+        if pal_yaml is not None and nominal_urdf is None:
+            raise ValueError("PAL verification requires nominal_urdf")
+        for tol in (atol_position, atol_orientation):
+            if not np.isfinite(tol) or tol < 0:
+                raise ValueError("Tolerances must be finite and non-negative")
+        model = calibrator.model
+        if configurations is None:
+            rng = np.random.default_rng(seed)
+            configurations = [
+                random_joint_configuration(model, rng) for _ in range(n_samples)
+            ]
+        q = np.asarray(configurations, dtype=float)
+        if (
+            q.ndim != 2
+            or len(q) == 0
+            or q.shape[1] != model.nq
+            or not np.isfinite(q).all()
+        ):
+            raise ValueError(f"Expected finite configurations of shape (N, {model.nq})")
+        frames = calibrator.metrology_frames()
+        # calc_updated_fkm temporarily mutates joint placements. Protect the
+        # caller's model even when evaluation raises before restoring them.
+        reference = _marker_poses(
+            model.copy(), calibrator.calib_config, calibrator.var_, q
+        )
+        checks = {}
+        if exported_urdf is not None:
+            reloaded = pin.buildModelFromUrdf(str(exported_urdf))
+            checks["urdf"] = _compare_fit(reloaded, calibrator, reference, frames, q)
+        if pal_yaml is not None:
+            corrected = _load_pal_model(nominal_urdf, pal_yaml)
+            checks["pal"] = _compare_fit(corrected, calibrator, reference, frames, q)
+    except Exception as exc:
+        record_stage(calibrator, "export", "failed", str(exc), artifacts=artifacts)
+        raise
+
+    failed = []
+    metrics = {}
+    for name, result in checks.items():
+        metrics[f"{name}_max_position"] = (result.max_position, "m")
+        metrics[f"{name}_max_orientation"] = (result.max_orientation, "rad")
+        if not (
+            result.max_position <= atol_position
+            and result.max_orientation <= atol_orientation
+        ):
+            failed.append(name)
+    record_stage(
+        calibrator,
+        "export",
+        "failed" if failed else "ok",
+        f"FK differs from fit: {', '.join(failed)}" if failed else "",
+        metrics=metrics,
+        artifacts=artifacts,
+    )
+    return CalibrationExportResult(
+        not failed, len(q), checks.get("urdf"), checks.get("pal")
+    )
