@@ -141,8 +141,35 @@ the original URDF, not a modified URDF file).
 
 ## Export Validation
 
-FK consistency checks and interactive viser visualization for a
-calibration-exported URDF.
+Use `URDFComparison` to visualize how much a model changed. To check whether
+saved files reproduce a solved geometric calibration, compare each with the
+fit at the same postures.
+
+```python
+from figaroh.tools.export_validation import verify_calibration_export
+
+result = verify_calibration_export(
+    calib,
+    exported_urdf="calibrated.urdf",
+    nominal_urdf="nominal.urdf",
+    pal_yaml="master_calibration.yaml",
+    configurations=q_held_out,
+)
+if not result.passed:
+    print(result.urdf, result.pal)
+```
+
+Pass either output or both. The PAL check applies the saved origin deltas
+to the nominal XML in memory. Both checks retain fitted metrology frames
+and compare full marker poses, including orientation for position-only fits.
+The default thresholds are 1e-9 m and 1e-9 rad. A deliberately filtered YAML
+can differ from the full fit. Use the unfiltered file for a round trip.
+
+Omit `configurations` for seeded samples. The sampler leaves joints with
+multiple configuration coordinates at neutral. Supply valid postures for
+those joints. Verification replaces the calibration's export stage record.
+Passing establishes agreement with the fit on the sampled poses. Hardware
+accuracy requires independent measurements.
 
 ::: figaroh.tools.export_validation
     options:
