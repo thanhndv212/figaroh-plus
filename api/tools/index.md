@@ -6108,10 +6108,10 @@ Returns:
 
 Raises:
 
-| Type                | Description                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FileNotFoundError` | If nominal_urdf_path does not exist.                                                                                                                                                                                                                                                                                                                                 |
-| `ValueError`        | If a parameter name is unknown, names a joint or link the URDF does not have, belongs to a category the exporter does not write (legacy off\_\*), a joint carries both offset\* and d\_\* corrections, or an inertial set is partial, targets a merged Pinocchio body, has m \<= 0 or (unless allow_infeasible) is physically inconsistent. Nothing is written then. |
+| Type                | Description                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FileNotFoundError` | If nominal_urdf_path does not exist.                                                                                                                                                                                                                                                                                                                                                                          |
+| `ValueError`        | If a parameter name is unknown, names a joint or link the URDF does not have, belongs to a category the exporter does not write (legacy off\_\*), an offset targets a non-coordinate axis, a joint carries both offset\* and d\_\* corrections, or an inertial set is partial, targets a merged Pinocchio body, has m \<= 0 or (unless allow_infeasible) is physically inconsistent. Nothing is written then. |
 
 Source code in `src/figaroh/tools/urdf_exporter.py`
 
@@ -6165,7 +6165,8 @@ def export_urdf(
         FileNotFoundError: If *nominal_urdf_path* does not exist.
         ValueError: If a parameter name is unknown, names a joint or link
             the URDF does not have, belongs to a category the exporter does
-            not write (legacy ``off_*``), a joint carries both ``offset*``
+            not write (legacy ``off_*``), an offset targets a non-coordinate
+            axis, a joint carries both ``offset*``
             and ``d_*`` corrections, or an inertial set is partial, targets
             a merged Pinocchio body, has ``m <= 0`` or (unless
             *allow_infeasible*) is physically inconsistent. Nothing is
@@ -6313,6 +6314,7 @@ Raises:
 
 | Type               | Description                                                                                                                                    |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ValueError`       | A joint offset targets a non-coordinate axis.                                                                                                  |
 | `CalibrationError` | The fit stage failed (export is recorded as failed), or propagated from redistribute_parameters() if solve()/ create_param_list() haven't run. |
 
 Source code in `src/figaroh/tools/geometric_calibration_export.py`
@@ -6360,6 +6362,7 @@ def build_geometric_calibration(
         ``{"robot_state_publisher": {"geometric_calibration": {key: value}}}``
 
     Raises:
+        ValueError: A joint offset targets a non-coordinate axis.
         CalibrationError: The ``fit`` stage ``failed`` (``export`` is
             recorded as failed), or propagated from
             ``redistribute_parameters()`` if ``solve()``/
@@ -6370,12 +6373,20 @@ def build_geometric_calibration(
         require(allow_failed_fit)
     redistributed = calibrator.redistribute_parameters()
 
+    model = getattr(calibrator, "model", None)
+    origins = _urdf_origins(nominal_urdf) if nominal_urdf is not None else {}
+    axes = _urdf_axes(nominal_urdf) if nominal_urdf is not None else {}
+
     corrections: Dict[str, np.ndarray] = {}
     offsets = set()
     for name, info in redistributed.items():
         parsed = _parse_param_name(name)
         # joint_offset: same joint-frame transform as the matching d_* (#123)
-        if parsed is None or parsed[0] not in ("joint_placement", "joint_offset"):
+        if parsed is None or parsed[0] not in (
+            "joint_placement",
+            "joint_offset",
+            "unaligned_offset",
+        ):
             continue
         category, target, sub_idx, _ = parsed
 
@@ -6385,12 +6396,17 @@ def build_geometric_calibration(
             if sigma < min_sigma:
                 continue
 
-        corrections.setdefault(target, np.zeros(6))[sub_idx] = value
+        if category == "unaligned_offset":
+            raise ValueError(
+                f"joint_offset: the axis of joint {target!r} is not a coordinate axis"
+            )
         if category == "joint_offset":
+            # q + d about the joint's own axis
+            axis = axes[target] if target in axes else _model_axis(model, target)
+            value *= _joint_offset_axis_sign(axis, sub_idx, joint_name=target)
             offsets.add(target)
+        corrections.setdefault(target, np.zeros(6))[sub_idx] = value
 
-    model = getattr(calibrator, "model", None)
-    origins = _urdf_origins(nominal_urdf) if nominal_urdf is not None else {}
     geometric_calibration: Dict[str, float] = {}
     for target, xyz_rpy in corrections.items():
         placement, rpy = pin.SE3.Identity(), None
@@ -6480,7 +6496,25 @@ def export_geometric_calibration_yaml(
 
 ## Export Validation
 
-FK consistency checks and interactive viser visualization for a calibration-exported URDF.
+Use `URDFComparison` to visualize how much a model changed. To check whether saved files reproduce a solved geometric calibration, compare each with the fit at the same postures.
+
+```
+from figaroh.tools.export_validation import verify_calibration_export
+
+result = verify_calibration_export(
+    calib,
+    exported_urdf="calibrated.urdf",
+    nominal_urdf="nominal.urdf",
+    pal_yaml="master_calibration.yaml",
+    configurations=q_held_out,
+)
+if not result.passed:
+    print(result.urdf, result.pal)
+```
+
+Pass either output or both. The PAL check applies the saved origin deltas to the nominal XML in memory. Both checks retain fitted metrology frames and compare full marker poses, including orientation for position-only fits. The default thresholds are 1e-9 m and 1e-9 rad. A deliberately filtered YAML can differ from the full fit. Use the unfiltered file for a round trip.
+
+Omit `configurations` for seeded samples. The sampler leaves joints with multiple configuration coordinates at neutral. Supply valid postures for those joints. Verification replaces the calibration's export stage record. Passing establishes agreement with the fit on the sampled poses. Hardware accuracy requires independent measurements.
 
 URDF model comparison and validation utilities.
 
@@ -6584,9 +6618,9 @@ def __init__(
 
 ### `fk_consistency_check(n_samples=100, seed=42)`
 
-Check the exported URDF reproduces the calibrated FK numerically.
+Measure the FK change between the two supplied URDFs.
 
-This is a file-integrity check — it verifies the exported URDF file is self-consistent with the calibration results. It does NOT test against ground-truth measurements (use calibration validation for that).
+Use :func:`verify_calibration_export` to check a file against a fit. A nonzero nominal-to-export difference is normal after calibration.
 
 Parameters:
 
@@ -6609,12 +6643,10 @@ def fk_consistency_check(
     n_samples: int = 100,
     seed: int = 42,
 ) -> FkConsistencyResult:
-    """Check the exported URDF reproduces the calibrated FK numerically.
+    """Measure the FK change between the two supplied URDFs.
 
-    This is a file-integrity check — it verifies the exported URDF file
-    is self-consistent with the calibration results. It does NOT test
-    against ground-truth measurements (use calibration validation for
-    that).
+    Use :func:`verify_calibration_export` to check a file against a fit.
+    A nonzero nominal-to-export difference is normal after calibration.
 
     Args:
         n_samples: Number of random configurations to sample.
@@ -7247,4 +7279,111 @@ def show_interactive_validation(
         server.sleep_forever()
     except KeyboardInterrupt:
         pass
+```
+
+## `CalibrationExportResult(passed, n_samples, urdf, pal)`
+
+Maximum and RMS errors against the fit for each requested artifact.
+
+## `verify_calibration_export(calibrator, *, exported_urdf=None, nominal_urdf=None, pal_yaml=None, configurations=None, n_samples=100, seed=42, atol_position=1e-09, atol_orientation=1e-09)`
+
+Compare saved URDF and/or PAL files independently against fitted FK.
+
+Pass a solved geometric calibration and at least one artifact. PAL YAML requires the original nominal URDF. Each model sees the same finite (n_samples, nq) configurations, or seeded samples within joint limits. Only fitted metrology frames are reapplied to the exported models.
+
+Compare full marker poses, including unmeasured orientation. Each result contains one delta per configuration and marker, in that order. Maxima must satisfy both tolerances (metres and radians). A filtered export is still checked against the entire fit. Records the export stage and raises on malformed inputs. A numerical mismatch returns a failed result.
+
+Source code in `src/figaroh/tools/export_validation.py`
+
+```
+def verify_calibration_export(
+    calibrator,
+    *,
+    exported_urdf=None,
+    nominal_urdf=None,
+    pal_yaml=None,
+    configurations=None,
+    n_samples=100,
+    seed=42,
+    atol_position=1e-9,
+    atol_orientation=1e-9,
+) -> CalibrationExportResult:
+    """Compare saved URDF and/or PAL files independently against fitted FK.
+
+    Pass a solved geometric calibration and at least one artifact. PAL YAML
+    requires the original nominal URDF. Each model sees the same finite
+    (n_samples, nq) configurations, or seeded samples within joint limits.
+    Only fitted metrology frames are reapplied to the exported models.
+
+    Compare full marker poses, including unmeasured orientation. Each result
+    contains one delta per configuration and marker, in that order. Maxima
+    must satisfy both tolerances (metres and radians). A filtered export is
+    still checked against the entire fit. Records the export stage and raises
+    on malformed inputs. A numerical mismatch returns a failed result.
+    """
+    from figaroh.calibration.calibration_tools import random_joint_configuration
+    from figaroh.tools.stages import record_stage
+
+    calibrator.require_exportable()
+    artifacts = [str(p) for p in (exported_urdf, pal_yaml) if p is not None]
+    try:
+        if not artifacts:
+            raise ValueError("Provide exported_urdf or pal_yaml")
+        if pal_yaml is not None and nominal_urdf is None:
+            raise ValueError("PAL verification requires nominal_urdf")
+        for tol in (atol_position, atol_orientation):
+            if not np.isfinite(tol) or tol < 0:
+                raise ValueError("Tolerances must be finite and non-negative")
+        model = calibrator.model
+        if configurations is None:
+            rng = np.random.default_rng(seed)
+            configurations = [
+                random_joint_configuration(model, rng) for _ in range(n_samples)
+            ]
+        q = np.asarray(configurations, dtype=float)
+        if (
+            q.ndim != 2
+            or len(q) == 0
+            or q.shape[1] != model.nq
+            or not np.isfinite(q).all()
+        ):
+            raise ValueError(f"Expected finite configurations of shape (N, {model.nq})")
+        frames = calibrator.metrology_frames()
+        # calc_updated_fkm temporarily mutates joint placements. Protect the
+        # caller's model even when evaluation raises before restoring them.
+        reference = _marker_poses(
+            model.copy(), calibrator.calib_config, calibrator.var_, q
+        )
+        checks = {}
+        if exported_urdf is not None:
+            reloaded = pin.buildModelFromUrdf(str(exported_urdf))
+            checks["urdf"] = _compare_fit(reloaded, calibrator, reference, frames, q)
+        if pal_yaml is not None:
+            corrected = _load_pal_model(nominal_urdf, pal_yaml)
+            checks["pal"] = _compare_fit(corrected, calibrator, reference, frames, q)
+    except Exception as exc:
+        record_stage(calibrator, "export", "failed", str(exc), artifacts=artifacts)
+        raise
+
+    failed = []
+    metrics = {}
+    for name, result in checks.items():
+        metrics[f"{name}_max_position"] = (result.max_position, "m")
+        metrics[f"{name}_max_orientation"] = (result.max_orientation, "rad")
+        if not (
+            result.max_position <= atol_position
+            and result.max_orientation <= atol_orientation
+        ):
+            failed.append(name)
+    record_stage(
+        calibrator,
+        "export",
+        "failed" if failed else "ok",
+        f"FK differs from fit: {', '.join(failed)}" if failed else "",
+        metrics=metrics,
+        artifacts=artifacts,
+    )
+    return CalibrationExportResult(
+        not failed, len(q), checks.get("urdf"), checks.get("pal")
+    )
 ```

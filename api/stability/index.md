@@ -52,7 +52,7 @@ Each line names a package or module and the complete list of its public names. F
 - `figaroh.tools.solver`: `LinearSolver`, `solve_linear_system`
 - `figaroh.tools.urdf_exporter`: `export_urdf`, `frame_settings_doc`
 - `figaroh.tools.geometric_calibration_export`: `build_geometric_calibration`, `export_geometric_calibration_yaml`
-- `figaroh.tools.export_validation`: `PoseDelta`, `FkConsistencyResult`, `PoseError`, `URDFComparison`
+- `figaroh.tools.export_validation`: `PoseDelta`, `FkConsistencyResult`, `PoseError`, `URDFComparison`, `CalibrationExportResult`, `verify_calibration_export`
 - `figaroh.tools.run_archive`: `compute_run_dir`, `archive_run`
 - `figaroh.tools.stages`: `StageResult`, `record_stage`, `stages_as_dicts`
 - `figaroh.tools.report`: `generate_calibration_report`

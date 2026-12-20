@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/figaroh-mark-light.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/figaroh.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -4170,6 +4170,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.export_validation.CalibrationExportResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CalibrationExportResult
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.export_validation.verify_calibration_export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        verify_calibration_export
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6633,6 +6655,28 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.export_validation.CalibrationExportResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CalibrationExportResult
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.export_validation.verify_calibration_export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        verify_calibration_export
+      
+    </span>
+  </a>
   
 </li>
       
@@ -23024,12 +23068,12 @@ kinematics: a <code>full_params</code> placement (<code>d_*</code>) or a joint o
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/urdf_exporter.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">299</span>
-<span class="normal">300</span>
-<span class="normal">301</span>
-<span class="normal">302</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">302</span>
 <span class="normal">303</span>
-<span class="normal">304</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">is_kinematic_correction</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="normal">304</span>
+<span class="normal">305</span>
+<span class="normal">306</span>
+<span class="normal">307</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">is_kinematic_correction</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Whether ``name`` is a joint correction that changes the reloaded</span>
 <span class="sd">    kinematics: a ``full_params`` placement (``d_*``) or a joint offset</span>
 <span class="sd">    (``offset*``). Frame, elastic and dynamic parameters are not."""</span>
@@ -23135,55 +23179,7 @@ and must be configured by the user for each calibration setup.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/urdf_exporter.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">818</span>
-<span class="normal">819</span>
-<span class="normal">820</span>
-<span class="normal">821</span>
-<span class="normal">822</span>
-<span class="normal">823</span>
-<span class="normal">824</span>
-<span class="normal">825</span>
-<span class="normal">826</span>
-<span class="normal">827</span>
-<span class="normal">828</span>
-<span class="normal">829</span>
-<span class="normal">830</span>
-<span class="normal">831</span>
-<span class="normal">832</span>
-<span class="normal">833</span>
-<span class="normal">834</span>
-<span class="normal">835</span>
-<span class="normal">836</span>
-<span class="normal">837</span>
-<span class="normal">838</span>
-<span class="normal">839</span>
-<span class="normal">840</span>
-<span class="normal">841</span>
-<span class="normal">842</span>
-<span class="normal">843</span>
-<span class="normal">844</span>
-<span class="normal">845</span>
-<span class="normal">846</span>
-<span class="normal">847</span>
-<span class="normal">848</span>
-<span class="normal">849</span>
-<span class="normal">850</span>
-<span class="normal">851</span>
-<span class="normal">852</span>
-<span class="normal">853</span>
-<span class="normal">854</span>
-<span class="normal">855</span>
-<span class="normal">856</span>
-<span class="normal">857</span>
-<span class="normal">858</span>
-<span class="normal">859</span>
-<span class="normal">860</span>
-<span class="normal">861</span>
-<span class="normal">862</span>
-<span class="normal">863</span>
-<span class="normal">864</span>
-<span class="normal">865</span>
-<span class="normal">866</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">866</span>
 <span class="normal">867</span>
 <span class="normal">868</span>
 <span class="normal">869</span>
@@ -23200,7 +23196,55 @@ and must be configured by the user for each calibration setup.</p>
 <span class="normal">880</span>
 <span class="normal">881</span>
 <span class="normal">882</span>
-<span class="normal">883</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">frame_settings_doc</span><span class="p">(</span>
+<span class="normal">883</span>
+<span class="normal">884</span>
+<span class="normal">885</span>
+<span class="normal">886</span>
+<span class="normal">887</span>
+<span class="normal">888</span>
+<span class="normal">889</span>
+<span class="normal">890</span>
+<span class="normal">891</span>
+<span class="normal">892</span>
+<span class="normal">893</span>
+<span class="normal">894</span>
+<span class="normal">895</span>
+<span class="normal">896</span>
+<span class="normal">897</span>
+<span class="normal">898</span>
+<span class="normal">899</span>
+<span class="normal">900</span>
+<span class="normal">901</span>
+<span class="normal">902</span>
+<span class="normal">903</span>
+<span class="normal">904</span>
+<span class="normal">905</span>
+<span class="normal">906</span>
+<span class="normal">907</span>
+<span class="normal">908</span>
+<span class="normal">909</span>
+<span class="normal">910</span>
+<span class="normal">911</span>
+<span class="normal">912</span>
+<span class="normal">913</span>
+<span class="normal">914</span>
+<span class="normal">915</span>
+<span class="normal">916</span>
+<span class="normal">917</span>
+<span class="normal">918</span>
+<span class="normal">919</span>
+<span class="normal">920</span>
+<span class="normal">921</span>
+<span class="normal">922</span>
+<span class="normal">923</span>
+<span class="normal">924</span>
+<span class="normal">925</span>
+<span class="normal">926</span>
+<span class="normal">927</span>
+<span class="normal">928</span>
+<span class="normal">929</span>
+<span class="normal">930</span>
+<span class="normal">931</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">frame_settings_doc</span><span class="p">(</span>
     <span class="o">*</span><span class="p">,</span> <span class="n">calibration_type</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return default metrology-frame parameter values with explanations.</span>
@@ -23501,7 +23545,8 @@ an estimate accepted upstream is not refused here.</p>
               <div class="doc-md-description">
                 <p>If a parameter name is unknown, names a joint or link
 the URDF does not have, belongs to a category the exporter does
-not write (legacy <code>off_*</code>), a joint carries both <code>offset*</code>
+not write (legacy <code>off_*</code>), an offset targets a non-coordinate
+axis, a joint carries both <code>offset*</code>
 and <code>d_*</code> corrections, or an inertial set is partial, targets
 a merged Pinocchio body, has <code>m &lt;= 0</code> or (unless
 <em>allow_infeasible</em>) is physically inconsistent. Nothing is
@@ -23515,55 +23560,7 @@ written then.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/urdf_exporter.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 889</span>
-<span class="normal"> 890</span>
-<span class="normal"> 891</span>
-<span class="normal"> 892</span>
-<span class="normal"> 893</span>
-<span class="normal"> 894</span>
-<span class="normal"> 895</span>
-<span class="normal"> 896</span>
-<span class="normal"> 897</span>
-<span class="normal"> 898</span>
-<span class="normal"> 899</span>
-<span class="normal"> 900</span>
-<span class="normal"> 901</span>
-<span class="normal"> 902</span>
-<span class="normal"> 903</span>
-<span class="normal"> 904</span>
-<span class="normal"> 905</span>
-<span class="normal"> 906</span>
-<span class="normal"> 907</span>
-<span class="normal"> 908</span>
-<span class="normal"> 909</span>
-<span class="normal"> 910</span>
-<span class="normal"> 911</span>
-<span class="normal"> 912</span>
-<span class="normal"> 913</span>
-<span class="normal"> 914</span>
-<span class="normal"> 915</span>
-<span class="normal"> 916</span>
-<span class="normal"> 917</span>
-<span class="normal"> 918</span>
-<span class="normal"> 919</span>
-<span class="normal"> 920</span>
-<span class="normal"> 921</span>
-<span class="normal"> 922</span>
-<span class="normal"> 923</span>
-<span class="normal"> 924</span>
-<span class="normal"> 925</span>
-<span class="normal"> 926</span>
-<span class="normal"> 927</span>
-<span class="normal"> 928</span>
-<span class="normal"> 929</span>
-<span class="normal"> 930</span>
-<span class="normal"> 931</span>
-<span class="normal"> 932</span>
-<span class="normal"> 933</span>
-<span class="normal"> 934</span>
-<span class="normal"> 935</span>
-<span class="normal"> 936</span>
-<span class="normal"> 937</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 937</span>
 <span class="normal"> 938</span>
 <span class="normal"> 939</span>
 <span class="normal"> 940</span>
@@ -23672,7 +23669,56 @@ written then.</p>
 <span class="normal">1043</span>
 <span class="normal">1044</span>
 <span class="normal">1045</span>
-<span class="normal">1046</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">export_urdf</span><span class="p">(</span>
+<span class="normal">1046</span>
+<span class="normal">1047</span>
+<span class="normal">1048</span>
+<span class="normal">1049</span>
+<span class="normal">1050</span>
+<span class="normal">1051</span>
+<span class="normal">1052</span>
+<span class="normal">1053</span>
+<span class="normal">1054</span>
+<span class="normal">1055</span>
+<span class="normal">1056</span>
+<span class="normal">1057</span>
+<span class="normal">1058</span>
+<span class="normal">1059</span>
+<span class="normal">1060</span>
+<span class="normal">1061</span>
+<span class="normal">1062</span>
+<span class="normal">1063</span>
+<span class="normal">1064</span>
+<span class="normal">1065</span>
+<span class="normal">1066</span>
+<span class="normal">1067</span>
+<span class="normal">1068</span>
+<span class="normal">1069</span>
+<span class="normal">1070</span>
+<span class="normal">1071</span>
+<span class="normal">1072</span>
+<span class="normal">1073</span>
+<span class="normal">1074</span>
+<span class="normal">1075</span>
+<span class="normal">1076</span>
+<span class="normal">1077</span>
+<span class="normal">1078</span>
+<span class="normal">1079</span>
+<span class="normal">1080</span>
+<span class="normal">1081</span>
+<span class="normal">1082</span>
+<span class="normal">1083</span>
+<span class="normal">1084</span>
+<span class="normal">1085</span>
+<span class="normal">1086</span>
+<span class="normal">1087</span>
+<span class="normal">1088</span>
+<span class="normal">1089</span>
+<span class="normal">1090</span>
+<span class="normal">1091</span>
+<span class="normal">1092</span>
+<span class="normal">1093</span>
+<span class="normal">1094</span>
+<span class="normal">1095</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">export_urdf</span><span class="p">(</span>
     <span class="n">nominal_urdf_path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">],</span>
     <span class="n">params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
@@ -23721,7 +23767,8 @@ written then.</p>
 <span class="sd">        FileNotFoundError: If *nominal_urdf_path* does not exist.</span>
 <span class="sd">        ValueError: If a parameter name is unknown, names a joint or link</span>
 <span class="sd">            the URDF does not have, belongs to a category the exporter does</span>
-<span class="sd">            not write (legacy ``off_*``), a joint carries both ``offset*``</span>
+<span class="sd">            not write (legacy ``off_*``), an offset targets a non-coordinate</span>
+<span class="sd">            axis, a joint carries both ``offset*``</span>
 <span class="sd">            and ``d_*`` corrections, or an inertial set is partial, targets</span>
 <span class="sd">            a merged Pinocchio body, has ``m &lt;= 0`` or (unless</span>
 <span class="sd">            *allow_infeasible*) is physically inconsistent. Nothing is</span>
@@ -24050,6 +24097,16 @@ for diagnosis only (warned and recorded; see
       <tbody>
           <tr class="doc-section-item">
             <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A joint offset targets a non-coordinate axis.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                   <code>CalibrationError</code>
             </td>
             <td>
@@ -24067,30 +24124,7 @@ recorded as failed), or propagated from
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/geometric_calibration_export.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">183</span>
-<span class="normal">184</span>
-<span class="normal">185</span>
-<span class="normal">186</span>
-<span class="normal">187</span>
-<span class="normal">188</span>
-<span class="normal">189</span>
-<span class="normal">190</span>
-<span class="normal">191</span>
-<span class="normal">192</span>
-<span class="normal">193</span>
-<span class="normal">194</span>
-<span class="normal">195</span>
-<span class="normal">196</span>
-<span class="normal">197</span>
-<span class="normal">198</span>
-<span class="normal">199</span>
-<span class="normal">200</span>
-<span class="normal">201</span>
-<span class="normal">202</span>
-<span class="normal">203</span>
-<span class="normal">204</span>
-<span class="normal">205</span>
-<span class="normal">206</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">206</span>
 <span class="normal">207</span>
 <span class="normal">208</span>
 <span class="normal">209</span>
@@ -24156,7 +24190,44 @@ recorded as failed), or propagated from
 <span class="normal">269</span>
 <span class="normal">270</span>
 <span class="normal">271</span>
-<span class="normal">272</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_geometric_calibration</span><span class="p">(</span>
+<span class="normal">272</span>
+<span class="normal">273</span>
+<span class="normal">274</span>
+<span class="normal">275</span>
+<span class="normal">276</span>
+<span class="normal">277</span>
+<span class="normal">278</span>
+<span class="normal">279</span>
+<span class="normal">280</span>
+<span class="normal">281</span>
+<span class="normal">282</span>
+<span class="normal">283</span>
+<span class="normal">284</span>
+<span class="normal">285</span>
+<span class="normal">286</span>
+<span class="normal">287</span>
+<span class="normal">288</span>
+<span class="normal">289</span>
+<span class="normal">290</span>
+<span class="normal">291</span>
+<span class="normal">292</span>
+<span class="normal">293</span>
+<span class="normal">294</span>
+<span class="normal">295</span>
+<span class="normal">296</span>
+<span class="normal">297</span>
+<span class="normal">298</span>
+<span class="normal">299</span>
+<span class="normal">300</span>
+<span class="normal">301</span>
+<span class="normal">302</span>
+<span class="normal">303</span>
+<span class="normal">304</span>
+<span class="normal">305</span>
+<span class="normal">306</span>
+<span class="normal">307</span>
+<span class="normal">308</span>
+<span class="normal">309</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_geometric_calibration</span><span class="p">(</span>
     <span class="n">calibrator</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">min_sigma</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -24198,6 +24269,7 @@ recorded as failed), or propagated from
 <span class="sd">        ``{"robot_state_publisher": {"geometric_calibration": {key: value}}}``</span>
 
 <span class="sd">    Raises:</span>
+<span class="sd">        ValueError: A joint offset targets a non-coordinate axis.</span>
 <span class="sd">        CalibrationError: The ``fit`` stage ``failed`` (``export`` is</span>
 <span class="sd">            recorded as failed), or propagated from</span>
 <span class="sd">            ``redistribute_parameters()`` if ``solve()``/</span>
@@ -24208,12 +24280,20 @@ recorded as failed), or propagated from
         <span class="n">require</span><span class="p">(</span><span class="n">allow_failed_fit</span><span class="p">)</span>
     <span class="n">redistributed</span> <span class="o">=</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">redistribute_parameters</span><span class="p">()</span>
 
+    <span class="n">model</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="s2">"model"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">origins</span> <span class="o">=</span> <span class="n">_urdf_origins</span><span class="p">(</span><span class="n">nominal_urdf</span><span class="p">)</span> <span class="k">if</span> <span class="n">nominal_urdf</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="n">axes</span> <span class="o">=</span> <span class="n">_urdf_axes</span><span class="p">(</span><span class="n">nominal_urdf</span><span class="p">)</span> <span class="k">if</span> <span class="n">nominal_urdf</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{}</span>
+
     <span class="n">corrections</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">offsets</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">redistributed</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">parsed</span> <span class="o">=</span> <span class="n">_parse_param_name</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
         <span class="c1"># joint_offset: same joint-frame transform as the matching d_* (#123)</span>
-        <span class="k">if</span> <span class="n">parsed</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parsed</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"joint_placement"</span><span class="p">,</span> <span class="s2">"joint_offset"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">parsed</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">parsed</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="s2">"joint_placement"</span><span class="p">,</span>
+            <span class="s2">"joint_offset"</span><span class="p">,</span>
+            <span class="s2">"unaligned_offset"</span><span class="p">,</span>
+        <span class="p">):</span>
             <span class="k">continue</span>
         <span class="n">category</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">sub_idx</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">parsed</span>
 
@@ -24223,12 +24303,17 @@ recorded as failed), or propagated from
             <span class="k">if</span> <span class="n">sigma</span> <span class="o">&lt;</span> <span class="n">min_sigma</span><span class="p">:</span>
                 <span class="k">continue</span>
 
-        <span class="n">corrections</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">6</span><span class="p">))[</span><span class="n">sub_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="k">if</span> <span class="n">category</span> <span class="o">==</span> <span class="s2">"unaligned_offset"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"joint_offset: the axis of joint </span><span class="si">{</span><span class="n">target</span><span class="si">!r}</span><span class="s2"> is not a coordinate axis"</span>
+            <span class="p">)</span>
         <span class="k">if</span> <span class="n">category</span> <span class="o">==</span> <span class="s2">"joint_offset"</span><span class="p">:</span>
+            <span class="c1"># q + d about the joint's own axis</span>
+            <span class="n">axis</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">axes</span> <span class="k">else</span> <span class="n">_model_axis</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+            <span class="n">value</span> <span class="o">*=</span> <span class="n">_joint_offset_axis_sign</span><span class="p">(</span><span class="n">axis</span><span class="p">,</span> <span class="n">sub_idx</span><span class="p">,</span> <span class="n">joint_name</span><span class="o">=</span><span class="n">target</span><span class="p">)</span>
             <span class="n">offsets</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
+        <span class="n">corrections</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">6</span><span class="p">))[</span><span class="n">sub_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
 
-    <span class="n">model</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="s2">"model"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-    <span class="n">origins</span> <span class="o">=</span> <span class="n">_urdf_origins</span><span class="p">(</span><span class="n">nominal_urdf</span><span class="p">)</span> <span class="k">if</span> <span class="n">nominal_urdf</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{}</span>
     <span class="n">geometric_calibration</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">target</span><span class="p">,</span> <span class="n">xyz_rpy</span> <span class="ow">in</span> <span class="n">corrections</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">placement</span><span class="p">,</span> <span class="n">rpy</span> <span class="o">=</span> <span class="n">pin</span><span class="o">.</span><span class="n">SE3</span><span class="o">.</span><span class="n">Identity</span><span class="p">(),</span> <span class="kc">None</span>
@@ -24406,46 +24491,46 @@ provenance.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/geometric_calibration_export.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">275</span>
-<span class="normal">276</span>
-<span class="normal">277</span>
-<span class="normal">278</span>
-<span class="normal">279</span>
-<span class="normal">280</span>
-<span class="normal">281</span>
-<span class="normal">282</span>
-<span class="normal">283</span>
-<span class="normal">284</span>
-<span class="normal">285</span>
-<span class="normal">286</span>
-<span class="normal">287</span>
-<span class="normal">288</span>
-<span class="normal">289</span>
-<span class="normal">290</span>
-<span class="normal">291</span>
-<span class="normal">292</span>
-<span class="normal">293</span>
-<span class="normal">294</span>
-<span class="normal">295</span>
-<span class="normal">296</span>
-<span class="normal">297</span>
-<span class="normal">298</span>
-<span class="normal">299</span>
-<span class="normal">300</span>
-<span class="normal">301</span>
-<span class="normal">302</span>
-<span class="normal">303</span>
-<span class="normal">304</span>
-<span class="normal">305</span>
-<span class="normal">306</span>
-<span class="normal">307</span>
-<span class="normal">308</span>
-<span class="normal">309</span>
-<span class="normal">310</span>
-<span class="normal">311</span>
-<span class="normal">312</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">312</span>
 <span class="normal">313</span>
-<span class="normal">314</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">export_geometric_calibration_yaml</span><span class="p">(</span>
+<span class="normal">314</span>
+<span class="normal">315</span>
+<span class="normal">316</span>
+<span class="normal">317</span>
+<span class="normal">318</span>
+<span class="normal">319</span>
+<span class="normal">320</span>
+<span class="normal">321</span>
+<span class="normal">322</span>
+<span class="normal">323</span>
+<span class="normal">324</span>
+<span class="normal">325</span>
+<span class="normal">326</span>
+<span class="normal">327</span>
+<span class="normal">328</span>
+<span class="normal">329</span>
+<span class="normal">330</span>
+<span class="normal">331</span>
+<span class="normal">332</span>
+<span class="normal">333</span>
+<span class="normal">334</span>
+<span class="normal">335</span>
+<span class="normal">336</span>
+<span class="normal">337</span>
+<span class="normal">338</span>
+<span class="normal">339</span>
+<span class="normal">340</span>
+<span class="normal">341</span>
+<span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
+<span class="normal">345</span>
+<span class="normal">346</span>
+<span class="normal">347</span>
+<span class="normal">348</span>
+<span class="normal">349</span>
+<span class="normal">350</span>
+<span class="normal">351</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">export_geometric_calibration_yaml</span><span class="p">(</span>
     <span class="n">calibrator</span><span class="p">,</span>
     <span class="n">output_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
@@ -24498,8 +24583,31 @@ provenance.</p>
     </div>
 
 </div><h2 id="export-validation">Export Validation<a class="headerlink" href="#export-validation" title="Permanent link">&para;</a></h2>
-<p>FK consistency checks and interactive viser visualization for a
-calibration-exported URDF.</p>
+<p>Use <code>URDFComparison</code> to visualize how much a model changed. To check whether
+saved files reproduce a solved geometric calibration, compare each with the
+fit at the same postures.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.tools.export_validation</span><span class="w"> </span><span class="kn">import</span> <span class="n">verify_calibration_export</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">verify_calibration_export</span><span class="p">(</span>
+    <span class="n">calib</span><span class="p">,</span>
+    <span class="n">exported_urdf</span><span class="o">=</span><span class="s2">"calibrated.urdf"</span><span class="p">,</span>
+    <span class="n">nominal_urdf</span><span class="o">=</span><span class="s2">"nominal.urdf"</span><span class="p">,</span>
+    <span class="n">pal_yaml</span><span class="o">=</span><span class="s2">"master_calibration.yaml"</span><span class="p">,</span>
+    <span class="n">configurations</span><span class="o">=</span><span class="n">q_held_out</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">result</span><span class="o">.</span><span class="n">passed</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">urdf</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">pal</span><span class="p">)</span>
+</code></pre></div>
+<p>Pass either output or both. The PAL check applies the saved origin deltas
+to the nominal XML in memory. Both checks retain fitted metrology frames
+and compare full marker poses, including orientation for position-only fits.
+The default thresholds are 1e-9 m and 1e-9 rad. A deliberately filtered YAML
+can differ from the full fit. Use the unfiltered file for a round trip.</p>
+<p>Omit <code>configurations</code> for seeded samples. The sampler leaves joints with
+multiple configuration coordinates at neutral. Supply valid postures for
+those joints. Verification replaces the calibration's export stage record.
+Passing establishes agreement with the fit on the sampled poses. Hardware
+accuracy requires independent measurements.</p>
 
 
 <div class="doc doc-object doc-module">
@@ -24602,9 +24710,9 @@ SE3 transform from the nominal end-effector frame to the modified one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/export_validation.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">62</span>
-<span class="normal">63</span>
-<span class="normal">64</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">position_error</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">64</span>
+<span class="normal">65</span>
+<span class="normal">66</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">position_error</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Euclidean distance in meters."""</span>
     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">translation</span><span class="p">))</span>
 </code></pre></div></td></tr></table></div>
@@ -24629,9 +24737,9 @@ SE3 transform from the nominal end-effector frame to the modified one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/export_validation.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">66</span>
-<span class="normal">67</span>
-<span class="normal">68</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">orientation_error</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">68</span>
+<span class="normal">69</span>
+<span class="normal">70</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">orientation_error</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Angle-axis magnitude in radians."""</span>
     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">twist</span><span class="p">[</span><span class="mi">3</span><span class="p">:]))</span>
 </code></pre></div></td></tr></table></div>
@@ -24820,9 +24928,7 @@ SE3 transform from the nominal end-effector frame to the modified one.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/figaroh/tools/export_validation.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">117</span>
-<span class="normal">118</span>
-<span class="normal">119</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">119</span>
 <span class="normal">120</span>
 <span class="normal">121</span>
 <span class="normal">122</span>
@@ -24845,7 +24951,9 @@ SE3 transform from the nominal end-effector frame to the modified one.</p>
 <span class="normal">139</span>
 <span class="normal">140</span>
 <span class="normal">141</span>
-<span class="normal">142</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<span class="normal">142</span>
+<span class="normal">143</span>
+<span class="normal">144</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">nominal_urdf</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">],</span>
     <span class="n">modified_urdf</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">],</span>
@@ -24898,11 +25006,9 @@ SE3 transform from the nominal end-effector frame to the modified one.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Check the exported URDF reproduces the calibrated FK numerically.</p>
-<p>This is a file-integrity check — it verifies the exported URDF file
-is self-consistent with the calibration results. It does NOT test
-against ground-truth measurements (use calibration validation for
-that).</p>
+        <p>Measure the FK change between the two supplied URDFs.</p>
+<p>Use :func:<code>verify_calibration_export</code> to check a file against a fit.
+A nonzero nominal-to-export difference is normal after calibration.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -24981,9 +25087,7 @@ that).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/export_validation.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">184</span>
-<span class="normal">185</span>
-<span class="normal">186</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">186</span>
 <span class="normal">187</span>
 <span class="normal">188</span>
 <span class="normal">189</span>
@@ -25007,12 +25111,10 @@ that).</p>
     <span class="n">n_samples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span>
     <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">42</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FkConsistencyResult</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Check the exported URDF reproduces the calibrated FK numerically.</span>
+<span class="w">    </span><span class="sd">"""Measure the FK change between the two supplied URDFs.</span>
 
-<span class="sd">    This is a file-integrity check — it verifies the exported URDF file</span>
-<span class="sd">    is self-consistent with the calibration results. It does NOT test</span>
-<span class="sd">    against ground-truth measurements (use calibration validation for</span>
-<span class="sd">    that).</span>
+<span class="sd">    Use :func:`verify_calibration_export` to check a file against a fit.</span>
+<span class="sd">    A nonzero nominal-to-export difference is normal after calibration.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        n_samples: Number of random configurations to sample.</span>
@@ -26595,6 +26697,265 @@ error plots, replay, and opacity controls.</p>
 
 </div>
 
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="figaroh.tools.export_validation.CalibrationExportResult" class="doc doc-heading">
+              <code class="highlight language-python"><span class="n">CalibrationExportResult</span><span class="p">(</span><span class="n">passed</span><span class="p">,</span> <span class="n">n_samples</span><span class="p">,</span> <span class="n">urdf</span><span class="p">,</span> <span class="n">pal</span><span class="p">)</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#figaroh.tools.export_validation.CalibrationExportResult" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Maximum and RMS errors against the fit for each requested artifact.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="figaroh.tools.export_validation.verify_calibration_export" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">verify_calibration_export</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">exported_urdf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">nominal_urdf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pal_yaml</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">configurations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_samples</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">atol_position</span><span class="o">=</span><span class="mf">1e-09</span><span class="p">,</span> <span class="n">atol_orientation</span><span class="o">=</span><span class="mf">1e-09</span><span class="p">)</span></code>
+
+<a href="#figaroh.tools.export_validation.verify_calibration_export" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Compare saved URDF and/or PAL files independently against fitted FK.</p>
+<p>Pass a solved geometric calibration and at least one artifact. PAL YAML
+requires the original nominal URDF. Each model sees the same finite
+(n_samples, nq) configurations, or seeded samples within joint limits.
+Only fitted metrology frames are reapplied to the exported models.</p>
+<p>Compare full marker poses, including unmeasured orientation. Each result
+contains one delta per configuration and marker, in that order. Maxima
+must satisfy both tolerances (metres and radians). A filtered export is
+still checked against the entire fit. Records the export stage and raises
+on malformed inputs. A numerical mismatch returns a failed result.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/figaroh/tools/export_validation.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 959</span>
+<span class="normal"> 960</span>
+<span class="normal"> 961</span>
+<span class="normal"> 962</span>
+<span class="normal"> 963</span>
+<span class="normal"> 964</span>
+<span class="normal"> 965</span>
+<span class="normal"> 966</span>
+<span class="normal"> 967</span>
+<span class="normal"> 968</span>
+<span class="normal"> 969</span>
+<span class="normal"> 970</span>
+<span class="normal"> 971</span>
+<span class="normal"> 972</span>
+<span class="normal"> 973</span>
+<span class="normal"> 974</span>
+<span class="normal"> 975</span>
+<span class="normal"> 976</span>
+<span class="normal"> 977</span>
+<span class="normal"> 978</span>
+<span class="normal"> 979</span>
+<span class="normal"> 980</span>
+<span class="normal"> 981</span>
+<span class="normal"> 982</span>
+<span class="normal"> 983</span>
+<span class="normal"> 984</span>
+<span class="normal"> 985</span>
+<span class="normal"> 986</span>
+<span class="normal"> 987</span>
+<span class="normal"> 988</span>
+<span class="normal"> 989</span>
+<span class="normal"> 990</span>
+<span class="normal"> 991</span>
+<span class="normal"> 992</span>
+<span class="normal"> 993</span>
+<span class="normal"> 994</span>
+<span class="normal"> 995</span>
+<span class="normal"> 996</span>
+<span class="normal"> 997</span>
+<span class="normal"> 998</span>
+<span class="normal"> 999</span>
+<span class="normal">1000</span>
+<span class="normal">1001</span>
+<span class="normal">1002</span>
+<span class="normal">1003</span>
+<span class="normal">1004</span>
+<span class="normal">1005</span>
+<span class="normal">1006</span>
+<span class="normal">1007</span>
+<span class="normal">1008</span>
+<span class="normal">1009</span>
+<span class="normal">1010</span>
+<span class="normal">1011</span>
+<span class="normal">1012</span>
+<span class="normal">1013</span>
+<span class="normal">1014</span>
+<span class="normal">1015</span>
+<span class="normal">1016</span>
+<span class="normal">1017</span>
+<span class="normal">1018</span>
+<span class="normal">1019</span>
+<span class="normal">1020</span>
+<span class="normal">1021</span>
+<span class="normal">1022</span>
+<span class="normal">1023</span>
+<span class="normal">1024</span>
+<span class="normal">1025</span>
+<span class="normal">1026</span>
+<span class="normal">1027</span>
+<span class="normal">1028</span>
+<span class="normal">1029</span>
+<span class="normal">1030</span>
+<span class="normal">1031</span>
+<span class="normal">1032</span>
+<span class="normal">1033</span>
+<span class="normal">1034</span>
+<span class="normal">1035</span>
+<span class="normal">1036</span>
+<span class="normal">1037</span>
+<span class="normal">1038</span>
+<span class="normal">1039</span>
+<span class="normal">1040</span>
+<span class="normal">1041</span>
+<span class="normal">1042</span>
+<span class="normal">1043</span>
+<span class="normal">1044</span>
+<span class="normal">1045</span>
+<span class="normal">1046</span>
+<span class="normal">1047</span>
+<span class="normal">1048</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">verify_calibration_export</span><span class="p">(</span>
+    <span class="n">calibrator</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">exported_urdf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">nominal_urdf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">pal_yaml</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">configurations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">n_samples</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+    <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
+    <span class="n">atol_position</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
+    <span class="n">atol_orientation</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CalibrationExportResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Compare saved URDF and/or PAL files independently against fitted FK.</span>
+
+<span class="sd">    Pass a solved geometric calibration and at least one artifact. PAL YAML</span>
+<span class="sd">    requires the original nominal URDF. Each model sees the same finite</span>
+<span class="sd">    (n_samples, nq) configurations, or seeded samples within joint limits.</span>
+<span class="sd">    Only fitted metrology frames are reapplied to the exported models.</span>
+
+<span class="sd">    Compare full marker poses, including unmeasured orientation. Each result</span>
+<span class="sd">    contains one delta per configuration and marker, in that order. Maxima</span>
+<span class="sd">    must satisfy both tolerances (metres and radians). A filtered export is</span>
+<span class="sd">    still checked against the entire fit. Records the export stage and raises</span>
+<span class="sd">    on malformed inputs. A numerical mismatch returns a failed result.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.calibration.calibration_tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">random_joint_configuration</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.tools.stages</span><span class="w"> </span><span class="kn">import</span> <span class="n">record_stage</span>
+
+    <span class="n">calibrator</span><span class="o">.</span><span class="n">require_exportable</span><span class="p">()</span>
+    <span class="n">artifacts</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="n">exported_urdf</span><span class="p">,</span> <span class="n">pal_yaml</span><span class="p">)</span> <span class="k">if</span> <span class="n">p</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">artifacts</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Provide exported_urdf or pal_yaml"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">pal_yaml</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">nominal_urdf</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"PAL verification requires nominal_urdf"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">tol</span> <span class="ow">in</span> <span class="p">(</span><span class="n">atol_position</span><span class="p">,</span> <span class="n">atol_orientation</span><span class="p">):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">tol</span><span class="p">)</span> <span class="ow">or</span> <span class="n">tol</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Tolerances must be finite and non-negative"</span><span class="p">)</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">model</span>
+        <span class="k">if</span> <span class="n">configurations</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+            <span class="n">configurations</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">random_joint_configuration</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_samples</span><span class="p">)</span>
+            <span class="p">]</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">configurations</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">q</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span>
+            <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span>
+            <span class="ow">or</span> <span class="n">q</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="n">model</span><span class="o">.</span><span class="n">nq</span>
+            <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">q</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Expected finite configurations of shape (N, </span><span class="si">{</span><span class="n">model</span><span class="o">.</span><span class="n">nq</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+        <span class="n">frames</span> <span class="o">=</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">metrology_frames</span><span class="p">()</span>
+        <span class="c1"># calc_updated_fkm temporarily mutates joint placements. Protect the</span>
+        <span class="c1"># caller's model even when evaluation raises before restoring them.</span>
+        <span class="n">reference</span> <span class="o">=</span> <span class="n">_marker_poses</span><span class="p">(</span>
+            <span class="n">model</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">calib_config</span><span class="p">,</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">var_</span><span class="p">,</span> <span class="n">q</span>
+        <span class="p">)</span>
+        <span class="n">checks</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="n">exported_urdf</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">reloaded</span> <span class="o">=</span> <span class="n">pin</span><span class="o">.</span><span class="n">buildModelFromUrdf</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">exported_urdf</span><span class="p">))</span>
+            <span class="n">checks</span><span class="p">[</span><span class="s2">"urdf"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_compare_fit</span><span class="p">(</span><span class="n">reloaded</span><span class="p">,</span> <span class="n">calibrator</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">frames</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">pal_yaml</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">corrected</span> <span class="o">=</span> <span class="n">_load_pal_model</span><span class="p">(</span><span class="n">nominal_urdf</span><span class="p">,</span> <span class="n">pal_yaml</span><span class="p">)</span>
+            <span class="n">checks</span><span class="p">[</span><span class="s2">"pal"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_compare_fit</span><span class="p">(</span><span class="n">corrected</span><span class="p">,</span> <span class="n">calibrator</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">frames</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="n">record_stage</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="s2">"export"</span><span class="p">,</span> <span class="s2">"failed"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">),</span> <span class="n">artifacts</span><span class="o">=</span><span class="n">artifacts</span><span class="p">)</span>
+        <span class="k">raise</span>
+
+    <span class="n">failed</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">metrics</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">checks</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">metrics</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_max_position"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">max_position</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+        <span class="n">metrics</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_max_orientation"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">max_orientation</span><span class="p">,</span> <span class="s2">"rad"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span>
+            <span class="n">result</span><span class="o">.</span><span class="n">max_position</span> <span class="o">&lt;=</span> <span class="n">atol_position</span>
+            <span class="ow">and</span> <span class="n">result</span><span class="o">.</span><span class="n">max_orientation</span> <span class="o">&lt;=</span> <span class="n">atol_orientation</span>
+        <span class="p">):</span>
+            <span class="n">failed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">record_stage</span><span class="p">(</span>
+        <span class="n">calibrator</span><span class="p">,</span>
+        <span class="s2">"export"</span><span class="p">,</span>
+        <span class="s2">"failed"</span> <span class="k">if</span> <span class="n">failed</span> <span class="k">else</span> <span class="s2">"ok"</span><span class="p">,</span>
+        <span class="sa">f</span><span class="s2">"FK differs from fit: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">failed</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">failed</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">metrics</span><span class="o">=</span><span class="n">metrics</span><span class="p">,</span>
+        <span class="n">artifacts</span><span class="o">=</span><span class="n">artifacts</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">CalibrationExportResult</span><span class="p">(</span>
+        <span class="ow">not</span> <span class="n">failed</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">),</span> <span class="n">checks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"urdf"</span><span class="p">),</span> <span class="n">checks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pal"</span><span class="p">)</span>
+    <span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
 
 
 

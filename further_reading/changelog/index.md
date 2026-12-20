@@ -12,6 +12,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 Entries for the next release are files in [`changelog.d/`](https://github.com/thanhndv212/figaroh-plus/tree/devel/changelog.d), one per change, so parallel pull requests do not conflict here. The release pull request collects them below this line with `towncrier build`; see [CONTRIBUTING](https://github.com/thanhndv212/figaroh-plus/blob/devel/CONTRIBUTING.md).
 
+### [1.3.1] - 2026-12-20
+
+Patch release for geometric calibration export (#283, #285; release tracker
+
+## 288). A saved URDF or PAL YAML file now reproduces the calibrated model for
+
+joints about negative coordinate axes. `verify_calibration_export` checks this by reloading the saved files and comparing them with the fitted marker poses. The paired examples change is figaroh-examples#200.
+
+Behaviour changes when upgrading from 1.3.0: an exported joint offset on a joint about a negative coordinate axis (for example `-Z`) has the opposite sign from the one 1.3.0 wrote. Re-export files written by 1.3.0 for such joints. Exporting a joint offset on a joint whose axis is not a coordinate axis now raises `ValueError` instead of writing a wrong origin. Joints about positive axes, and exports without joint offsets, are unchanged.
+
+Known limitations: the check compares sampled forward kinematics and does not measure hardware accuracy. A filtered PAL YAML file can differ from the full fit, so verify the unfiltered file.
+
+#### Added
+
+- `verify_calibration_export` checks saved URDF and PAL YAML files against fitted marker poses at shared configurations and records separate position and orientation errors for each output (#285).
+
+#### Fixed
+
+- URDF and PAL YAML export of joint offsets apply the joint's axis sign. For a joint about a negative coordinate axis, the exported origin carried the opposite offset, so the reloaded model did not reproduce the calibrated one, and the export consistency check did not show it. Joints about positive axes, and exports without joint offsets, are unchanged. (#283)
+- URDF and PAL geometric calibration exports now reject joint offsets on tilted axes with a `ValueError`. Offsets on signed coordinate axes keep the sign convention from #284. (#285)
+
 ### [1.3.0] - 2026-12-13
 
 Correctness and reliability from the 2026-11-12 review (plan package M0: Q1.2–Q1.4, Q2 and Q3; release tracker #279). The library now fails loudly instead of returning substitutes, prints and plots only on request after a deprecation period, takes seeds for its random generators, reports identified masses against the URDF, and warns about everything 2.0 removes.
