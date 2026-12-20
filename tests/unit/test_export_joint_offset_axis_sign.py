@@ -18,7 +18,10 @@ try:
 except ImportError:
     pytest.skip("Pinocchio not available", allow_module_level=True)
 
-from figaroh.tools.geometric_calibration_export import build_geometric_calibration
+from figaroh.tools.geometric_calibration_export import (
+    build_geometric_calibration,
+    export_geometric_calibration_yaml,
+)
 from figaroh.tools.urdf_exporter import export_urdf
 from test_geometric_calibration_export import _bare_calibration, apply_pal_yaml
 
@@ -160,20 +163,80 @@ def test_sign_rule_matches_the_calibration(tmp_path, axis, param):
     )
 
 
-class TestOtherAxesAreUnchanged:
-    """Only a negative coordinate axis changes the sign. A tilted axis, or an
-    offset about a frame axis other than the negative joint axis, is exported
-    as before (the value is written unchanged, no error)."""
+@pytest.mark.parametrize(
+    "kind,axis,param",
+    [
+        ("revolute", "0.6 0.8 0", "offsetRY_b_joint"),
+        ("revolute", "0 0.6 -0.8", "offsetRZ_b_joint"),
+        ("prismatic", "0.6 0.8 0", "offsetPX_b_joint"),
+        ("prismatic", "0 0.6 -0.8", "offsetPZ_b_joint"),
+        ("revolute", "0.6 0.8 0", "offsetRevoluteUnaligned_b_joint"),
+        ("prismatic", "0.6 0.8 0", "offsetPrismaticUnaligned_b_joint"),
+    ],
+)
+class TestTiltedJointOffsetsRejected:
+    def test_urdf(self, tmp_path, kind, axis, param):
+        nominal = _write(tmp_path, axis, kind)
+        output = tmp_path / "out.urdf"
+        with pytest.raises(ValueError, match="b_joint.*not a coordinate axis"):
+            export_urdf(str(nominal), {param: OFFSET}, output_path=str(output))
+        assert not output.exists()
 
-    @pytest.mark.parametrize(
-        "axis,param",
-        [
-            ("0.6 0.8 0", "offsetRY_b_joint"),
-            ("0 0.6 -0.8", "offsetRZ_b_joint"),
-            ("0 0 -1", "offsetRX_b_joint"),
-        ],
+    @pytest.mark.parametrize("with_urdf", [True, False])
+    def test_pal(self, tmp_path, kind, axis, param, with_urdf):
+        nominal = _write(tmp_path, axis, kind)
+        calib = _bare_calibration(
+            {param: {"value": OFFSET, "std_dev": 1e-4}}, {"known_baseframe": True}
+        )
+        calib.model = pin.buildModelFromUrdf(str(nominal))
+        output = tmp_path / "out.yaml"
+        output.write_text("existing")
+        with pytest.raises(ValueError, match="b_joint.*not a coordinate axis"):
+            export_geometric_calibration_yaml(
+                calib, str(output), nominal_urdf=str(nominal) if with_urdf else None
+            )
+        assert output.read_text() == "existing"
+
+
+def test_tilted_joint_allows_placement_and_filtered_pal_offset(tmp_path):
+    nominal = _write(tmp_path, "0.6 0.8 0")
+    placement = "d_px_b_joint"
+    output = export_urdf(
+        str(nominal), {placement: OFFSET}, output_path=str(tmp_path / "out.urdf")
     )
-    def test_value_is_written_unchanged(self, tmp_path, axis, param):
+    calib = _bare_calibration(
+        {
+            placement: {"value": OFFSET, "std_dev": 1e-4},
+            "offsetRY_b_joint": {"value": OFFSET, "std_dev": 1.0},
+        },
+        {"known_baseframe": True},
+    )
+    gc = build_geometric_calibration(calib, nominal_urdf=str(nominal), min_sigma=2.0)
+    corrections = gc["robot_state_publisher"]["geometric_calibration"]
+    assert corrections
+    pal = apply_pal_yaml(nominal, corrections, tmp_path / "pal.urdf")
+    _assert_shifted_configuration(output, pal, 0.0)
+
+
+@pytest.mark.parametrize("axis", [[0, 0, 0], [np.nan, 0, 0], [1, 0]])
+def test_invalid_offset_axis(axis):
+    from figaroh.tools.urdf_exporter import _joint_offset_axis_sign
+
+    with pytest.raises(ValueError, match="invalid axis.*b_joint"):
+        _joint_offset_axis_sign(axis, 3, joint_name="b_joint")
+
+
+def test_axis_sign_uses_normalized_direction():
+    from figaroh.tools.urdf_exporter import _joint_offset_axis_sign
+
+    assert _joint_offset_axis_sign([1e-8, 0, -2], 5) == -1.0
+    with pytest.raises(ValueError, match="not a coordinate axis"):
+        _joint_offset_axis_sign([1, 1, 0], 3)
+
+
+class TestOtherCoordinateAxesUnchanged:
+    def test_value_is_written_unchanged(self, tmp_path):
+        axis, param = "0 0 -1", "offsetRX_b_joint"
         from figaroh.tools.urdf_exporter import _joint_axis, _joint_offset_axis_sign
         from figaroh.calibration.parameter import JOINT_OFFSETTPL
 
