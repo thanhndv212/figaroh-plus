@@ -245,6 +245,7 @@ def build_geometric_calibration(
         ``{"robot_state_publisher": {"geometric_calibration": {key: value}}}``
 
     Raises:
+        ValueError: A joint offset targets a non-coordinate axis.
         CalibrationError: The ``fit`` stage ``failed`` (``export`` is
             recorded as failed), or propagated from
             ``redistribute_parameters()`` if ``solve()``/
@@ -264,7 +265,11 @@ def build_geometric_calibration(
     for name, info in redistributed.items():
         parsed = _parse_param_name(name)
         # joint_offset: same joint-frame transform as the matching d_* (#123)
-        if parsed is None or parsed[0] not in ("joint_placement", "joint_offset"):
+        if parsed is None or parsed[0] not in (
+            "joint_placement",
+            "joint_offset",
+            "unaligned_offset",
+        ):
             continue
         category, target, sub_idx, _ = parsed
 
@@ -274,10 +279,14 @@ def build_geometric_calibration(
             if sigma < min_sigma:
                 continue
 
+        if category == "unaligned_offset":
+            raise ValueError(
+                f"joint_offset: the axis of joint {target!r} is not a coordinate axis"
+            )
         if category == "joint_offset":
             # q + d about the joint's own axis
             axis = axes[target] if target in axes else _model_axis(model, target)
-            value *= _joint_offset_axis_sign(axis, sub_idx)
+            value *= _joint_offset_axis_sign(axis, sub_idx, joint_name=target)
             offsets.add(target)
         corrections.setdefault(target, np.zeros(6))[sub_idx] = value
 
