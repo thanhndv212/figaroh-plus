@@ -263,3 +263,26 @@ def test_pal_yaml_reproduces_calibrated_fk(
         calibrated = _fk(tiago_model, calib.var_, cfg["param_name"], cfg, q)
         got = _fk(reloaded, list(frames.values()), list(frames), cfg, q)
         assert np.abs(got - calibrated).max() < PARITY_M
+
+
+def test_verify_saved_artifacts(fit, postures, tiago_urdf_path, tmp_path):
+    """Use actual saved files and fitted base/tool frames on both posture sets."""
+    from figaroh.tools.export_validation import verify_calibration_export
+    from figaroh.tools.geometric_calibration_export import (
+        export_geometric_calibration_yaml,
+    )
+
+    _, calib = fit
+    _, out = _reload(tiago_urdf_path, calib.joint_corrections(), tmp_path)
+    pal = export_geometric_calibration_yaml(
+        calib, str(tmp_path / "pal.yaml"), nominal_urdf=str(tiago_urdf_path)
+    )
+    for q in postures.values():
+        result = verify_calibration_export(
+            calib,
+            exported_urdf=out,
+            nominal_urdf=tiago_urdf_path,
+            pal_yaml=pal,
+            configurations=q,
+        )
+        assert result.passed, result
