@@ -515,7 +515,7 @@ exists yet, and nothing in this section authorizes a merge.
 | Order | Package | Issues | Size | Release | Notes |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **F1 — Integration API crash** (M0) | [#300](https://github.com/thanhndv212/figaroh-plus/issues/300) | S | 1.3.2, hotfix from `main` | Ahead of its posted place: a bug, and the blocker of #301 |
-| 2 | **F2 — Calibration from real measurements** (M2) | [#293](https://github.com/thanhndv212/figaroh-plus/issues/293) compliance with every method (M), [#294](https://github.com/thanhndv212/figaroh-plus/issues/294) payload per posture (M), [#295](https://github.com/thanhndv212/figaroh-plus/issues/295) sessions (L), [#296](https://github.com/thanhndv212/figaroh-plus/issues/296) attitude outliers (S), [#297](https://github.com/thanhndv212/figaroh-plus/issues/297) noise per posture (M–L) | L | 1.4.0 | Needs the [design record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/calibration-measurement-extensions.md) accepted first |
+| 2 | **F2 — Calibration from real measurements** (M2) | [#293](https://github.com/thanhndv212/figaroh-plus/issues/293) compliance with every method (M), [#294](https://github.com/thanhndv212/figaroh-plus/issues/294) payload per posture (M), [#295](https://github.com/thanhndv212/figaroh-plus/issues/295) sessions (L), [#296](https://github.com/thanhndv212/figaroh-plus/issues/296) attitude outliers (S), [#297](https://github.com/thanhndv212/figaroh-plus/issues/297) noise per posture (M–L) | L | 1.4.0 | Follows the [design record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/calibration-measurement-extensions.md), accepted 2026-12-24 |
 | 3 | **F3 — UR kinematics export** (M1.3 follow-up) | [#298](https://github.com/thanhndv212/figaroh-plus/issues/298) | M | Backlog | Core writer or examples-only is decided on the issue; paired UR10 example |
 | 4 | **F4 — Closed kinematic loops** (research) | [#299](https://github.com/thanhndv212/figaroh-plus/issues/299) | XL | None until its go decision | Record and prototype first; does not hold F5 or F6 |
 | 5 | **F5 — Script API and result file** (M2) | [#302](https://github.com/thanhndv212/figaroh-plus/issues/302), then [#301](https://github.com/thanhndv212/figaroh-plus/issues/301) | L | Backlog | Designed with Q4.2 and S4 ([#52](https://github.com/thanhndv212/figaroh-plus/issues/52)); Q4.1 fits here too |
@@ -530,7 +530,7 @@ get a version when the release before them is accepted.
 2. **Departures from it.** #300 goes first, under the roadmap rule that bug
    severity takes precedence. #302 precedes #301, because the API returns the
    result that #302 defines. The rest keep their posted order.
-3. **Release plan (follows from 1).** 1.4.0 becomes F2. Q4, planned for 1.4.0
+3. **Release plan.** Maintainer decision: 1.4.0 becomes F2. Q4, planned for 1.4.0
    since 2026-11-12, moves behind it: Q4.1 and Q4.2 go with F5, and Q4.3 and
    Q4.4 follow. Q5 (2.0.0) still waits on Q4. F2 mostly changes
    `estimation.py` and `calibration_tools.py`, while Q4.3 moves reporting and

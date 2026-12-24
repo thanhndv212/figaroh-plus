@@ -1,6 +1,7 @@
 # Decision: Calibration with compliance, payloads, sessions and per-posture noise
 
-- Status: Proposed
+- Status: Accepted (2026-12-24, by maintainer approval of
+  [PR #305](https://github.com/thanhndv212/figaroh-plus/pull/305)); not implemented yet
 - Date: 2026-12-24
 - Issue: [#293](https://github.com/thanhndv212/figaroh-plus/issues/293),
   [#294](https://github.com/thanhndv212/figaroh-plus/issues/294),
