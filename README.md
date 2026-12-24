@@ -139,6 +139,10 @@ Every run can also write:
 
 ## What's new in 1.3
 
+**1.3.2** fixes identification from CSV files:
+`RobotIdentificationSystem.identify_parameters()` crashed on the documented
+file layout (#300).
+
 **1.3.1** fixes geometric calibration export for joints about negative
 coordinate axes. 1.3.0 wrote their joint offsets with the wrong sign, so
 re-export those files. Offsets on tilted axes now raise `ValueError`.
