@@ -1,11 +1,17 @@
 """Test suite for the high-level integration API."""
 
-import pytest
-import numpy as np
-import tempfile
 import os
+import re
+import tempfile
+
+import numpy as np
+import pinocchio as pin
+import pytest
+import yaml
 
 from figaroh.integration import RobotIdentificationSystem, IdentificationResult
+from figaroh.identification.parameter import get_standard_parameters
+from figaroh.integration.api import _SimpleIdentification
 from figaroh.utils.config_migration import convert_legacy_to_unified
 
 # ============================================================================
@@ -239,6 +245,283 @@ class TestIdentifyParameters:
                     )
             finally:
                 os.unlink(config_path)
+
+
+# ============================================================================
+# Tests for identify_parameters on CSV recordings (#300)
+# ============================================================================
+
+JOINTS = ["shoulder", "elbow", "slide"]
+RATE = 100.0
+
+
+def _arm_urdf(path, inertias):
+    """Two revolute joints and one prismatic; ``inertias``: (mass, com, I) x3."""
+    joints = [("revolute", "0 1 0"), ("revolute", "0 1 0"), ("prismatic", "1 0 0")]
+    xml = '<robot name="arm"><link name="base"/>'
+    for i, ((kind, axis), (mass, com, inertia)) in enumerate(zip(joints, inertias)):
+        parent = "base" if i == 0 else f"link{i - 1}"
+        xml += (
+            f'<link name="link{i}"><inertial><origin xyz="{com[0]} {com[1]} {com[2]}"/>'
+            f'<mass value="{mass}"/><inertia ixx="{inertia[0]}" iyy="{inertia[1]}" '
+            f'izz="{inertia[2]}" ixy="0" ixz="0" iyz="0"/></inertial></link>'
+            f'<joint name="{JOINTS[i]}" type="{kind}"><parent link="{parent}"/>'
+            f'<child link="link{i}"/><origin xyz="0 0 0.3"/><axis xyz="{axis}"/>'
+            '<limit lower="-3" upper="3" effort="100" velocity="9"/></joint>'
+        )
+    path.write_text(xml + "</robot>")
+    return str(path)
+
+
+def _record(directory, model, phase=0.0, still=()):
+    """Write q, dq, ddq and tau of a multi-sine motion, columns in model order."""
+    t = np.arange(0, 12, 1 / RATE)
+    q, dq, ddq = (np.zeros((len(t), 3)) for _ in range(3))
+    for j, terms in enumerate(
+        [((0.8, 1.1), (0.3, 2.9)), ((0.7, 1.7), (0.3, 3.7)), ((0.2, 1.3), (0.1, 4.1))]
+    ):
+        if JOINTS[j] in still:
+            continue
+        for amp, w in terms:
+            arg = w * t + 0.4 * j + phase
+            q[:, j] += amp * np.sin(arg)
+            dq[:, j] += amp * w * np.cos(arg)
+            ddq[:, j] -= amp * w**2 * np.sin(arg)
+    data = model.createData()
+    tau = np.array([pin.rnea(model, data, *x).copy() for x in zip(q, dq, ddq)])
+    directory.mkdir(exist_ok=True)
+    for name, values in dict(q=q, dq=dq, ddq=ddq, tau=tau).items():
+        np.savetxt(directory / f"{name}.csv", values, delimiter=",")
+    return directory
+
+
+def _config(active=JOINTS, **sections):
+    return {
+        "robot": {"name": "arm"},
+        "tasks": {
+            "identification": {
+                "type": "identification",
+                "joints": {"active_joints": list(active)},
+                "problem": {
+                    "use_joint_torques": True,
+                    "include_external_forces": False,
+                    "model_components": {
+                        "friction": False,
+                        "actuator_inertia": False,
+                        "joint_offset": False,
+                    },
+                },
+                "signal_processing": {
+                    "sampling_frequency": RATE,
+                    "cutoff_frequency": 20.0,
+                },
+                **sections,
+            }
+        },
+    }
+
+
+def _write(path, config):
+    path.write_text(yaml.safe_dump(config))
+    return str(path)
+
+
+def _base_values(names, model):
+    """Evaluate base-parameter expressions with the model's own parameters."""
+    truth = get_standard_parameters(model)
+    # longest first, so no name is replaced inside a longer one
+    keys = sorted(truth, key=len, reverse=True)
+    pattern = re.compile("|".join(map(re.escape, keys)))
+    return np.array(
+        [
+            eval(pattern.sub(lambda m: f"({float(truth[m.group()])!r})", name), {})
+            for name in names
+        ]
+    )
+
+
+@pytest.fixture
+def arm(tmp_path):
+    """The nominal system, the true model and a recording of the true robot."""
+    nominal = [(1.0, (0.1, 0.0, 0.1), (0.01, 0.01, 0.01))] * 3
+    true = [
+        (3.0, (0.10, 0.02, 0.15), (0.05, 0.06, 0.04)),
+        (2.0, (0.05, 0.01, 0.20), (0.03, 0.04, 0.02)),
+        (1.2, (0.08, 0.03, 0.05), (0.01, 0.02, 0.015)),
+    ]
+    model = pin.buildModelFromUrdf(_arm_urdf(tmp_path / "true.urdf", true))
+    system = RobotIdentificationSystem.from_urdf(
+        _arm_urdf(tmp_path / "nominal.urdf", nominal)
+    )
+    return system, model, _record(tmp_path / "data", model)
+
+
+class TestIdentifyFromCsv:
+    """The documented q/dq/ddq/tau.csv layout runs and finds the true robot."""
+
+    @staticmethod
+    def _check(result, model, rtol=0.005):
+        assert len(result.params_base) == len(result.phi_base) > 0
+        truth = _base_values(result.params_base, model)
+        scale = np.abs(truth).max()
+        np.testing.assert_allclose(result.phi_base, truth, atol=rtol * scale)
+        assert result.correlation > 0.999
+
+    @pytest.mark.parametrize("decimate", [False, True])
+    def test_recovers_true_parameters(self, arm, tmp_path, decimate):
+        system, model, data = arm
+        result = system.identify_parameters(
+            config=_write(tmp_path / "c.yaml", _config()),
+            data_dir=str(data),
+            decimate=decimate,
+            report=False,
+        )
+        self._check(result, model)
+        assert result.phi_standard is None
+
+    def test_active_joint_order_does_not_change_the_columns(self, arm, tmp_path):
+        """Files stay in model order whatever the order of active_joints."""
+        system, model, data = arm
+        result = system.identify_parameters(
+            config=_write(tmp_path / "c.yaml", _config(JOINTS[::-1])),
+            data_dir=str(data),
+            report=False,
+        )
+        self._check(result, model)
+
+    def test_subset_of_joints(self, arm, tmp_path, caplog):
+        system, model, _ = arm
+        config = _write(tmp_path / "c.yaml", _config(["elbow", "slide"]))
+        still = _record(tmp_path / "still", model, still=["shoulder"])
+        with caplog.at_level("WARNING", logger="figaroh.integration.api"):
+            result = system.identify_parameters(
+                config=config, data_dir=str(still), report=False
+            )
+        self._check(result, model)
+        assert "not active" not in caplog.text
+
+    def test_moving_inactive_joint_is_reported(self, arm, tmp_path, caplog):
+        """The regressor holds inactive joints at zero, so motion is an error source."""
+        system, _, data = arm
+        config = _write(tmp_path / "c.yaml", _config(["elbow", "slide"]))
+        with caplog.at_level("WARNING", logger="figaroh.integration.api"):
+            system.identify_parameters(config=config, data_dir=str(data), report=False)
+        assert "shoulder" in caplog.text and "not active" in caplog.text
+
+    def test_trajectory_records_clock_units_and_files(self, arm, tmp_path):
+        system, _, data = arm
+        identification = _SimpleIdentification(
+            system.robot, _write(tmp_path / "c.yaml", _config()), data_dir=str(data)
+        )
+        trajectory = identification.load_trajectory_data()
+        np.testing.assert_allclose(np.diff(trajectory.t), 1 / RATE)
+        assert trajectory.clock == "assumed"
+        assert trajectory.effort_unit == ("N·m", "N·m", "N")
+        assert len(trajectory.source.files) == 4
+
+    def test_config_with_relative_template(self, arm, tmp_path):
+        system, model, data = arm
+        (tmp_path / "templates").mkdir()
+        _write(tmp_path / "templates" / "base.yaml", _config())
+        config = {"extends": "templates/base.yaml", "robot": {"name": "arm"}}
+        result = system.identify_parameters(
+            config=_write(tmp_path / "c.yaml", config),
+            data_dir=str(data),
+            report=False,
+        )
+        self._check(result, model)
+
+    def test_config_as_dict_is_not_modified(self, arm):
+        system, model, data = arm
+        config = _config()
+        result = system.identify_parameters(
+            config=config, data_dir=str(data), report=False
+        )
+        self._check(result, model)
+        assert config == _config()
+
+    @pytest.mark.parametrize("key", ["data_dir", "data_files"])
+    def test_data_source_from_config(self, arm, tmp_path, key):
+        system, model, data = arm
+        files = {k: str(data / f"{k}.csv") for k in ("q", "dq", "ddq", "tau")}
+        source = {"data_dir": str(data)} if key == "data_dir" else {key: files}
+        result = system.identify_parameters(
+            config=_write(tmp_path / "c.yaml", _config(**source)), report=False
+        )
+        self._check(result, model)
+
+    def test_data_dir_argument_overrides_config_files(self, arm, tmp_path):
+        system, model, data = arm
+        files = {k: "/nonexistent.csv" for k in ("q", "dq", "ddq", "tau")}
+        result = system.identify_parameters(
+            config=_write(tmp_path / "c.yaml", _config(data_files=files)),
+            data_dir=str(data),
+            report=False,
+        )
+        self._check(result, model)
+
+    def test_validation_directory_is_used(self, arm, tmp_path):
+        system, model, data = arm
+        held_out = _record(tmp_path / "held_out", model, phase=1.0)
+        config = _config(data={"validation_data_file": str(held_out)})
+        result = system.identify_parameters(
+            config=_write(tmp_path / "c.yaml", config),
+            data_dir=str(data),
+            report=False,
+        )
+        metrics = result.raw["validation_metrics"]
+        assert metrics["validation_source"] == "validation_data"
+
+    def test_standard_parameters_with_reconstruction(self, arm, tmp_path):
+        system, _, data = arm
+        config = _config(reconstruction={"enabled": True})
+        result = system.identify_parameters(
+            config=_write(tmp_path / "c.yaml", config),
+            data_dir=str(data),
+            report=False,
+        )
+        recon = result.raw["reconstruction"]
+        assert recon["status"] == "ok"
+        assert len(result.phi_standard) == len(recon["params_r"])
+        first = recon["params_r"][0]
+        assert result.phi_standard[0] == recon["theta_r_dict"][first]
+
+    def test_wrong_column_count(self, arm, tmp_path):
+        system, _, data = arm
+        tau = np.loadtxt(data / "tau.csv", delimiter=",")
+        np.savetxt(data / "tau.csv", tau[:, :2], delimiter=",")
+        with pytest.raises(ValueError, match=r"tau\.csv has 2 columns, expected 3"):
+            system.identify_parameters(
+                config=_write(tmp_path / "c.yaml", _config()),
+                data_dir=str(data),
+                report=False,
+            )
+
+    @pytest.mark.parametrize(
+        "active, message", [([], "active_joints"), (["wrist"], "wrist")]
+    )
+    def test_invalid_active_joints(self, arm, tmp_path, active, message):
+        system, _, data = arm
+        with pytest.raises(ValueError, match=message):
+            system.identify_parameters(
+                config=_write(tmp_path / "c.yaml", _config(active)),
+                data_dir=str(data),
+                report=False,
+            )
+
+    def test_continuous_joint_is_refused(self, arm, tmp_path):
+        """A continuous joint takes cos/sin in q: refused, not misread."""
+        _, _, data = arm
+        urdf = (tmp_path / "nominal.urdf").read_text()
+        path = tmp_path / "continuous.urdf"
+        path.write_text(urdf.replace('type="revolute"', 'type="continuous"', 1))
+        system = RobotIdentificationSystem.from_urdf(str(path))
+        with pytest.raises(ValueError, match="shoulder"):
+            system.identify_parameters(
+                config=_write(tmp_path / "c.yaml", _config()),
+                data_dir=str(data),
+                report=False,
+            )
 
 
 # ============================================================================
