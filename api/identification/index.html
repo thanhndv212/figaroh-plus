@@ -10214,7 +10214,12 @@ legacy_config = unified_to_legacy_identif_config(robot,
 <span class="normal">109</span>
 <span class="normal">110</span>
 <span class="normal">111</span>
-<span class="normal">112</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">unified_to_legacy_identif_config</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">unified_identif_config</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="normal">112</span>
+<span class="normal">113</span>
+<span class="normal">114</span>
+<span class="normal">115</span>
+<span class="normal">116</span>
+<span class="normal">117</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">unified_to_legacy_identif_config</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">unified_identif_config</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Convert unified identification format to legacy identif_config format.</span>
 
 <span class="sd">    Maps the unified identification configuration structure to the</span>
@@ -10288,6 +10293,11 @@ legacy_config = unified_to_legacy_identif_config(robot,
         <span class="s2">"validation_data_file"</span><span class="p">,</span> <span class="s2">""</span>
     <span class="p">)</span>
 
+    <span class="c1"># 11. Optional CSV source of the integration API (absent otherwise)</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"data_dir"</span><span class="p">,</span> <span class="s2">"data_files"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">unified_identif_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
+            <span class="n">identif_config</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">unified_identif_config</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+
     <span class="k">return</span> <span class="n">identif_config</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -10342,12 +10352,7 @@ method does not support, or invalid option values.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/identification/config.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">132</span>
-<span class="normal">133</span>
-<span class="normal">134</span>
-<span class="normal">135</span>
-<span class="normal">136</span>
-<span class="normal">137</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">137</span>
 <span class="normal">138</span>
 <span class="normal">139</span>
 <span class="normal">140</span>
@@ -10414,7 +10419,12 @@ method does not support, or invalid option values.</p>
 <span class="normal">201</span>
 <span class="normal">202</span>
 <span class="normal">203</span>
-<span class="normal">204</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_physical_fit_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">):</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_physical_fit_config</span><span class="p">(</span><span class="n">cfg</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Validate a complete ``physical_fit`` mapping; return it normalised.</span>
 
 <span class="sd">    ``method`` selects the estimator: ``direct`` (the direct LMI effort fit,</span>
@@ -10509,13 +10519,13 @@ method does not support, or invalid option values.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/identification/config.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">207</span>
-<span class="normal">208</span>
-<span class="normal">209</span>
-<span class="normal">210</span>
-<span class="normal">211</span>
-<span class="normal">212</span>
-<span class="normal">213</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log_cholesky_options</span><span class="p">(</span><span class="n">cfg</span><span class="p">):</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log_cholesky_options</span><span class="p">(</span><span class="n">cfg</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">""":class:`LogCholeskyOptions` for a checked ``physical_fit`` mapping."""</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.identification.log_cholesky_fit</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogCholeskyOptions</span>
 

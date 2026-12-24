@@ -1355,6 +1355,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#data-files-and-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data files and configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#robotidentificationsystem" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2340,6 +2351,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#data-files-and-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data files and configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#robotidentificationsystem" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2427,6 +2449,64 @@ full examples use instead).</p>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Identified </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">phi_base</span><span class="p">)</span><span class="si">}</span><span class="s2"> base parameters"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"RMS error: </span><span class="si">{</span><span class="n">results</span><span class="o">.</span><span class="n">rms_error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </code></pre></div>
+<h2 id="data-files-and-configuration">Data files and configuration<a class="headerlink" href="#data-files-and-configuration" title="Permanent link">&para;</a></h2>
+<p><code>data_dir</code> holds four CSV files without a header, one row per sample:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+<th>Columns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>q.csv</code></td>
+<td>positions, rad (revolute) or m (prismatic)</td>
+<td>one per joint of the model</td>
+</tr>
+<tr>
+<td><code>dq.csv</code>, <code>ddq.csv</code></td>
+<td>velocities and accelerations</td>
+<td>one per joint of the model</td>
+</tr>
+<tr>
+<td><code>tau.csv</code></td>
+<td>torques in N·m, or forces in N for prismatic joints</td>
+<td>one per joint of the model</td>
+</tr>
+</tbody>
+</table>
+<p>Columns follow the <strong>model's joint order</strong> (<code>list(system.robot.model.names)[1:]</code>)
+and include every joint, whatever <code>active_joints</code> selects. A file with another
+number of columns is refused. Joints that are not active are held at zero in
+the regressor, so record them at zero; a warning names those that are not.
+Continuous and free-flyer joints are not supported by the CSV files.</p>
+<p>The files hold no time. Samples are spaced by <code>sampling_frequency</code>, which must
+be the rate of the recording (it defaults to 5000 Hz when left out). A minimal
+configuration:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">robot</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my_robot</span>
+<span class="nt">tasks</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">identification</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">identification</span>
+<span class="w">    </span><span class="nt">joints</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">active_joints</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">joint1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">joint2</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">problem</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">use_joint_torques</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">include_external_forces</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">      </span><span class="nt">model_components</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">friction</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">        </span><span class="nt">actuator_inertia</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">        </span><span class="nt">joint_offset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">    </span><span class="nt">signal_processing</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">sampling_frequency</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100.0</span><span class="w">   </span><span class="c1"># Hz, the rate of the recording</span>
+<span class="w">      </span><span class="nt">cutoff_frequency</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20.0</span><span class="w">      </span><span class="c1"># Hz, low-pass filter</span>
+<span class="w">    </span><span class="c1"># data_dir: data/             # used when data_dir= is not passed</span>
+<span class="w">    </span><span class="c1"># data_files: {q: a/q.csv, dq: a/dq.csv, ddq: a/ddq.csv, tau: a/tau.csv}</span>
+<span class="w">    </span><span class="c1"># data:</span>
+<span class="w">    </span><span class="c1">#   validation_data_file: held_out/   # directory with the same file names</span>
+</code></pre></div>
 <h2 id="robotidentificationsystem"><code>RobotIdentificationSystem</code><a class="headerlink" href="#robotidentificationsystem" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>from_urdf(urdf_path, backend="pinocchio", package_dirs=None, free_flyer=False, **kwargs)</code>
@@ -2435,18 +2515,19 @@ full examples use instead).</p>
   implemented (<code>BaseIdentification</code> currently requires a URDF-based <code>Robot</code>
   object; raises <code>NotImplementedError</code> until that's refactored).</li>
 <li><code>identify_parameters(config, data_dir=None, decimate=True, decimation_factor=10, zero_tolerance=0.001, plotting=False, save_results=False, **kwargs)</code>
-  — loads <code>q</code>/<code>dq</code>/<code>ddq</code>/<code>tau</code> CSVs from <code>data_dir</code> (or <code>data_files</code> in the
-  config), builds the regressor, solves for base parameters, and returns an
+  — loads the <a href="#data-files-and-configuration">CSV files</a> from <code>data_dir</code> (or
+  from <code>data_dir</code>/<code>data_files</code> in the config), builds the regressor, solves for base parameters, and returns an
   <code>IdentificationResult</code>.</li>
 </ul>
 <h2 id="identificationresult"><code>IdentificationResult</code><a class="headerlink" href="#identificationresult" title="Permanent link">&para;</a></h2>
-<p>A plain dataclass: <code>phi_base</code>, <code>params_base</code>, <code>phi_standard</code> (if
-physical-consistency reconstruction is enabled), <code>rms_error</code>, <code>correlation</code>,
+<p>A plain dataclass: <code>phi_base</code>, <code>params_base</code> (the name of each value),
+<code>phi_standard</code> (when <code>reconstruction</code> is enabled and succeeds, in the order of
+<code>raw["reconstruction"]["params_r"]</code>), <code>rms_error</code>, <code>correlation</code>,
 <code>backend</code>, <code>model_path</code>, <code>config</code>, and <code>raw</code> (the full result dict from
 <code>BaseIdentification</code>, for anything not surfaced on the dataclass directly).</p>
 <h2 id="when-to-use-this-vs-a-full-example">When to use this vs. a full example<a class="headerlink" href="#when-to-use-this-vs-a-full-example" title="Permanent link">&para;</a></h2>
-<p><code>RobotIdentificationSystem</code> is the fast path: one call, CSV-in the four
-required columns (<code>q.csv</code>, <code>dq.csv</code>, <code>ddq.csv</code>, <code>tau.csv</code>), a result object
+<p><code>RobotIdentificationSystem</code> is the fast path: one call, the four
+CSV files (<code>q.csv</code>, <code>dq.csv</code>, <code>ddq.csv</code>, <code>tau.csv</code>) in, a result object
 out. The <a href="../../examples/">Examples Gallery</a> robots
 (UR10, TIAGo, TALOS, Staubli TX40) instead subclass <code>BaseCalibration</code> /
 <code>BaseIdentification</code> directly — reach for that pattern once you need

@@ -14,17 +14,17 @@ Container for identification results.
 
 Attributes:
 
-| Name           | Type                | Description                                                   |
-| -------------- | ------------------- | ------------------------------------------------------------- |
-| `phi_base`     | `Optional[ndarray]` | Identified base parameters                                    |
-| `params_base`  | `Optional[list]`    | Base parameter names                                          |
-| `phi_standard` | `Optional[ndarray]` | Full standard parameters (if reconstruction enabled)          |
-| `rms_error`    | `Optional[float]`   | RMS error of the identification                               |
-| `correlation`  | `Optional[float]`   | Correlation between measured and estimated torques            |
-| `backend`      | `str`               | Name of the backend used                                      |
-| `model_path`   | `str`               | Path to the robot model                                       |
-| `config`       | `Optional[dict]`    | Configuration used                                            |
-| `raw`          | `Optional[dict]`    | Raw result dict from BaseIdentification (for advanced access) |
+| Name           | Type                | Description                                                                                                                               |
+| -------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `phi_base`     | `Optional[ndarray]` | Identified base parameters                                                                                                                |
+| `params_base`  | `Optional[list]`    | Base parameter names                                                                                                                      |
+| `phi_standard` | `Optional[ndarray]` | Reconstructed standard parameters, in the order of raw["reconstruction"]["params_r"]. None unless reconstruction is enabled and succeeded |
+| `rms_error`    | `Optional[float]`   | RMS error of the identification                                                                                                           |
+| `correlation`  | `Optional[float]`   | Correlation between measured and estimated torques                                                                                        |
+| `backend`      | `str`               | Name of the backend used                                                                                                                  |
+| `model_path`   | `str`               | Path to the robot model                                                                                                                   |
+| `config`       | `Optional[dict]`    | Configuration used                                                                                                                        |
+| `raw`          | `Optional[dict]`    | Raw result dict from BaseIdentification (for advanced access)                                                                             |
 
 ## `RobotIdentificationSystem(robot, backend_name='pinocchio', **kwargs)`
 
@@ -205,18 +205,18 @@ This is the main entry point. It:
 
 Parameters:
 
-| Name                | Type | Description                                                                                                                | Default    |
-| ------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `config`            |      | Path to YAML config file                                                                                                   | *required* |
-| `data_dir`          |      | Directory containing trajectory data (overrides config)                                                                    | `None`     |
-| `truncate`          |      | Optional truncation indices for data                                                                                       | `None`     |
-| `decimate`          |      | Whether to decimate the regressor                                                                                          | `True`     |
-| `decimation_factor` |      | Decimation factor (default: 10)                                                                                            | `10`       |
-| `zero_tolerance`    |      | Tolerance for zero column elimination (default: 0.001)                                                                     | `0.001`    |
-| `plotting`          |      | Whether to generate plots (default: False)                                                                                 | `False`    |
-| `save_results`      |      | Whether to save results to file (default: False)                                                                           | `False`    |
-| `report`            |      | Whether to print the terminal quality report. Unset (None) means True with a FutureWarning: from 2.0 the default is False. | `None`     |
-| `**kwargs`          |      | Additional solver arguments                                                                                                | `{}`       |
+| Name                | Type | Description                                                                                                                              | Default    |
+| ------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `config`            |      | Path to YAML config file, or a unified config dictionary (then data_dir is required)                                                     | *required* |
+| `data_dir`          |      | Directory holding q.csv, dq.csv, ddq.csv and tau.csv, one column per joint of the model. Overrides data_dir and data_files of the config | `None`     |
+| `truncate`          |      | Optional truncation indices for data                                                                                                     | `None`     |
+| `decimate`          |      | Whether to decimate the regressor                                                                                                        | `True`     |
+| `decimation_factor` |      | Decimation factor (default: 10)                                                                                                          | `10`       |
+| `zero_tolerance`    |      | Tolerance for zero column elimination (default: 0.001)                                                                                   | `0.001`    |
+| `plotting`          |      | Whether to generate plots (default: False)                                                                                               | `False`    |
+| `save_results`      |      | Whether to save results to file (default: False)                                                                                         | `False`    |
+| `report`            |      | Whether to print the terminal quality report. Unset (None) means True with a FutureWarning: from 2.0 the default is False.               | `None`     |
+| `**kwargs`          |      | Additional solver arguments                                                                                                              | `{}`       |
 
 Returns:
 
@@ -258,8 +258,11 @@ def identify_parameters(
     6. Returns structured results
 
     Args:
-        config: Path to YAML config file
-        data_dir: Directory containing trajectory data (overrides config)
+        config: Path to YAML config file, or a unified config dictionary
+            (then ``data_dir`` is required)
+        data_dir: Directory holding q.csv, dq.csv, ddq.csv and tau.csv, one
+            column per joint of the model. Overrides ``data_dir`` and
+            ``data_files`` of the config
         truncate: Optional truncation indices for data
         decimate: Whether to decimate the regressor
         decimation_factor: Decimation factor (default: 10)
@@ -284,74 +287,31 @@ def identify_parameters(
         f"{type(self).__name__}.identify_parameters", {"report": report}
     )["report"]
 
-    # Override data_dir in config if provided
-    _created_temp_config = False
-    if data_dir is not None:
+    # A file is read in place, so a relative ``extends`` still resolves; the
+    # parser only takes files, so a dictionary is written to one.
+    temp_config = None
+    if isinstance(config, (str, os.PathLike)):
+        config_file = os.fspath(config)
+    elif data_dir is None:
+        raise ValueError(
+            "config must be a file path. "
+            "Use data_dir= to specify the trajectory data directory."
+        )
+    else:
         import tempfile
         import yaml
 
-        # Read existing config and add/override data_dir
-        if isinstance(config, str):
-            with open(config, "r") as f:
-                cfg = yaml.safe_load(f)
-        else:
-            cfg = config
-
-        # Inject data_dir into the config
-        if "identification" in cfg:
-            if isinstance(cfg["identification"], dict):
-                cfg["identification"]["data_dir"] = data_dir
-            elif isinstance(cfg["identification"], list):
-                cfg["identification"][0]["data_dir"] = data_dir
-        elif "calibration" in cfg:
-            if isinstance(cfg["calibration"], dict):
-                cfg["calibration"]["data_dir"] = data_dir
-            elif isinstance(cfg["calibration"], list):
-                cfg["calibration"][0]["data_dir"] = data_dir
-        else:
-            cfg["data_dir"] = data_dir
-
-        # Write modified config to a temp file
-        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False)
-        yaml.dump(cfg, tmp)
-        tmp.close()
-        config_file = tmp.name
-        _created_temp_config = True
-    elif isinstance(config, str):
-        config_file = config
-    else:
-        raise ValueError(
-            "config must be a file path (string). "
-            "Use data_dir= to specify the trajectory data directory."
-        )
-
-    # Extract data_dir from config if not passed explicitly
-    if data_dir is None and isinstance(config, str):
-        import yaml
-
-        try:
-            with open(config_file, "r") as f:
-                cfg = yaml.safe_load(f)
-            # unified configs nest the task sections under ``tasks:``
-            sections = cfg.get("tasks", cfg)
-            for section in ("identification", "calibration"):
-                if section in sections and isinstance(sections[section], dict):
-                    data_dir = sections[section].get("data_dir", data_dir)
-        except Exception:
-            pass
-    elif data_dir is None and not isinstance(config, str):
-        if isinstance(config, dict):
-            sections = config.get("tasks", config)
-            for section in ("identification", "calibration"):
-                if section in sections and isinstance(sections[section], dict):
-                    data_dir = sections[section].get("data_dir", data_dir)
-
-    # Create the concrete identification instance
-    identification = _SimpleIdentification(
-        self.robot, config_file, data_dir=data_dir
-    )
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".yaml", delete=False
+        ) as tmp:
+            yaml.dump(config, tmp)
+        config_file = temp_config = tmp.name
 
     try:
+        identification = _SimpleIdentification(
+            self.robot, config_file, data_dir=data_dir
+        )
+
         # Initialize: process data, compute regressor, compute reference torque
         identification.initialize(truncate=truncate)
 
@@ -367,11 +327,17 @@ def identify_parameters(
 
         # Extract results
         result_dict = identification.result or {}
+        recon = result_dict.get("reconstruction") or {}
+        phi_standard = None
+        if recon.get("status") == "ok":
+            phi_standard = np.array(
+                [recon["theta_r_dict"][name] for name in recon["params_r"]]
+            )
 
         return IdentificationResult(
             phi_base=phi_base,
-            params_base=result_dict.get("params_base"),
-            phi_standard=result_dict.get("phi_standard"),
+            params_base=result_dict.get("base parameters names"),
+            phi_standard=phi_standard,
             rms_error=identification.rms_error,
             correlation=identification.correlation,
             backend=self.backend_name,
@@ -380,10 +346,6 @@ def identify_parameters(
             raw=result_dict,
         )
     finally:
-        # Clean up temp config file if we created one
-        if _created_temp_config:
-            try:
-                os.unlink(config_file)
-            except OSError:
-                pass
+        if temp_config is not None:
+            os.unlink(temp_config)
 ```

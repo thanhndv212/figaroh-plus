@@ -38,7 +38,7 @@ Attributes:
 | Name                 | Type      | Description                                                   |
 | -------------------- | --------- | ------------------------------------------------------------- |
 | `STATUS`             | `str`     | Current calibration status ("NOT CALIBRATED" or "CALIBRATED") |
-| `LM_result`          | `str`     | Optimization result from scipy.optimize.least_squares         |
+| `LM_result`          |           | Optimization result from scipy.optimize.least_squares         |
 | `var_`               | `ndarray` | Calibrated parameter values                                   |
 | `evaluation_metrics` | `dict`    | Solution quality metrics                                      |
 | `std_dev`            | `list`    | Standard deviations of calibrated parameters                  |

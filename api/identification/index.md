@@ -2172,6 +2172,11 @@ def unified_to_legacy_identif_config(robot, unified_identif_config) -> dict:
         "validation_data_file", ""
     )
 
+    # 11. Optional CSV source of the integration API (absent otherwise)
+    for key in ("data_dir", "data_files"):
+        if unified_identif_config.get(key):
+            identif_config[key] = unified_identif_config[key]
+
     return identif_config
 ```
 
