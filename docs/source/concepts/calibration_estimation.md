@@ -37,6 +37,7 @@ tasks:
           rotation: 2.0e-3                # rad
           joint_offset: 2.0e-2            # rad, revolute joint-angle offset
           prismatic_offset: 2.0e-3        # m
+          compliance: 1.0e-5              # rad/(N m) or m/N; no default, see Joint compliance
         noise_std: null                   # residual units; null = estimated;
                                           # or one per component, or per_component
         excitation_k: 1.0                 # excitation only
@@ -52,7 +53,9 @@ The base frame and tool point are always estimated freely, with no prior.
 Parameter groups: `joint_offset` is the rotation about a revolute joint's
 own axis (`d_phiz` for a z-axis joint at `full_params`, `offsetRZ` at
 `joint_offset`); `prismatic_offset` the translation along a prismatic
-joint's axis; `rotation` and `translation` every other placement error.
+joint's axis; `rotation` and `translation` every other placement error;
+`compliance` the elastic gains, only with
+[`include_non_geometric`](#joint-compliance).
 
 ## The methods
 
@@ -248,6 +251,46 @@ example, the UR10 cost function's orientation residual is the body-frame
 angle-axis error, so a rotation noise fixed in the board frame has
 Rᵢ = R_measᵀ on those three components.
 
+## Joint compliance
+
+`include_non_geometric: true` adds one gain per active joint, `k_<axis>_<joint>`:
+the joint deflects by the gain times its gravity torque, in rad/(N·m) for a
+revolute joint and m/N for a prismatic one. Every method estimates the gains
+together with the geometry (figaroh-plus#293).
+
+```yaml
+parameters:
+  include_non_geometric: true
+  estimation:
+    method: map_cv
+    priors:
+      compliance: 1.0e-5    # rad/(N m): 1 mrad of deflection under 100 N m
+```
+
+- **`priors.compliance` is required** by every method except `structural`. It
+  has no default because a plausible size depends on the robot: start from the
+  drive's stiffness (its inverse), or from the deflection you expect divided by
+  the gravity torque. `map_cv` then scales it with the other priors.
+- One size serves every joint. On a robot with both revolute and prismatic
+  joints the same number is read as rad/(N·m) and m/N.
+- A gain the postures cannot determine is handled like any other parameter. A
+  joint without gravity torque (a vertical axis), or with the same torque in
+  every posture (a vertical lift, whose gain is then an offset), is dropped as
+  dependent by `excitation` and `cv_subset`, and stays near its prior with `map`.
+- **A gain and the same joint's offset are easily confused**: the offset turns
+  the joint by a constant, the gain by an amount that follows the torque.
+  Record postures that change the gravity torque of each joint as much as
+  possible, and read the correlation in the report.
+
+`calibrator.evaluation_metrics["compliance"]`, `print_quality_report()` and the
+HTML report give, for each fitted gain, its value, standard deviation, prior,
+the offset parameter of the same joint, and the correlation of the two. A
+correlation near ±1 means only their combination is determined.
+
+A URDF has no field for compliance, so `joint_corrections()` raises when gains
+were fitted; `drop_unsupported=True` exports the geometry alone. That model is
+the unloaded robot: it does not reproduce the calibrated poses by itself.
+
 ## Outputs
 
 - `calib_config["estimation_report"]` (also `calibrator.estimation_report`):
@@ -316,8 +359,6 @@ The calibrator must keep this contract:
 
 ## Limits
 
-- Not supported with `include_non_geometric` (elastic parameters); use
-  `structural`.
 - The robot's `cost_function` must read parameters by name, or keep the
   layout: base frame first, joint parameters, then the other nuisance
   parameters (tool point by default), as the TIAGo, UR10 and TALOS examples
