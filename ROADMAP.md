@@ -259,7 +259,8 @@ feature in the minor release after its go decision and never holds a release.
 | 1.2.0 | Opt-in log-Cholesky physical fit (optional research path, after its go decision) | LC1: #23–#25, #234, examples #11 | Released 2026-11-13 ([tracker #240](https://github.com/thanhndv212/figaroh-plus/issues/240)); examples tag `v1.2.0`; tracker #20 closed |
 | 1.2.1 | Hotfix: active-joint row selection | Q1.1 | Released 2026-11-15 from `main` ([tracker #251](https://github.com/thanhndv212/figaroh-plus/issues/251)) |
 | 1.3.0 | Correctness and reliability (M0) | Q1.2–Q1.4, Q2 (including Q2.6 mass plausibility, #237), Q3 | Released 2026-12-13 ([tracker #279](https://github.com/thanhndv212/figaroh-plus/issues/279)); examples tag `v1.3.0` |
-| 1.3.1 | Geometric calibration export fixes (M1.3 export follow-up) | #283, #285 (examples #200) | Release prep 2026-12-20 ([tracker #288](https://github.com/thanhndv212/figaroh-plus/issues/288)); examples tag `v1.3.1` after examples #200, pin `>=1.3,<1.4` unchanged |
+| 1.3.1 | Geometric calibration export fixes (M1.3 export follow-up) | #283, #285 (examples #200) | Released 2026-12-20 ([tracker #288](https://github.com/thanhndv212/figaroh-plus/issues/288)); examples tag `v1.3.1` after examples #200, pin `>=1.3,<1.4` unchanged |
+| 1.3.2 | Hotfix: identification from CSV files through the integration API | F1 ([#300](https://github.com/thanhndv212/figaroh-plus/issues/300)) | Release prep 2026-12-24 from `main` ([tracker #307](https://github.com/thanhndv212/figaroh-plus/issues/307)); no examples change, pin `>=1.3,<1.4` unchanged |
 | 1.4.0 | Structure and performance without breaking callers (M0, overlapping M2) | Q4; Q4.2 typed contracts designed with S4 | Planned, after 1.3.0 |
 | 1.4 and later | M2 composable calibration and identification | S2, S3, S4 | Later |
 | 2.0.0 | Removal of deprecated features | Q5 | Later; needs one released minor carrying the deprecation warnings |
