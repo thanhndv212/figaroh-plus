@@ -109,6 +109,12 @@ flowchart TD
     Q3["<b>Q3: Tooling</b><br/>planned, no tracker"]
     Q4["<b>Q4: Structure and performance</b><br/>planned, no tracker"]
     Q5["<b>Q5: Breaking removals</b><br/>planned, no tracker"]
+    F1["<b>F1: Integration API crash</b><br/>#300"]
+    F2["<b>F2: Calibration from real measurements</b><br/>#293–#297"]
+    F3["<b>F3: UR kinematics export</b><br/>#298"]
+    F4["<b>F4: Closed loops</b> (research)<br/>#299"]
+    F5["<b>F5: Script API and result file</b><br/>#301 #302"]
+    F6["<b>F6: Load identification</b><br/>#303 #304"]
 
     R --> W1
     R --> W2
@@ -151,6 +157,11 @@ flowchart TD
     Q4 -. typed contracts designed together .-> S4
     Q2 --> Q5
     Q4 --> Q5
+    F1 --> F5
+    F2 -. "released first (1.4.0)" .-> Q4
+    Q4 -. "Q4.2 designed together" .-> F5
+    F2 -.-> F3 -.-> F5 -.-> F6
+    F6 -. possible second consumer .-> S4
 
     classDef cleared fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
     classDef ready fill:#fff3cd,stroke:#b8860b,color:#5c4400
@@ -200,7 +211,8 @@ authoritative; refresh this table when a tracker closes.
 | S3, B1 | Blocked | — | S3 and B1 wait on S2 and M1 acceptance |
 | S4 composition (M2) | Blocked | — | W3 cleared; still waits on accepted M1 references |
 | Q1 correctness, Q2 fail loudly, Q3 tooling (row 2026-12-12) | Releasing in 1.3.0 | Q1: [#245](https://github.com/thanhndv212/figaroh-plus/issues/245), [#253](https://github.com/thanhndv212/figaroh-plus/issues/253), [#247](https://github.com/thanhndv212/figaroh-plus/issues/247), [#249](https://github.com/thanhndv212/figaroh-plus/issues/249); Q2.1 [#264](https://github.com/thanhndv212/figaroh-plus/issues/264); Q3: [#258](https://github.com/thanhndv212/figaroh-plus/issues/258), [#259](https://github.com/thanhndv212/figaroh-plus/issues/259), [#254](https://github.com/thanhndv212/figaroh-plus/issues/254), [#274](https://github.com/thanhndv212/figaroh-plus/issues/274) | Q1.1 released in 1.2.1 (2026-11-15, tracker #251); the other Q1 items, Q2.1 and Q3 are merged into `devel` for 1.3.0. Open: Q2.2 [#262](https://github.com/thanhndv212/figaroh-plus/issues/262), Q2.3 [#267](https://github.com/thanhndv212/figaroh-plus/issues/267) and Q2.4 [#266](https://github.com/thanhndv212/figaroh-plus/issues/266) are merged in core and close when [examples #190](https://github.com/thanhndv212/figaroh-examples/issues/190), [examples #194](https://github.com/thanhndv212/figaroh-examples/issues/194) and [examples #193](https://github.com/thanhndv212/figaroh-examples/issues/193) merge, which needs a released 1.3.0 for the examples pin; Q2.5 [#269](https://github.com/thanhndv212/figaroh-plus/issues/269) closed (decision 5 below); Q2.6 [#237](https://github.com/thanhndv212/figaroh-plus/issues/237) merged in core and closes with [examples #182](https://github.com/thanhndv212/figaroh-examples/issues/182), which also needs the 1.3 pin. 1.3.0 release tracker: [#279](https://github.com/thanhndv212/figaroh-plus/issues/279). Q4 starts after 1.3.0; Q5 after a released minor with Q2.5's warnings |
-| Q4 structure/performance, Q5 removals | Planned (2026-11-12) | — | Q4 waits on Q1–Q3 (1.4.0); Q5 waits on a released minor with the deprecation warnings (2.0.0) |
+| Q4 structure/performance, Q5 removals | Planned (2026-11-12) | — | Q4 moved behind F2 on 2026-12-24 (was 1.4.0); Q5 waits on Q4 (2.0.0) |
+| F1–F6 field requests (row 2026-12-24) | F1 in progress; F2 next; rest backlog | — | #293–#304 in posted order, with #300 first; see [F1–F6](#field-request-packages-f1f6) |
 
 **Gate summary:** M0's delivery roster (W1, W2, W4) and M1.1 (D1, D2, C1)
 are cleared. **The calibration workstream is complete through M1.4** (C2, C3,
@@ -448,10 +460,10 @@ Q1.2 are plan references, not issue numbers.
 | Q3.3 | Correct documentation drift (Python floor in AGENTS, development-status classifier) | Matching statements in examples AGENTS/CONTRIBUTING, if present | 1.3.0 |
 | Q3.4 | Changelog fragments in `changelog.d/` built by `towncrier` at release; branches synced by rebase only on conflict or CI need, so `devel` carries one merge per PR | none: examples does not read the core changelog or branch procedure | 1.3.0 |
 | **Q4 — Structure and performance** (M0, overlaps M2) | | | |
-| Q4.1 | Remove unreferenced private code; move example-only validators, decorators and logging setup out of `utils/error_handling.py` | examples receives those helpers (11 files import the module) | 1.4.0 |
-| Q4.2 | Typed result and configuration objects, old dictionary keys kept as a deprecated view. Needs an ADR and is designed with S4, not separately | one identification and one calibration reference migrate as the two consumers | 1.4.0 |
-| Q4.3 | Move reporting, plotting and the physical-consistency step out of `BaseIdentification` and `BaseCalibration` with numerical parity | robot subclasses in `examples/<robot>/utils/` keep working; reference numbers unchanged | 1.4.0 |
-| Q4.4 | Vectorized decimation, regressor built for active joints only, no explicit normal-equation inverse | None expected: results must be identical | 1.4.0 |
+| Q4.1 | Remove unreferenced private code; move example-only validators, decorators and logging setup out of `utils/error_handling.py` | examples receives those helpers (11 files import the module) | after 1.4.0 |
+| Q4.2 | Typed result and configuration objects, old dictionary keys kept as a deprecated view. Needs an ADR and is designed with S4, not separately | one identification and one calibration reference migrate as the two consumers | after 1.4.0 |
+| Q4.3 | Move reporting, plotting and the physical-consistency step out of `BaseIdentification` and `BaseCalibration` with numerical parity | robot subclasses in `examples/<robot>/utils/` keep working; reference numbers unchanged | after 1.4.0 |
+| Q4.4 | Vectorized decimation, regressor built for active joints only, no explicit normal-equation inverse | None expected: results must be identical | after 1.4.0 |
 | **Q5 — Breaking removals** | | | |
 | Q5.1 | Remove the 1.0 shims, the Q2.5 shims and the exception alias; `solve()` neither prints nor plots by default; optional dependencies move to extras | migration PR and the `figaroh>=2.0,<2.1` pin | 2.0.0 |
 
@@ -475,7 +487,8 @@ workflows and export invariants). Each package clears under the
    affected; the rule goes into CONTRIBUTING and AGENTS.
 2. **Release order.** The log-Cholesky work (LC1) is released first as 1.2.0.
    Q1.2–Q1.4, Q2 and Q3 follow in 1.3.0, Q4 in 1.4.0 and Q5 in 2.0.0; M2
-   packages move to 1.4 and later.
+   packages move to 1.4 and later. *(Q4's place changed on 2026-12-24; see
+   [F1–F6](#decisions-2026-12-24).)*
 3. **Hotfix.** Q1.1 ships as a patch release from `main`. Because 1.2.0 is
    released first, the patch is 1.2.1.
 4. **Raising where the code used to fall back** (Q1.3, Q2.1): raise where the
@@ -491,6 +504,57 @@ workflows and export invariants). Each package clears under the
    1.3. The legacy QR/regressor helpers, the `calibration_tools` re-exports
    and `Robot.geom_model` are used by examples and stay; they are revisited
    in Q4.1 and Q4.2. Q2.6 (#237) joins 1.3.0.
+
+## Field-request packages (F1–F6)
+
+**Status: added 2026-12-24.** `thanhnguyen-io` opened twelve issues that day
+(#293–#304): one crash and eleven features. The maintainer decided that the
+order in which they were posted is the order of need. No tracker or milestone
+exists yet, and nothing in this section authorizes a merge.
+
+| Order | Package | Issues | Size | Release | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **F1 — Integration API crash** (M0) | [#300](https://github.com/thanhndv212/figaroh-plus/issues/300) | S | 1.3.2, hotfix from `main` | Ahead of its posted place: a bug, and the blocker of #301 |
+| 2 | **F2 — Calibration from real measurements** (M2) | [#293](https://github.com/thanhndv212/figaroh-plus/issues/293) compliance with every method (M), [#294](https://github.com/thanhndv212/figaroh-plus/issues/294) payload per posture (M), [#295](https://github.com/thanhndv212/figaroh-plus/issues/295) sessions (L), [#296](https://github.com/thanhndv212/figaroh-plus/issues/296) attitude outliers (S), [#297](https://github.com/thanhndv212/figaroh-plus/issues/297) noise per posture (M–L) | L | 1.4.0 | Needs the [design record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/calibration-measurement-extensions.md) accepted first |
+| 3 | **F3 — UR kinematics export** (M1.3 follow-up) | [#298](https://github.com/thanhndv212/figaroh-plus/issues/298) | M | Backlog | Core writer or examples-only is decided on the issue; paired UR10 example |
+| 4 | **F4 — Closed kinematic loops** (research) | [#299](https://github.com/thanhndv212/figaroh-plus/issues/299) | XL | None until its go decision | Record and prototype first; does not hold F5 or F6 |
+| 5 | **F5 — Script API and result file** (M2) | [#302](https://github.com/thanhndv212/figaroh-plus/issues/302), then [#301](https://github.com/thanhndv212/figaroh-plus/issues/301) | L | Backlog | Designed with Q4.2 and S4 ([#52](https://github.com/thanhndv212/figaroh-plus/issues/52)); Q4.1 fits here too |
+| 6 | **F6 — Load identification** (M2) | [#303](https://github.com/thanhndv212/figaroh-plus/issues/303) payload, [#304](https://github.com/thanhndv212/figaroh-plus/issues/304) force/torque sensor | L each | Backlog | Share one single-body regressor; possible second consumer for [#67](https://github.com/thanhndv212/figaroh-plus/issues/67) |
+
+Sizes are relative estimates, not dates. Backlog packages keep this order and
+get a version when the release before them is accepted.
+
+### Decisions (2026-12-24)
+
+1. **Order.** Maintainer decision: posting order is priority order.
+2. **Departures from it.** #300 goes first, under the roadmap rule that bug
+   severity takes precedence. #302 precedes #301, because the API returns the
+   result that #302 defines. The rest keep their posted order.
+3. **Release plan (follows from 1).** 1.4.0 becomes F2. Q4, planned for 1.4.0
+   since 2026-11-12, moves behind it: Q4.1 and Q4.2 go with F5, and Q4.3 and
+   Q4.4 follow. Q5 (2.0.0) still waits on Q4. F2 mostly changes
+   `estimation.py` and `calibration_tools.py`, while Q4.3 moves reporting and
+   plotting, so the overlap is limited.
+4. **Order inside F2.** #293 before #294: varying the payload is only useful
+   once compliance is estimated reliably. #296 depends on nothing and may be
+   merged at any point.
+5. **Closed loops are research.** F4 starts with a decision record and a
+   prototype on a six-leg platform. Production work needs a go decision:
+   agreement with the direct leg-length formula, singularities detected, and
+   the same result on the oldest and newest supported Pinocchio.
+
+### Pairing check
+
+Searched in `figaroh-examples` `ff617a0`; each issue repeats the check before
+it becomes Ready.
+
+| Package | Examples that use the behaviour |
+| --- | --- |
+| F1 | No script or configuration. `skills/figaroh-setup-identification/SKILL.md` describes the CSV layout |
+| F2 | TIAGo Pro `diagnostics.py` enables `include_non_geometric` (a `structural` compliance fit) and is the first consumer of #293; every configuration leaves it off. TALOS table contact uses `nuisance_param_names`, `per_sample_attributes` and sessions; UR10 hand-eye uses `noise_rotation`; many configurations set `outlier_threshold`. Default results must not change; rerun these at V2 |
+| F3 | No kinematics-file code yet; the UR10 example is the consumer |
+| F5 | Reference runs and their tests read `archive_run` output, including `parameters.csv` |
+| F6 | Not examined yet; several TIAGo, TALOS and UR10 files mention wrenches or payloads |
 
 ## GitHub delivery register
 
@@ -527,6 +591,7 @@ automatic merging are configured by this setup.
 | D8 (no tracker yet) | [Open milestone](https://github.com/thanhndv212/figaroh-plus/milestone/24) | [Open milestone](https://github.com/thanhndv212/figaroh-examples/milestone/20) |
 | [LC1](https://github.com/thanhndv212/figaroh-plus/issues/20) | [Open milestone](https://github.com/thanhndv212/figaroh-plus/milestone/22) | [Open milestone](https://github.com/thanhndv212/figaroh-examples/milestone/18) |
 | Q1–Q5 (no trackers yet) | Not created | Not created |
+| F1–F6 (no trackers yet) | Not created | Not created |
 
 **C5** (calibration studies, tracker core #167) and **D8** (identification studies,
 core #157–#161) were added on 2026-10-09 beneath M2 and are outside baseline M1
