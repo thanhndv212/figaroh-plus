@@ -123,7 +123,7 @@ def _fitted(calib):
 @pytest.mark.parametrize("per_session", [BASE_ONLY, TOOL_ONLY, BOTH])
 def test_two_sessions_recover_the_truth(tiago_model, per_session, level):
     """Errors on the identifiable joint parameters, so the truth is unique."""
-    calib = _blank(tiago_model, None, per_session, _labels(A=25, B=15), level)
+    calib = _blank(tiago_model, None, per_session, _labels(A=10, B=7), level)
     _measure(calib, {})
     calib.create_param_list()
     frames = set(calib._frame_param_names())
@@ -150,7 +150,7 @@ def test_estimation_methods_fit_the_sessions(tiago_model, method):
         "cv_multipliers": [1.0],
         "cv_sizes": [12],
     }
-    calib = _blank(tiago_model, est, BASE_ONLY, _labels(A=20, B=10))
+    calib = _blank(tiago_model, est, BASE_ONLY, _labels(A=12, B=6))
     _measure(calib, _joint_errors(calib), NOISE)
     _solve(calib)
     cfg = calib.calib_config
@@ -169,7 +169,7 @@ def test_estimation_methods_fit_the_sessions(tiago_model, method):
 def test_one_frame_for_both_sessions_fits_worse(tiago_model, record_property):
     rmse = {}
     for per_session in (BASE_ONLY, []):
-        calib = _blank(tiago_model, None, BASE_ONLY, _labels(A=20, B=20))
+        calib = _blank(tiago_model, None, BASE_ONLY, _labels(A=8, B=8))
         _measure(calib, _joint_errors(calib), NOISE)
         calib.calib_config["sessions"] = parse_sessions({"per_session": per_session})
         rmse[bool(per_session)] = _solve(calib).evaluation_metrics["rmse"]
@@ -180,8 +180,10 @@ def test_one_frame_for_both_sessions_fits_worse(tiago_model, record_property):
 # ── acceptance: default unchanged ───────────────────────────────
 
 
-@pytest.mark.parametrize("method", ["structural", "map_cv"])
-def test_one_session_gives_the_same_numbers(tiago_model, method):
+@pytest.mark.parametrize(
+    "method, level", [("structural", "full_params"), ("map_cv", "joint_offset")]
+)
+def test_one_session_gives_the_same_numbers(tiago_model, method, level):
     """No sessions, an empty list, and one session: equal to the last bit."""
     est = {
         "method": method,
@@ -193,7 +195,7 @@ def test_one_session_gives_the_same_numbers(tiago_model, method):
         est = {"method": method}
     x = []
     for sessions in (None, {"per_session": []}, {"per_session": BOTH}):
-        calib = _blank(tiago_model, est, [], _labels(A=20))
+        calib = _blank(tiago_model, est, [], _labels(A=10), level)
         _measure(calib, _joint_errors(calib), NOISE)
         calib.calib_config["sessions"] = parse_sessions(sessions)
         x.append(_solve(calib).LM_result.x)
@@ -326,8 +328,8 @@ def test_folds_keep_each_label_with_its_posture(tiago_model, monkeypatch):
         "cv_folds": 3,
         "cv_multipliers": [1.0],
     }
-    labels = _labels(A=12, B=9)
-    calib = _blank(tiago_model, est, BASE_ONLY, labels)
+    labels = _labels(A=9, B=6)
+    calib = _blank(tiago_model, est, BASE_ONLY, labels, "joint_offset")
     _measure(calib, {}, NOISE)
     of_posture = {tuple(q): s for q, s in zip(calib.q_measured, labels)}
     sizes, original = set(), estimation._fit
@@ -340,7 +342,7 @@ def test_folds_keep_each_label_with_its_posture(tiago_model, monkeypatch):
 
     monkeypatch.setattr(estimation, "_fit", spy)
     calib.create_param_list()
-    assert sizes == {14}
+    assert sizes == {10}
     assert list(calib.calib_config["sample_session"]) == list(labels)
 
 
@@ -350,7 +352,7 @@ def test_folds_keep_each_label_with_its_posture(tiago_model, monkeypatch):
 def test_export_shares_the_joints_and_lists_the_frames(
     tiago_model, tiago_urdf_path, tmp_path, capsys
 ):
-    calib = _blank(tiago_model, None, BOTH, _labels(A=25, B=15))
+    calib = _blank(tiago_model, None, BOTH, _labels(A=10, B=7))
     _measure(calib, _joint_errors(calib))
     _solve(calib)
     joints, frames = calib.joint_corrections(), calib.metrology_frames()
@@ -470,7 +472,7 @@ def _from_files(model, tmp_path, train, val=None, frames=None, **kw):
     return calib
 
 
-TRAIN = ["A", "B"] * 15
+TRAIN = ["A", "B"] * 8
 
 
 def test_fitted_sessions_are_validated_with_their_frames(tiago_model, tmp_path):
@@ -558,14 +560,14 @@ def test_missing_labels_are_an_error(tiago_model, tmp_path):
     with pytest.raises(CalibrationError, match="'session_id' column is missing"):
         calib.load_data_set()
     table = pd.read_csv(calib._data_path)
-    labels = ["A"] * 10 + [""] + ["B"] * 19
+    labels = ["A"] * 10 + [""] + ["B"] * 5
     table.assign(session_id=labels).to_csv(calib._data_path, index=False)
     with pytest.raises(CalibrationError, match=r"no session_id in CSV rows \[10\]"):
         calib.load_data_set()
     # an excluded row needs no session
     calib.del_list_ = [10]
     calib.load_data_set()
-    assert calib.calib_config["NbSample"] == 29
+    assert calib.calib_config["NbSample"] == 15
 
 
 def test_settings_are_in_the_provenance(tiago_model, tmp_path):
