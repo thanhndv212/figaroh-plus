@@ -72,6 +72,9 @@ Metrology frame parameters (user-defined, not auto-applied):
               (pattern on the gripper).
             Default: identity (measurement frame coincides with the joint).
 
+    A frame fitted per measurement session has the session at the end of its
+    name (``base_px_{session}``, ``pEEx_{frame}_{session}``).
+
 Typical usage::
 
     from figaroh.tools.urdf_exporter import export_urdf, frame_settings_doc
@@ -283,6 +286,10 @@ def _parse_frame_param_name(name: str) -> Optional[tuple]:
     if name in _FRAME_EXACT_MAP:
         cat, idx = _FRAME_EXACT_MAP[name]
         return (cat, "_base_", idx)
+    # one base frame per session: base_*_{session} (#295)
+    for base, (cat, idx) in _FRAME_EXACT_MAP.items():
+        if name.startswith(base + "_") and len(name) > len(base) + 1:
+            return (cat, "_base_", idx)
     # 2. Prefix + separator
     for prefix, (cat, idx) in _FRAME_PREFIX_MAP:
         sep = prefix + "_"

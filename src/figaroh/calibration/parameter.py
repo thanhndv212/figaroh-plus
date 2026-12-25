@@ -29,6 +29,7 @@ import numpy as np
 import pinocchio as pin
 
 from .config import _determine_axis_motion
+from .sessions import frame_labels, per_session_frames, session_name
 
 # Constants for parameter templates
 FULL_PARAMTPL = ["d_px", "d_py", "d_pz", "d_phix", "d_phiy", "d_phiz"]
@@ -162,6 +163,30 @@ def get_fullparam_offset(joint_names):
     return geo_params
 
 
+def base_frame_names(calib_config):
+    """Names of the unknown base frame: ``BASE_TPL``, once per session when
+    the base is a session frame (``base_px_<session>``, #295)."""
+    return [
+        session_name(n, s) for s in frame_labels(calib_config, "base") for n in BASE_TPL
+    ]
+
+
+def _tool_names(calib_config, session):
+    return [
+        session_name(f"{EE_TPL[j]}_{i + 1}", session)
+        for i in range(calib_config["NbMarkers"])
+        for j, state in enumerate(calib_config["measurability"])
+        if state
+    ]
+
+
+def session_frame_names(calib_config, session):
+    """Names of the frame parameters that belong to ``session`` alone."""
+    frames = per_session_frames(calib_config)
+    names = [session_name(n, session) for n in BASE_TPL] if "base" in frames else []
+    return names + (_tool_names(calib_config, session) if "tool" in frames else [])
+
+
 def add_base_name(calib_config):
     """Add base frame parameters to parameter list.
 
@@ -183,19 +208,25 @@ def add_base_name(calib_config):
           parameters (from ``base_mapping_slice``, after any elastic
           ``k_*`` names) are renamed.
         - For joint_offset: Prepends base parameters to list
+        With one base frame per session (#295), the first session's names
+        take these places at full_params and the others are appended: moving
+        every base together is what replaces the first joint's placement.
 
     Raises:
         ValueError: At full_params, if the base frame does not replace
             exactly six base parameters (some of its directions are not
             observed).
     """
+    base_names = base_frame_names(calib_config)
+    first, others = base_names[: len(BASE_TPL)], base_names[len(BASE_TPL) :]
     if calib_config["calib_model"] == "full_params":
         # the structural parameters start after any non-geometric names
         # (elastic k_*, #206); without them the slice starts at 0
         start, end = calib_config.get("base_mapping_slice", (0, 0))
         absorbed = calib_config.get("base_frame_absorbed_rows")
         if absorbed is None:
-            calib_config["param_name"][start : start + len(BASE_TPL)] = BASE_TPL
+            calib_config["param_name"][start : start + len(BASE_TPL)] = first
+            calib_config["param_name"].extend(others)
             return
         # renaming the first six by position dropped an independent
         # parameter when the selection grouped one of the first joint's
@@ -207,17 +238,18 @@ def add_base_name(calib_config):
                 "observe every base frame direction. Set known_baseframe."
             )
         names = calib_config["param_name"]
-        for row, base_name in zip(absorbed, BASE_TPL):
+        for row, base_name in zip(absorbed, first):
             names[names.index(row, start, end)] = base_name
+        names.extend(others)
         calib_config["base_frame_row_names"] = list(absorbed)
     elif calib_config["calib_model"] == "joint_offset":
-        calib_config["param_name"] = BASE_TPL + calib_config["param_name"]
+        calib_config["param_name"] = base_names + calib_config["param_name"]
         # base_mapping_slice is positional: prepending shifts it
         if "base_mapping_slice" in calib_config:
             start, end = calib_config["base_mapping_slice"]
             calib_config["base_mapping_slice"] = (
-                start + len(BASE_TPL),
-                end + len(BASE_TPL),
+                start + len(base_names),
+                end + len(base_names),
             )
 
 
@@ -234,14 +266,14 @@ def add_pee_name(calib_config):
 
     Side Effects:
         Modifies calib_config["param_name"] in place by appending marker
-        parameters in format: "{param_type}_{marker_num}"
+        parameters in format: "{param_type}_{marker_num}", followed by
+        "_{session}" with one tool frame per session (#295)
     """
-    PEE_names = []
-    for i in range(calib_config["NbMarkers"]):
-        for j, state in enumerate(calib_config["measurability"]):
-            if state:
-                PEE_names.extend(["{}_{}".format(EE_TPL[j], i + 1)])
-    calib_config["param_name"] = calib_config["param_name"] + PEE_names
+    calib_config["param_name"] = calib_config["param_name"] + [
+        n
+        for s in frame_labels(calib_config, "tool")
+        for n in _tool_names(calib_config, s)
+    ]
 
 
 def add_eemarker_frame(frame_name, p, rpy, model, data):

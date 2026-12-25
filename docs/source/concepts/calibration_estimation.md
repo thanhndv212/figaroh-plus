@@ -333,6 +333,52 @@ deflections are computed. The payloads are known inputs; they are not estimated.
   without a table is ignored; both log a warning. Only the Pinocchio backend is
   supported.
 
+### Several measurement sessions
+
+If the sensor, the robot base or the marker on the tool was set up again between
+recordings, fit the sessions together: the joint parameters are shared, and each
+session keeps its own frames (figaroh-plus#295). Name the frames that differ, and
+the session of each posture in a CSV column `session_id`:
+
+```yaml
+measurements:
+  sessions:
+    per_session: [base]      # base, tool, or both; the others are shared
+```
+
+```text
+x1,y1,z1,joint1,joint2,session_id
+0.512,0.103,0.871,0.10,-0.40,monday
+0.731,0.095,0.902,0.10,-0.40,tuesday
+```
+
+- **Parameter names** end with the session: `base_px_monday`,
+  `pEEx_1_tuesday`. These frames are free, without a prior, for every
+  `estimation.method`.
+- **Each session must determine its own frames.** Otherwise the calibration stops
+  with an error naming the session: record more postures in it, or postures that
+  differ more. Outlier removal keeps the postures a session needs.
+- **Cross-validation** spreads each session over the folds, so that every
+  training set contains every session. A training set that does not determine a
+  session's frames is an error; reduce `cv_folds`.
+- **Validation file:** it needs the `session_id` column too. A session of the fit
+  is scored with its fitted frames. A session outside the fit has unknown frames,
+  so it is refused unless you list the CSV rows that estimate them, counted from
+  0 after the header:
+
+  ```yaml
+  measurements:
+    sessions:
+      per_session: [base]
+      validation_frames:
+        friday: [0, 1, 2, 3, 4, 5]   # not scored
+  ```
+
+  The joint parameters stay at their fitted values, and only the session's other
+  postures are scored.
+- **Labels match exactly.** A posture without one is an error naming the CSV row.
+- Without `measurements.sessions`, a `session_id` column has no effect.
+
 ## Outputs
 
 - `calib_config["estimation_report"]` (also `calibrator.estimation_report`):
@@ -359,7 +405,10 @@ deflections are computed. The payloads are known inputs; they are not estimated.
 - `metrology_frames()`: the fitted base frame and tool point. They describe
   the measurement setup, so they are not written into the URDF; applied
   outside a reloaded URDF they reproduce the calibrated forward kinematics,
-  for every method and both levels (figaroh-plus#62).
+  for every method and both levels (figaroh-plus#62). A frame that differs
+  between sessions is listed once per session; `evaluation_metrics["session_frames"]`
+  and the reports group them by session. `joint_corrections()` holds the shared
+  joint parameters once.
 
 ## Custom measurement models
 
@@ -405,8 +454,10 @@ The calibrator must keep this contract:
   layout: base frame first, joint parameters, then the other nuisance
   parameters (tool point by default), as the TIAGo, UR10 and TALOS examples
   do. See [Custom measurement models](#custom-measurement-models).
-- Per-session nuisance parameters are not split across folds: a fold that
-  misses a session raises instead of leaving its parameters undetermined.
+- The folds do not know a custom calibrator's own per-session nuisance
+  parameters: a fold that misses a session raises instead of leaving its
+  parameters undetermined.
+- Joint parameters cannot differ between sessions.
 - `chain_jacobian` covers `full_params`; not `joint_offset` or elasticity.
 - `regularization_coefficient` was removed in 1.0 (#120): it weighted metres
   and radians alike. A non-zero value is a `ConfigurationError`; leave it at 0; `map`/`map_cv` are the
