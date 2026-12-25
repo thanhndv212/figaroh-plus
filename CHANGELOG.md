@@ -24,7 +24,8 @@ payloads, several sessions in one fit, exclusion of samples with a wrong
 attitude, and noise per posture.
 
 Upgrading from 1.3.2: every new feature is off by default, and a fit that uses
-none of them gives the same results. These cases behave differently:
+none of them gives the same results, apart from the variation between runs
+described below. These cases behave differently:
 
 - `include_non_geometric: true` with a method other than `structural` needs
   `estimation.priors.compliance`.
@@ -41,6 +42,12 @@ serves revolute joints, in rad/(N m), and prismatic joints, in m/N. With wrong
 attitudes of very different sizes, the default three fits can leave one in; a
 warning names it and `max_iterations` raises the limit. The features were
 validated in simulation, not yet on recorded payload or multi-session data.
+
+Not new in 1.4.0: the `map`, `map_cv` and `cv_subset` calibration methods can
+vary slightly between runs on the same data, 1.3.2 included. On the TIAGo Pro
+example the `map` and `map_cv` results differ by about 1e-7 in relative terms,
+but `cv_subset` can keep a different number of parameters: 18, 20 or 22 in
+repeated runs of 1.3.2. Do not rely on its kept names from a single run.
 
 ### Added
 
