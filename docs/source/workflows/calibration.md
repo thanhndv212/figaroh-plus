@@ -193,7 +193,7 @@ Start from the block above and change, in order:
 
 === "include_non_geometric"
 
-    Adds non-geometric terms. Default `false`; not supported with `map`, `map_cv` or `cv_subset`.
+    Adds one compliance gain per joint, driven by its gravity torque. Default `false`. Every method except `structural` then needs `estimation.priors.compliance`; see [Joint compliance](../concepts/calibration_estimation.md#joint-compliance).
 
 === "eye_hand"
 

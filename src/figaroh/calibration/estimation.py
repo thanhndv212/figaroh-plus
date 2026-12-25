@@ -43,6 +43,12 @@
     Nested parameter sets in the ``excitation`` removal order; the set size
     is chosen by k-fold cross-validation over the training postures.
 
+With ``include_non_geometric`` every method also estimates one compliance gain
+``k_<axis>_<joint>`` per active joint (#293). Outside ``structural`` the gains
+are candidates like the joint parameters, and their expected size
+``priors.compliance`` must be given: it has no default, because a plausible
+value depends on the robot.
+
 Nuisance parameters are always estimated freely (no prior): by default the
 base and tool frames, or what the calibrator's
 :meth:`~BaseCalibration.nuisance_param_names` returns (#210). Noise is
@@ -74,7 +80,8 @@ from .calibration_tools import (
     measurement_jacobian,
     select_identifiable_parameters,
 )
-from .parameter import BASE_TPL, get_fullparam_offset, get_joint_offset
+from .config import _build_elastic_param_names
+from .parameter import BASE_TPL, ELAS_TPL, get_fullparam_offset, get_joint_offset
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +89,10 @@ METHODS = ("structural", "excitation", "map", "map_cv", "cv_subset")
 #: ``noise_std`` value asking for one noise estimate per measurement component
 PER_COMPONENT = "per_component"
 STRUCTURAL_SELECTIONS = ("lapack", "ordered")
-GROUPS = ("translation", "rotation", "joint_offset", "prismatic_offset")
+#: rad/(N m) for a revolute joint, m/N for a prismatic one (#293)
+COMPLIANCE = "compliance"
+GROUPS = ("translation", "rotation", "joint_offset", "prismatic_offset", COMPLIANCE)
+# no entry for COMPLIANCE: a plausible size depends on the robot
 DEFAULT_PRIORS = {
     "translation": 1e-3,  # m, placement translation
     "rotation": 2e-3,  # rad, placement rotation
@@ -103,6 +113,9 @@ DEFAULTS = {
     "dependency_tol": 1e-7,
     "structural_selection": "lapack",
 }
+# a compliance column below this norm is finite-difference noise: the joint
+# carries no gravity torque on these postures (#293)
+_ZERO_COMPLIANCE_COLUMN = 1e-8
 # evaluation cap of the free fit behind the noise estimate and the
 # excitation Jacobian (#211)
 PRELIM_MAX_NFEV = 2000
@@ -132,6 +145,7 @@ def settings(calib_config: dict) -> dict:
     unknown = set(out["priors"]) - set(GROUPS)
     if unknown:
         raise EstimationError(f"unknown prior groups {sorted(unknown)}")
+    out["priors"] = {g: _prior_size(g, v) for g, v in out["priors"].items()}
     if out["structural_selection"] not in STRUCTURAL_SELECTIONS:
         raise EstimationError(
             "estimation.structural_selection must be one of "
@@ -141,6 +155,18 @@ def settings(calib_config: dict) -> dict:
         raise EstimationError("estimation.cv_rule must be 'min' or 'one_se'")
     _check_noise_setting(out["noise_std"])
     return out
+
+
+def _prior_size(group: str, value) -> float:
+    try:
+        size = float(value)
+    except (TypeError, ValueError):
+        size = np.nan
+    if isinstance(value, bool) or not size > 0:
+        raise EstimationError(
+            f"estimation.priors.{group} must be a positive number, not {value!r}"
+        )
+    return size
 
 
 def _check_noise_setting(noise) -> None:
@@ -262,6 +288,17 @@ def joint_candidates(model, calib_config: dict) -> List[str]:
     return [by_joint[j] for j in act if j in by_joint]
 
 
+def compliance_candidates(calib) -> List[str]:
+    """One compliance gain per active joint, or none without ``non_geom``."""
+    if not calib.calib_config.get("non_geom"):
+        return []
+    return _build_elastic_param_names(calib, calib.calib_config["actJoint_idx"])
+
+
+def _is_compliance(name: str) -> bool:
+    return name.startswith(tuple(f"{k}_" for k in ELAS_TPL))
+
+
 def _joint_axis(model, joint: str):
     """('R' or 'P', axis letter) for an axis-aligned 1-DoF joint, else None."""
     if model is None or not model.existJointName(joint):
@@ -274,7 +311,14 @@ def _joint_axis(model, joint: str):
 
 
 def prior_group(name: str, model) -> Optional[str]:
-    """Prior group of a parameter name; ``None`` for frame parameters."""
+    """Prior group of a parameter name; ``None`` for frame parameters.
+
+    Raises:
+        EstimationError: The name is neither a frame, a joint nor a
+            compliance parameter, so it has no expected size.
+    """
+    if _is_compliance(name):
+        return COMPLIANCE
     if name.startswith("base_") or "EE" in name:
         return None
     if name.startswith("d_"):
@@ -287,7 +331,9 @@ def prior_group(name: str, model) -> Optional[str]:
         return "rotation" if kind.startswith("phi") else "translation"
     if name.startswith("offsetP"):
         return "prismatic_offset"
-    return "joint_offset"
+    if name.startswith("offset"):
+        return "joint_offset"
+    raise EstimationError(f"parameter '{name}' belongs to no prior group")
 
 
 def prior_std(
@@ -426,6 +472,14 @@ def identifiable(calib, names, nuisance, tol):
     """
     x0 = _start(calib, names)
     J = calib.measurement_jacobian(names, x0)
+    for i, name in enumerate(names):
+        # normalised, a column of rounding noise would look independent
+        if (
+            name not in nuisance
+            and _is_compliance(name)
+            and np.linalg.norm(J[:, i]) < _ZERO_COMPLIANCE_COLUMN
+        ):
+            J[:, i] = 0.0
     check_nuisance(J, names, nuisance, tol)
     kept, _ = select_identifiable_parameters(J, names, nuisance, tol=tol)
     return kept, J
@@ -484,8 +538,9 @@ def _canonical(order, names):
 def configure(calib) -> dict:
     """Set ``param_name`` and prior weights for a non-structural method.
 
-    The candidates are every joint parameter of the calibration level plus
-    the calibrator's nuisance parameters
+    The candidates are every joint parameter of the calibration level, the
+    compliance gains with ``include_non_geometric`` (#293), and the
+    calibrator's nuisance parameters
     (:meth:`BaseCalibration.nuisance_param_names`, by default the unknown
     base and tool frames), which get no prior. A calibrator with its own
     measurement model (not an end-effector pose) works here when it keeps
@@ -509,10 +564,12 @@ def configure(calib) -> dict:
     """
     cfg = calib.calib_config
     est = settings(cfg)
-    if cfg.get("non_geom"):
+    if cfg.get("non_geom") and COMPLIANCE not in est["priors"]:
         raise EstimationError(
-            f"estimation.method '{est['method']}' does not support "
-            "include_non_geometric; use 'structural'"
+            f"estimation.method '{est['method']}' with include_non_geometric "
+            f"needs estimation.priors.{COMPLIANCE}: the expected size of a "
+            "joint compliance, in rad/(N m) for a revolute joint and m/N for a "
+            "prismatic one. It has no default because it depends on the robot"
         )
     if not (hasattr(calib, "q_measured") and hasattr(calib, "PEE_measured")):
         raise EstimationError(
@@ -520,7 +577,7 @@ def configure(calib) -> dict:
             "postures: load the data before create_param_list()"
         )
     model = calib.model
-    candidates = joint_candidates(model, cfg)
+    candidates = joint_candidates(model, cfg) + compliance_candidates(calib)
     nuisance = list(calib.nuisance_param_names())
     clash = sorted(set(nuisance) & set(candidates))
     if clash:
@@ -618,7 +675,14 @@ def configure(calib) -> dict:
     def weights(names, scale=None):
         scale = scale or {}
         s = np.array(
-            [prior_of[n] * scale.get(prior_group(n, model), 1.0) for n in names]
+            [
+                (
+                    np.inf
+                    if n in nuisance
+                    else prior_of[n] * scale.get(prior_group(n, model), 1.0)
+                )
+                for n in names
+            ]
         )
         return np.where(np.isfinite(s), noise / s, 0.0)
 
@@ -704,14 +768,15 @@ def _choose_scale(calib, names, weights, est, report, nuisance=()) -> Dict[str, 
             curve[key] = (float(err.mean()), float(err.std(ddof=1) / np.sqrt(len(err))))
         return curve[key][0]
 
-    best = min(grid, key=lambda m: score({g: m for g in GROUPS}))
-    scale = {g: best for g in GROUPS}
+    groups = [g for g in GROUPS if g in est["priors"]]
+    best = min(grid, key=lambda m: score({g: m for g in groups}))
+    scale = {g: best for g in groups}
     if est["cv_per_group"]:
         present = {prior_group(n, calib.model) for n in names if n not in nuisance} - {
             None
         }
         for _ in range(2):
-            for g in GROUPS:
+            for g in groups:
                 if g not in present:
                     continue
                 scale[g] = min(grid, key=lambda m: score(dict(scale, **{g: m})))
@@ -750,6 +815,66 @@ def _choose_subset(calib, ident, removed, est, report) -> List[str]:
     report["n_joint_chosen"] = chosen["n_joint"]
     drop = set(removed[: n_joint - chosen["n_joint"]])
     return [n for n in ident if n not in drop]
+
+
+# ── compliance diagnostics (#293) ───────────────────────────────
+
+
+def _offset_of(gain: str, names: Sequence[str], level: str) -> Optional[str]:
+    """The fitted offset of the joint a compliance gain belongs to."""
+    _, axis, joint = gain.split("_", 2)
+    if level == "full_params":
+        kind = "phi" if axis[0] == "R" else "p"
+        name = f"d_{kind}{axis[1].lower()}_{joint}"
+        return name if name in names else None
+    offsets = (n for n in names if n.startswith("offset"))
+    return next((n for n in offsets if n.split("_", 1)[1] == joint), None)
+
+
+def compliance_summary(calib, x) -> List[dict]:
+    """How well the fit ``x`` separates each compliance gain from its offset.
+
+    A gain deflects its joint by ``k * tau`` and the offset by a constant, so
+    postures with nearly the same gravity torque, or one payload, separate
+    them poorly. One entry per fitted gain:
+
+    - ``name``, ``value``, ``std_dev``;
+    - ``prior``: the expected size the fit used (``None`` for a free fit). A
+      ``std_dev`` close to it means the data did not inform the gain;
+    - ``offset``: the same joint's fitted offset parameter, or ``None`` when
+      the selection left it out (then another parameter may stand for it);
+    - ``correlation``: between the gain and that offset, from the fit's
+      covariance (the posterior one for ``map``), or ``None``.
+    """
+    cfg = calib.calib_config
+    C = getattr(calib, "_C_param", None)
+    names = list(cfg["param_name"])
+    weights, noise = cfg.get("prior_weights"), cfg.get("prior_noise")
+    out = []
+    for i, name in enumerate(names):
+        if not _is_compliance(name):
+            continue
+        offset = _offset_of(name, names, cfg["calib_model"])
+        rho = None
+        if C is not None and offset is not None:
+            j = names.index(offset)
+            scale = np.sqrt(C[i, i] * C[j, j])
+            rho = float(C[i, j] / scale) if scale > 0 else None
+        out.append(
+            {
+                "name": name,
+                "value": float(x[i]),
+                "std_dev": None if C is None else float(np.sqrt(C[i, i])),
+                "prior": (
+                    float(noise / weights[i])
+                    if weights is not None and weights[i] > 0
+                    else None
+                ),
+                "offset": offset,
+                "correlation": rho,
+            }
+        )
+    return out
 
 
 # ── lift of structural base parameters (#111) ───────────────────

@@ -1448,6 +1448,7 @@ class BaseCalibration(ABC):
 
         # ── Parameter correlation ──
         correlated_pairs = self._compute_parameter_correlation()
+        compliance = estimation.compliance_summary(self, result.x)
 
         return {
             "rmse": rmse,
@@ -1479,6 +1480,8 @@ class BaseCalibration(ABC):
             "condition_number": cond_num,
             "condition_label": cond_label,
             "correlated_pairs": correlated_pairs,
+            # gain against joint offset, only with compliance gains (#293)
+            **({"compliance": compliance} if compliance else {}),
         }
 
     def _compute_per_dof_stats(
@@ -2098,7 +2101,11 @@ class BaseCalibration(ABC):
                 for n, v in zip(self.calib_config["param_name"], self.var_)
                 if n not in frames
             }
-        unsupported = [n for n in values if not is_kinematic_correction(n)]
+        # a candidate the selection left out is 0: nothing is lost (#293)
+        unsupported = [
+            n for n, v in values.items() if v != 0.0 and not is_kinematic_correction(n)
+        ]
+        values = {n: v for n, v in values.items() if is_kinematic_correction(n)}
         if unsupported and not drop_unsupported:
             from figaroh.tools.stages import record_stage
 
@@ -2116,7 +2123,7 @@ class BaseCalibration(ABC):
                 f"drop_unsupported=True to export the kinematic corrections "
                 f"only, and keep the others from calibrator.var_."
             )
-        return {n: v for n, v in values.items() if n not in unsupported}
+        return values
 
     def metrology_frames(self) -> Dict[str, float]:
         """Fitted base frame and tool point: the measurement setup.
@@ -2738,6 +2745,19 @@ class BaseCalibration(ABC):
                 )
         else:
             print("  Parameter correlations: none exceed |\u03c1| > 0.8")
+
+        # ── Compliance gains against their joint's offset (#293) ──
+        compliance = eval_.get("compliance")
+        if compliance:
+            print("-" * 70)
+            print("  Compliance gains, and correlation with the joint's offset:")
+            for c in compliance:
+                sd, rho = c["std_dev"], c["correlation"]
+                print(
+                    f"    {c['name']:<30s} {c['value']:+.3e} \u00b1 "
+                    f"{'n/a' if sd is None else format(sd, '.1e')}  \u03c1 = "
+                    f"{'n/a' if rho is None else format(rho, '+.3f')}"
+                )
 
         print("=" * 70)
         print()
