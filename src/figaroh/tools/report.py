@@ -40,6 +40,7 @@ from figaroh.tools._report_common import (
     _provenance_section,
     _stages_section,
     excluded_samples,
+    noise_ratio_text,
     _run_title,
     _series_panel_section,
 )
@@ -197,6 +198,10 @@ def _summary_section(eval_: Dict[str, Any], n_samples: int) -> str:
         if not math.isnan(cond_num)
         else _esc(cond_label)
     )
+    noise = noise_ratio_text(eval_)
+    noise_line = (
+        f'<p class="muted">Measurement noise: {_esc(noise)}</p>' if noise else ""
+    )
     return f"""
     <div class="stat-row">
       <div class="stat">
@@ -225,6 +230,7 @@ def _summary_section(eval_: Dict[str, Any], n_samples: int) -> str:
         <div class="stat-value">{cond_str}</div>
       </div>
     </div>
+    {noise_line}
     """
 
 

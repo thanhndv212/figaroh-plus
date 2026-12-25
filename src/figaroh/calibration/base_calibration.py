@@ -228,6 +228,13 @@ class BaseCalibration(ABC):
     #: samples by the cross-validation folds.
     noise_rotation: Optional[np.ndarray] = None
 
+    #: Standard deviation of each measured value, shape ``(NbSample,
+    #: n_components)``, in the units of the cost function's residuals. Used
+    #: with ``estimation.noise_std: per_posture``, where it replaces the
+    #: ``noise_std`` above; read from the CSV columns ``std_x1``, ... and
+    #: sliced like ``noise_rotation`` (figaroh-plus#297).
+    sample_noise_std: Optional[np.ndarray] = None
+
     @handle_calibration_errors
     def __init__(self, robot, config_file: str, del_list: List[int] = None):
         """Initialize robot calibration framework.
@@ -880,6 +887,11 @@ class BaseCalibration(ABC):
             sessions = observed_sessions(
                 self.observations, self.calib_config, self._data_path
             )
+            weighted = estimation.reads_posture_noise(self.calib_config)
+            if weighted:
+                self.sample_noise_std = estimation.posture_noise(
+                    self.observations, self._data_path
+                )
         except Exception as e:
             record_stage(self, "data", "failed", f"{type(e).__name__}: {e}")
             raise CalibrationError(f"Data loading failed: {e}")
@@ -896,6 +908,14 @@ class BaseCalibration(ABC):
             logger.warning(
                 "%s has a 'payload' column but measurements.payloads is not "
                 "set: the payloads are ignored",
+                self._data_path,
+            )
+        if weighted:
+            detail += "; measurement noise per posture"
+        elif self.observations.noise_std is not None:
+            logger.warning(
+                "%s has measurement noise columns (std_*) but "
+                "estimation.noise_std is not 'per_posture': they are ignored",
                 self._data_path,
             )
         if sessions is not None:
@@ -1428,8 +1448,9 @@ class BaseCalibration(ABC):
         The robot's :meth:`cost_function`, plus ``w * var`` when the
         estimation method sets prior weights (``map``, ``map_cv``,
         figaroh-plus#113); ``w`` is 0 for frame parameters. Measurement
-        rows are whitened when the estimation set per-component noise
-        (:func:`~figaroh.calibration.estimation.whiten`, figaroh-plus#215).
+        rows are whitened when noise per component (figaroh-plus#215) or per
+        posture (figaroh-plus#297) is set
+        (:func:`~figaroh.calibration.estimation.whiten`).
         """
         residuals = estimation.whiten(self, self.cost_function(var))
         excluded = getattr(self, "_excluded_rows", None)
@@ -1754,6 +1775,7 @@ class BaseCalibration(ABC):
         correlated_pairs = self._compute_parameter_correlation()
         compliance = estimation.compliance_summary(self, result.x)
         session_frames = self._session_frames(result.x)
+        noise_ratio = estimation.noise_ratio(self, result)
 
         # why each sample was excluded, only with an attitude threshold (#296)
         attitude: Dict[str, Any] = {}
@@ -1805,6 +1827,8 @@ class BaseCalibration(ABC):
             "correlated_pairs": correlated_pairs,
             # gain against joint offset, only with compliance gains (#293)
             **({"compliance": compliance} if compliance else {}),
+            # observed over stated noise, only when the fit used one (#297)
+            **({"noise_ratio": noise_ratio} if noise_ratio else {}),
             # the frames of each session, only with session frames (#295)
             **({"session_frames": session_frames} if session_frames else {}),
         }
@@ -2173,6 +2197,7 @@ class BaseCalibration(ABC):
                     var_init[i] = guess[name]
 
         try:
+            estimation.weight_structural(self)
             # Run optimization with outlier removal
             result, outlier_indices, final_residuals = (
                 self._optimize_with_outlier_removal(
@@ -2903,7 +2928,7 @@ class BaseCalibration(ABC):
         print("=" * 70)
         print("  CALIBRATION QUALITY REPORT")
         print("=" * 70)
-        from figaroh.tools._report_common import excluded_samples
+        from figaroh.tools._report_common import excluded_samples, noise_ratio_text
         from figaroh.tools.stages import stages_line
 
         print(f"  Stages:       {stages_line(self)}")
@@ -2950,6 +2975,9 @@ class BaseCalibration(ABC):
             print(f"  Condition:    {cond_num:.1f} ({cond_label})")
         else:
             print(f"  Condition:    {cond_label}")
+        noise = noise_ratio_text(eval_)
+        if noise:
+            print(f"  Noise:        {noise}")
 
         # ── Per-DOF residuals ──
         per_dof = eval_.get("per_dof_stats", {})

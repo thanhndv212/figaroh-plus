@@ -78,6 +78,8 @@ likely to set:
   height mixed with angles), give one value per component or
   `per_component`; see
   [Noise per measurement component](../concepts/calibration_estimation.md#noise-per-measurement-component).
+  When you know the noise of each posture, use `per_posture`; see
+  [Noise per posture](../concepts/calibration_estimation.md#noise-per-posture).
 - `cv_folds`, `cv_seed` — cross-validation over your training postures.
 - `cv_rule: one_se` — with `cv_subset`, prefer the smallest set within one
   standard error of the best.

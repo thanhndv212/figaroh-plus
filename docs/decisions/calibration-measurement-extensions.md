@@ -1,7 +1,7 @@
 # Decision: Calibration with compliance, payloads, sessions and per-posture noise
 
 - Status: Accepted (2026-12-24, by maintainer approval of
-  [PR #305](https://github.com/thanhndv212/figaroh-plus/pull/305)); #293 to #296 implemented, #297 not yet
+  [PR #305](https://github.com/thanhndv212/figaroh-plus/pull/305)); #293 to #297 implemented
 - Date: 2026-12-24
 - Issue: [#293](https://github.com/thanhndv212/figaroh-plus/issues/293),
   [#294](https://github.com/thanhndv212/figaroh-plus/issues/294),
@@ -108,13 +108,20 @@ TIAGo Pro `diagnostics.py` compliance fit, which uses `structural`. In addition:
 - The last of the five to merge adds one simulated case combining two
   sessions, two payloads, compliance and unequal noise.
 
-#293 to #296 are implemented; #297 is not. For #294 the MuJoCo
-backend is refused. For #295 the frames of a validation session outside the fit
-are an unweighted least-squares fit on its stated postures, with the joint
-parameters and shared frames held at their fitted values. For #296 a round that
+#293 to #297 are implemented. For #294 the MuJoCo backend is refused. For #295
+the frames of a validation session outside the fit are an unweighted
+least-squares fit on its stated postures, with the joint parameters and shared
+frames held at their fitted values. For #296 a round that
 finds a wrong attitude excludes only the samples whose error, relative to its
 threshold, is at least half of the largest: in simulation two attitudes wrong by
 20 degrees among 20 bent the fit enough to put good samples above the threshold.
 Rounds without a wrong attitude are as before. The threshold is also refused
 when no rotation component is measured, and the reported reason is judged on the
-final fit. "What the code does today" describes `devel` before #293.
+final fit. For #297 the columns (`std_x1`, ...) are read only with
+`estimation.noise_std: per_posture`, so that extra columns in a file cannot
+change a fit. That setting also weights `structural`, which reads no other
+`noise_std`. The ratio of observed to stated noise is given whenever the fit
+used a stated noise; its degrees of freedom are the sum of one minus the
+leverage of each row, because a prior takes less than one per parameter.
+Validation errors, and the fit of a validation session's frames, are not
+weighted. "What the code does today" describes `devel` before #293.

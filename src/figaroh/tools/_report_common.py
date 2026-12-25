@@ -36,6 +36,8 @@ from typing import Any, Dict, List, Optional
 
 UNCERTAINTY_WARN_PCT = 30.0
 UNCERTAINTY_CAUTION_PCT = 10.0
+#: observed over stated noise, or its inverse, that the reports comment on
+NOISE_RATIO_WARN = 2.0
 
 
 def _esc(value: Any) -> str:
@@ -78,6 +80,37 @@ def excluded_samples(eval_: Dict[str, Any]) -> List[Dict[str, str]]:
         }
         for i, p, a, reason in zip(samples, positions, angles, reasons)
     ]
+
+
+def noise_ratio_text(eval_: Dict[str, Any]) -> str:
+    """Observed over stated measurement noise; empty without a stated noise.
+
+    Tells an optimistic noise from a good one (figaroh-plus#297). Components
+    are named as in the residual table, with the number of the marker when
+    there are several.
+    """
+    noise = eval_.get("noise_ratio")
+    if not noise:
+        return ""
+    ratios = noise["per_component"]
+    dofs = [
+        n.split(" ")[0] for n in eval_.get("per_dof_stats", {}).get("dof_names", [])
+    ]
+    points = len(ratios) // len(dofs) if dofs else 0
+    if points * len(dofs) == len(ratios):
+        names = [
+            f"{d}{p + 1 if points > 1 else ''}" for p in range(points) for d in dofs
+        ]
+    else:  # a calibrator with its own measured components
+        names = [str(i) for i in range(len(ratios))]
+    parts = ", ".join(f"{n} {r:.2f}" for n, r in zip(names, ratios))
+    text = f"observed / stated = {noise['overall']:.2f} ({parts})"
+    if any(r > NOISE_RATIO_WARN or r < 1 / NOISE_RATIO_WARN for r in ratios):
+        text += (
+            "; far from 1: check the units of the stated noise, and expect "
+            "unmodelled errors where the ratio is high"
+        )
+    return text
 
 
 def _insights_section(insights: List[Dict[str, str]]) -> str:

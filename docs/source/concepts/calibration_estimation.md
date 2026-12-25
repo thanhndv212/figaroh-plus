@@ -39,7 +39,8 @@ tasks:
           prismatic_offset: 2.0e-3        # m
           compliance: 1.0e-5              # rad/(N m) or m/N; no default, see Joint compliance
         noise_std: null                   # residual units; null = estimated;
-                                          # or one per component, or per_component
+                                          # or one per component, per_component
+                                          # or per_posture
         excitation_k: 1.0                 # excitation only
         cv_folds: 5                       # map_cv, cv_subset
         cv_seed: 0
@@ -238,9 +239,10 @@ and each component gets √(RSS_c / (N − n/c)) over its N residuals (c
 components share the n parameters' degrees of freedom). Like the scalar
 estimate, this is **noise plus model error**: unmodelled systematic error
 inflates σ, which strengthens the prior. The report says so in
-`noise_source`. Per-sample noise levels are not offered: fitted from the
+`noise_source`. Noise levels per posture are never estimated: fitted from the
 same residuals as the parameters, they would hand the samples that disagree
-with the model to the prior, which is outlier rejection in disguise.
+with the model to the prior, which is outlier rejection in disguise. You can
+give them, see [Noise per posture](#noise-per-posture).
 
 When the noise is fixed in a sensor frame that turns with the posture, a
 calibrator can set `noise_rotation`, one rotation Rᵢ per sample over the
@@ -250,6 +252,53 @@ rotations are sliced with the samples by the cross-validation folds. For
 example, the UR10 cost function's orientation residual is the body-frame
 angle-axis error, so a rotation noise fixed in the board frame has
 Rᵢ = R_measᵀ on those three components.
+
+### Noise per posture
+
+Some postures are measured better than others: a marker seen from close by and
+from far away, or an average over many images and over a few. When you know the
+noise of each posture, give it (figaroh-plus#297):
+
+```yaml
+estimation:
+  method: map
+  noise_std: per_posture
+```
+
+The measurement file then has one more column for each measured column, `std_`
+plus its name: `std_x1`, `std_y1`, `std_z1`, `std_phix1`, ... Each value is the
+standard deviation of that component in that posture, **in the units of the
+cost function's residuals**, like every `noise_std`: metres and radians for a
+cost function that does not weight them.
+
+- A missing column, or a value that is empty, zero or negative, is an error
+  naming the column and the CSV row. Rows in `del_list` need no value.
+- The columns alone change nothing: without `per_posture` they are ignored,
+  with a warning.
+- Every method uses the values, `structural` included, which reads no other
+  `noise_std`. With equal values in every posture, the other methods give the
+  same result as one value per component.
+- `noise_rotation` turns each posture's own standard deviations.
+- Full covariance matrices are not accepted.
+- A calibrator that loads its own data sets `sample_noise_std`, shape
+  `(N, c)`, instead of the columns.
+- Outlier thresholds stay in metres and radians, so a noisy posture is not
+  protected from exclusion. Validation errors are not weighted either, and
+  neither is the fit of a validation session's frames.
+
+**Relative or absolute.** With `structural` and `cv_subset` only the ratios
+between the values matter, and the scatter of the residuals sets the scale of
+the reported uncertainty. `excitation` reports its uncertainty the same way, but
+the level of the values decides which parameters it keeps. `map` and `map_cv`
+take the values as absolute, because they weigh the data against the priors:
+values that are too small give parameters that follow the noise and a reported
+uncertainty that is too small.
+
+**Check the values you gave.** Whenever a fit uses a stated noise, the reports
+give the ratio of observed to stated noise, overall and per component, from the
+residuals and the degrees of freedom the fit leaves them. Near 1, the values
+are right. Above 1, they are optimistic or the model misses something. A ratio
+of several hundred usually means wrong units.
 
 ## Joint compliance
 
@@ -384,9 +433,12 @@ x1,y1,z1,joint1,joint2,session_id
 - `calib_config["estimation_report"]` (also `calibrator.estimation_report`):
   the method, candidates, nuisance parameters, exactly dependent parameters, the noise and its
   source (a list per component when whitened, with `noise_std_ref`, the level
-  the problem keeps, and `noise_rotated`), the priors, whether the free fit converged (`prelim_converged`,
+  the problem keeps, and `noise_rotated`; `per_posture` with the range of each
+  component in `noise_std_min` and `noise_std_max`), the priors, whether the free fit converged (`prelim_converged`,
   `None` when it was skipped) and its evaluation count (`prelim_nfev`), and per method the removal order with ratios, the
   cross-validation curve and the chosen factor or size.
+- `calibrator.evaluation_metrics["noise_ratio"]`: observed over stated noise,
+  `overall` and `per_component`, when the fit used a stated noise.
 - `calibrator.std_dev`: for `map`/`map_cv`, posterior standard deviations;
   a value close to the prior means the data did not inform that parameter.
 - `redistribute_parameters()` / `joint_corrections()` (used by the PAL

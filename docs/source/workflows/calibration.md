@@ -207,6 +207,10 @@ Start from the block above and change, in order:
 
     If the robot base or the tool marker moved relative to the sensor between recordings, list it in `measurements.sessions.per_session` and name the session of each posture in a CSV column `session_id`. See [Several measurement sessions](../concepts/calibration_estimation.md#several-measurement-sessions).
 
+=== "noise per posture"
+
+    If you know that some postures are measured better than others, set `estimation.noise_std: per_posture` and add a column `std_<name>` for each measured column. See [Noise per posture](../concepts/calibration_estimation.md#noise-per-posture).
+
 === "eye_hand"
 
     Set `eye_hand.enabled: true` with `camera_frame` and `reference_frame` when the sensor is a camera with an unknown 6-DOF mount. Use it with `map` and designed poses.

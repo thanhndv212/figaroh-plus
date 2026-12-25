@@ -58,6 +58,9 @@ when ``None``, estimated from a free fit of the identifiable parameters.
 ``noise_std`` may also be one value per measurement component, given or
 estimated (``per_component``); the measurement residuals are then whitened
 before the fit, the prior weighting and the covariance (#215).
+``per_posture`` takes one value per posture and component from the data
+(CSV columns ``std_x1``, ...); it also weights the ``structural`` fit, which
+reads no other ``noise_std`` (#297).
 That fit also gives ``excitation`` and ``cv_subset`` their Jacobian; it is
 skipped for ``map`` and ``map_cv`` when ``noise_std`` is given, and a fit
 that stops unconverged is logged and reported as ``prelim_converged`` (#211).
@@ -74,6 +77,8 @@ from typing import Dict, List, Optional, Sequence
 
 import numpy as np
 from scipy.optimize import least_squares
+
+from figaroh.data.observations import DOF
 
 from .calibration_tools import (
     calc_updated_fkm,
@@ -95,6 +100,8 @@ logger = logging.getLogger(__name__)
 METHODS = ("structural", "excitation", "map", "map_cv", "cv_subset")
 #: ``noise_std`` value asking for one noise estimate per measurement component
 PER_COMPONENT = "per_component"
+#: ``noise_std`` value reading one noise per posture and component (#297)
+PER_POSTURE = "per_posture"
 STRUCTURAL_SELECTIONS = ("lapack", "ordered")
 #: rad/(N m) for a revolute joint, m/N for a prismatic one (#293)
 COMPLIANCE = "compliance"
@@ -132,8 +139,13 @@ _BASE_MAPPING_KEYS = (
     "base_mapping_row_names",
     "base_mapping_slice",
 )
-# per-component whitening read by :func:`whiten` (#215)
-_NOISE_KEYS = ("measurement_noise_std", "measurement_noise_ref")
+# whitening read by :func:`whiten` (#215), and the noise the user stated for
+# the residuals it returns, read by :func:`noise_ratio` (#297)
+_NOISE_KEYS = (
+    "measurement_noise_std",
+    "measurement_noise_ref",
+    "measurement_noise_stated",
+)
 
 
 class EstimationError(ValueError):
@@ -177,12 +189,14 @@ def _prior_size(group: str, value) -> float:
 
 
 def _check_noise_setting(noise) -> None:
-    if noise is None or (isinstance(noise, str) and noise == PER_COMPONENT):
+    if noise is None:
         return
     if isinstance(noise, str):
+        if noise in (PER_COMPONENT, PER_POSTURE):
+            return
         raise EstimationError(
-            f"estimation.noise_std must be a number, a list of numbers, null "
-            f"or '{PER_COMPONENT}', not '{noise}'"
+            f"estimation.noise_std must be a number, a list of numbers, null, "
+            f"'{PER_COMPONENT}' or '{PER_POSTURE}', not '{noise}'"
         )
     values = np.asarray(noise, dtype=float)
     if values.ndim > 1 or values.size == 0:
@@ -191,7 +205,7 @@ def _check_noise_setting(noise) -> None:
         raise EstimationError("estimation.noise_std values must be positive")
 
 
-# ── measurement noise per component (#215) ──────────────────────
+# ── measurement noise per component (#215) and posture (#297) ───
 
 
 def n_components(calib) -> int:
@@ -227,10 +241,11 @@ def _noise_rotation(calib, n_comp=None):
 def whiten(calib, rows, sigma=None, ref=None):
     """Measurement rows of ``rows`` (residuals or Jacobian) whitened.
 
-    Off (``rows`` returned as is) unless ``configure`` set unequal
-    per-component noise (``calib_config["measurement_noise_std"]``). The
+    Off (``rows`` returned as is) unless unequal noise is set
+    (``calib_config["measurement_noise_std"]``): one value per component, or
+    ``per_posture`` for those of ``calib.sample_noise_std`` (#297). The
     first ``len(PEE_measured)`` rows, DOF-major, are scaled by
-    ``ref / sigma_c`` of their component, with ``ref`` the smallest sigma
+    ``ref / sigma`` of their component, with ``ref`` the smallest sigma
     (``measurement_noise_ref``): the problem keeps one noise level ``ref``
     for the priors and the covariance. With per-sample rotations
     (``calib.noise_rotation``, R_i) the sensor-frame covariance
@@ -244,11 +259,14 @@ def whiten(calib, rows, sigma=None, ref=None):
         ref = cfg.get("measurement_noise_ref")
     if sigma is None:
         return rows
-    sigma = np.asarray(sigma, dtype=float)
+    if isinstance(sigma, str):  # PER_POSTURE
+        sigma = calib.sample_noise_std
+    # (components, 1 or samples)
+    sigma = np.atleast_2d(np.asarray(sigma, dtype=float)).T
     rows = np.array(rows, dtype=float)
     n, c = cfg["NbSample"], len(sigma)
     head = rows[: n * c].reshape((c, n) + rows.shape[1:])
-    scale = (ref / sigma).reshape((c, 1) + (1,) * (head.ndim - 2))
+    scale = (ref / sigma).reshape(sigma.shape + (1,) * (head.ndim - 2))
     R = _noise_rotation(calib)
     if R is None:
         head = head * scale
@@ -280,6 +298,143 @@ def component_noise(calib, residuals, n_params) -> np.ndarray:
             "estimation.noise_std"
         )
     return np.sqrt(np.sum(r**2, axis=1) / dof)
+
+
+def reads_posture_noise(calib_config) -> bool:
+    """Whether ``estimation.noise_std`` is ``per_posture`` (#297)."""
+    noise = (calib_config.get("estimation") or {}).get("noise_std")
+    return isinstance(noise, str) and noise == PER_POSTURE
+
+
+def posture_noise(observations, path) -> np.ndarray:
+    """Noise of each valid posture, (postures, components), from the data.
+
+    Raises:
+        EstimationError: a column is missing, or a value is not a positive
+            number. CSV rows are counted from 0 after the header, like
+            ``del_list``.
+    """
+    columns = [
+        (i, d, f"std_{DOF[d]}{point}")
+        for i, point in enumerate(observations.point_names)
+        for d in range(6)
+        if observations.measurability[i, d]
+    ]
+    std = observations.noise_std
+    if std is None:
+        std = np.full(observations.values.shape, np.nan)
+    absent = [name for i, d, name in columns if np.all(np.isnan(std[:, i, d]))]
+    if absent:
+        raise EstimationError(
+            f"{path}: estimation.noise_std is '{PER_POSTURE}' but the columns "
+            f"{absent} are missing or empty"
+        )
+    keep = observations.mask
+    values = np.column_stack([std[keep, i, d] for i, d, _ in columns])
+    bad = [
+        f"row {observations.sample_index[keep][s]}: {columns[c][2]} = {values[s, c]:g}"
+        for s, c in np.argwhere(~(np.isfinite(values) & (values > 0)))
+    ]
+    if bad:
+        more = f" and {len(bad) - 10} more" if len(bad) > 10 else ""
+        raise EstimationError(
+            f"{path}: the measurement noise must be a positive number in CSV "
+            f"{', '.join(bad[:10])}{more} (rows counted from 0 after the header)"
+        )
+    return values
+
+
+def _posture_sigma(calib) -> np.ndarray:
+    """The checked ``calib.sample_noise_std``, (samples, components)."""
+    shape = (calib.calib_config["NbSample"], n_components(calib))
+    sigma = getattr(calib, "sample_noise_std", None)
+    if sigma is None:
+        raise EstimationError(
+            f"estimation.noise_std is '{PER_POSTURE}': load the data, or set "
+            "sample_noise_std, before the fit"
+        )
+    sigma = np.asarray(sigma, dtype=float)
+    if sigma.shape != shape:
+        raise EstimationError(
+            f"sample_noise_std has shape {sigma.shape}, expected {shape}: one "
+            "value per sample and measurement component"
+        )
+    bad = np.flatnonzero(~np.all(np.isfinite(sigma) & (sigma > 0), axis=1))
+    if len(bad):
+        raise EstimationError(
+            f"sample_noise_std must be positive; samples {bad[:10].tolist()}"
+        )
+    return sigma
+
+
+def _set_posture_noise(calib) -> float:
+    """Turn on whitening by ``calib.sample_noise_std``; return the noise level.
+
+    Without differences between the postures this is the noise per component.
+    """
+    sigma = _posture_sigma(calib)
+    cfg = calib.calib_config
+    if np.all(sigma == sigma[0]):
+        return _set_component_noise(cfg, sigma[0])
+    cfg["measurement_noise_std"] = PER_POSTURE
+    cfg["measurement_noise_ref"] = float(np.min(sigma))
+    return cfg["measurement_noise_ref"]
+
+
+def weight_structural(calib) -> None:
+    """Weight the ``structural`` fit by the noise per posture (#297).
+
+    Nothing changes for any other ``noise_std``, which this method does not
+    read. The other methods set their noise in :func:`configure`.
+    """
+    cfg = calib.calib_config
+    if settings(cfg)["method"] != "structural":
+        return
+    for key in _NOISE_KEYS:
+        cfg.pop(key, None)
+    if reads_posture_noise(cfg):
+        _noise_rotation(calib, n_components(calib))
+        cfg["measurement_noise_stated"] = _set_posture_noise(calib)
+
+
+def noise_ratio(calib, result) -> Optional[dict]:
+    """Observed over stated measurement noise after a fit (#297).
+
+    ``None`` when the fit used no stated noise. The squared residuals, in
+    units of the stated noise, are divided by the degrees of freedom the fit
+    leaves them, ``sum(1 - h)`` with ``h`` the leverage of each row: the number
+    of rows minus that of parameters in a free fit, more with priors. The
+    expected ratio is 1; unmodelled errors raise it.
+
+    Returns:
+        ``{"overall": ratio, "per_component": [ratio, ...]}``, ``nan`` without
+        degrees of freedom.
+    """
+    stated = calib.calib_config.get("measurement_noise_stated")
+    if stated is None:
+        return None
+    m, c = len(calib.PEE_measured), n_components(calib)
+    J = np.asarray(result.jac)
+    kept = np.ones(m, dtype=bool)
+    excluded = getattr(calib, "_excluded_rows", None)
+    if excluded is not None:
+        kept[excluded] = False
+    # columns scaled first: metres, radians and compliance gains differ widely
+    size = np.linalg.norm(J, axis=0)
+    U, s, _ = np.linalg.svd(J / np.where(size > 0, size, 1.0), full_matrices=False)
+    U = U[:m, s > s[0] * max(J.shape) * np.finfo(float).eps]
+    leverage = np.sum(U**2, axis=1)
+    free = np.where(kept, 1.0 - leverage, 0.0).reshape(c, -1).sum(axis=1)
+    square = np.where(kept, np.asarray(result.fun)[:m] / stated, 0.0) ** 2
+    square = square.reshape(c, -1).sum(axis=1)
+
+    def ratio(total, dof):
+        return float(np.sqrt(total / dof)) if dof > 1e-6 else float("nan")
+
+    return {
+        "overall": ratio(square.sum(), free.sum()),
+        "per_component": [ratio(s, f) for s, f in zip(square, free)],
+    }
 
 
 # ── candidates and priors ──────────────────────────────────────
@@ -377,10 +532,9 @@ def _samples(calib, idx):
     pee = np.asarray(calib.PEE_measured)
     ndof = pee.size // n
     extra = tuple(getattr(calib, "per_sample_attributes", ()))
-    if getattr(calib, "noise_rotation", None) is not None and (
-        "noise_rotation" not in extra
-    ):
-        extra += ("noise_rotation",)
+    for a in ("noise_rotation", "sample_noise_std"):
+        if getattr(calib, a, None) is not None and a not in extra:
+            extra += (a,)
     saved = (calib.q_measured, calib.PEE_measured, n)
     labels = {
         key: cfg[key]
@@ -664,9 +818,17 @@ def configure(calib) -> dict:
     n_comp = n_components(calib)
     rotation = _noise_rotation(calib, n_comp)
     noise, noise_source = est["noise_std"], "given"
-    per_component = isinstance(noise, str)
+    per_component = isinstance(noise, str) and noise == PER_COMPONENT
+    per_posture = isinstance(noise, str) and noise == PER_POSTURE
     sigma = None  # one noise per component, when not one scalar
-    if not per_component and np.ndim(noise) == 1:
+    if per_posture:
+        noise = _set_posture_noise(calib)
+        noise_source = "given per posture"
+        sigma = np.asarray(calib.sample_noise_std, dtype=float)
+        # equal postures are one noise per component
+        per_posture = cfg.get("measurement_noise_std") == PER_POSTURE
+        sigma = sigma if per_posture else sigma[0]
+    elif not per_component and np.ndim(noise) == 1:
         sigma = np.asarray(noise, dtype=float)
         if len(sigma) != n_comp:
             raise EstimationError(
@@ -674,6 +836,8 @@ def configure(calib) -> dict:
                 f"measurements have {n_comp} components per sample"
             )
         noise = _set_component_noise(cfg, sigma)
+    if not (noise is None or per_component):
+        cfg["measurement_noise_stated"] = noise
     dof = n_meas - len(ident)
     if (noise is None or per_component) and dof <= 0:
         raise EstimationError(
@@ -726,8 +890,13 @@ def configure(calib) -> dict:
         "nuisance": nuisance,
         "dependent": [n for n in all_names if n not in ident],
         # one value, or one per measurement component (then whitened
-        # to the smallest, ``noise_std_ref``)
-        "noise_std": [float(v) for v in sigma] if whitened else noise,
+        # to the smallest, ``noise_std_ref``); the range over the postures
+        # is in ``noise_std_min`` and ``noise_std_max``
+        "noise_std": (
+            PER_POSTURE
+            if per_posture
+            else [float(v) for v in sigma] if whitened else noise
+        ),
         "noise_source": noise_source,
         "priors": est["priors"],
         # None: the free fit did not run
@@ -737,6 +906,9 @@ def configure(calib) -> dict:
     if whitened:
         report["noise_std_ref"] = noise
         report["noise_rotated"] = rotation is not None
+    if per_posture:
+        report["noise_std_min"] = sigma.min(axis=0).tolist()
+        report["noise_std_max"] = sigma.max(axis=0).tolist()
 
     def weights(names, scale=None):
         scale = scale or {}
@@ -799,9 +971,13 @@ def configure(calib) -> dict:
 
 
 def _row_weight(cfg, n_comp) -> np.ndarray:
-    """Per-component weights :func:`whiten` applies (ones when off)."""
+    """Per-component weights :func:`whiten` applies (ones when off).
+
+    Also ones for noise per posture: it is given, so it does not change
+    between the free fit and the final one.
+    """
     sigma = cfg.get("measurement_noise_std")
-    if sigma is None:
+    if sigma is None or isinstance(sigma, str):
         return np.ones(n_comp)
     return cfg["measurement_noise_ref"] / np.asarray(sigma, dtype=float)
 
