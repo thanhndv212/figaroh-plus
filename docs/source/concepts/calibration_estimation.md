@@ -291,6 +291,48 @@ A URDF has no field for compliance, so `joint_corrections()` raises when gains
 were fitted; `drop_unsupported=True` exports the geometry alone. That model is
 the unloaded robot: it does not reproduce the calibrated poses by itself.
 
+### Known payloads per posture
+
+If the robot carried different loads while you recorded, describe them in
+`measurements.payloads` and name the one of each posture in a CSV column
+`payload` (figaroh-plus#294):
+
+```yaml
+measurements:
+  payloads:
+    none: {mass: 0}                       # the unloaded robot, also needs a label
+    steel_block:
+      mass: 3.0                           # kg
+      center_of_mass: [0.02, -0.01, 0.08] # m, in `frame`
+      frame: tool0                        # frame of the model that carries it
+```
+
+```text
+x1,y1,z1,joint1,joint2,payload
+0.512,0.103,0.871,0.10,-0.40,none
+0.498,0.110,0.865,0.10,-0.40,steel_block
+```
+
+The payload's static gravity torque is added to the robot's before the
+deflections are computed. The payloads are known inputs; they are not estimated.
+
+- **Why vary the load:** it changes the gravity torque of a joint without moving
+  it. A vertical lift carries the same load in every posture, so its gain can
+  only be told from its offset when the payload changes. A joint with a vertical
+  axis carries no gravity torque with any payload.
+- **Labels match exactly**, in the training and in the validation file. An
+  unknown or empty label is an error naming the CSV row, counted from 0 after the
+  header like `del_list`. Quote a label that looks like a number (`"01"`).
+- **Gravity follows the model's world frame** (`model.gravity`, along -z by
+  default). For a tilted, wall-mounted or hanging robot, the mounting must be in
+  the URDF, or the torques of the robot and of its payloads are both wrong. The
+  estimated base frame does not correct this.
+- `inertia: [ixx, ixy, ixz, iyy, iyz, izz]` is accepted but has no effect on a
+  static deflection.
+- The table has no effect without `include_non_geometric`, and a `payload` column
+  without a table is ignored; both log a warning. Only the Pinocchio backend is
+  supported.
+
 ## Outputs
 
 - `calib_config["estimation_report"]` (also `calibrator.estimation_report`):

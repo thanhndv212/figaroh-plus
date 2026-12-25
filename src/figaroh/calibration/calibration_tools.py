@@ -36,6 +36,7 @@ from ..tools.qrdecomposition import (
 )
 
 # Import configuration functions and constants from config module
+from .payload import payload_gravity_torque, posture_payload_entries
 from .config import (
     unified_to_legacy_config,
     get_sup_joints,
@@ -341,6 +342,9 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
             - actJoint_idx: Active joint indices
             - measurability: Active DOFs
             - NbMarkers: Number of markers on the tool frame
+            - payloads, sample_payload: Optional payload table and the label
+              of each sample; their gravity torque is added to the robot's
+              (joint elasticity only, #294)
         verbose (int, optional): Print update info. Defaults to 0.
         backend (DynamicsBackend, optional): If provided, routes forward
             kinematics and gravity calls through the backend abstraction.
@@ -369,6 +373,8 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
             f"({len(var)} != {len(calib_config['param_name'])})"
         )
     param_dict = dict(zip(calib_config["param_name"], var))
+    # payload of each sample (#294); checked before the model is modified
+    payloads = posture_payload_entries(calib_config, backend)
 
     # store parameter updated to the model
     updated_params = []
@@ -527,6 +533,8 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
                 tau = backend.compute_gravity_vector(q_[i, :])
             else:
                 tau = pin.computeGeneralizedGravity(model, data, q_[i, :])
+            if payloads:
+                tau = tau + payload_gravity_torque(model, data, q_[i, :], payloads[i])
 
             geometric_placements = {
                 j_id: model.jointPlacements[j_id].copy() for j_id in elastic_map

@@ -28,6 +28,7 @@ import logging
 import numpy as np
 
 from ..utils.error_handling import ConfigurationError
+from .payload import parse_payload_table
 
 # Setup logger for this module
 logger = logging.getLogger(__name__)
@@ -173,6 +174,16 @@ def unified_to_legacy_config(robot, unified_calib_config) -> dict:
 
     # 7. Extract calibration parameters
     _extract_calibration_params(calib_config, robot, parameters)
+
+    # 7a. Known payloads that differ between postures (#294)
+    calib_config["payloads"] = parse_payload_table(
+        measurements.get("payloads"), robot.model, calib_config["actJoint_idx"]
+    )
+    if calib_config["payloads"] and not calib_config["non_geom"]:
+        logger.warning(
+            "measurements.payloads has no effect without "
+            "parameters.include_non_geometric"
+        )
 
     # 7b. Extract eye-hand (camera) calibration frames, if enabled
     _extract_eye_hand_params(calib_config, unified_calib_config)

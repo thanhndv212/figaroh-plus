@@ -60,6 +60,7 @@ class PoseObservations:
     # source row of each posture in the files (#131); default 0..n-1
     sample_index: Optional[np.ndarray] = None
     source: DataSource = field(default_factory=DataSource)
+    payload: Optional[np.ndarray] = None  # (n,) payload labels (#294)
 
     def __post_init__(self):
         set_ = object.__setattr__
@@ -116,6 +117,11 @@ class PoseObservations:
             if session.shape != (n,):
                 raise ValueError(f"session must have shape {(n,)}")
         set_(self, "session", session)
+        if self.payload is not None:
+            payload = np.asarray(self.payload, dtype=object)
+            if payload.shape != (n,):
+                raise ValueError(f"payload must have shape {(n,)}")
+            set_(self, "payload", payload)
 
     @property
     def n_samples(self) -> int:
@@ -162,13 +168,15 @@ class PoseObservations:
 
         Columns ``x1, y1, ... phiz1`` per marker (the measured DOF only) and
         one column per active joint. ``del_list`` rows are masked, not
-        deleted. A ``session_id`` column, if present, gives the sessions.
+        deleted. A ``session_id`` column, if present, gives the sessions,
+        and a ``payload`` column the payload labels, as written in the file.
         Does not modify ``calib_config``.
 
         Raises:
             KeyError: listing every missing column.
         """
-        df = pd.read_csv(path)
+        # labels as written: "none" or "01" must not become NaN or 1
+        df = pd.read_csv(path, converters={"payload": str})
         n_points = int(calib_config["NbMarkers"])
         meas = np.array(calib_config["measurability"], dtype=bool)
         joints = [model.names[i] for i in calib_config["actJoint_idx"]]
@@ -206,6 +214,11 @@ class PoseObservations:
             session=session,
             sample_index=df.index.to_numpy(),
             source=source,
+            payload=(
+                df["payload"].to_numpy(dtype=object)
+                if "payload" in df.columns
+                else None
+            ),
         )
 
     def to_legacy(self, model, calib_config: dict) -> Tuple[np.ndarray, np.ndarray]:

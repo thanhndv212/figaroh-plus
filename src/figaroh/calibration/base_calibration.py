@@ -45,6 +45,7 @@ from figaroh.calibration.calibration_tools import (
 )
 from figaroh.calibration import estimation
 from figaroh.calibration.parameter import BASE_TPL, EE_TPL
+from figaroh.calibration.payload import PayloadError, posture_payloads
 from figaroh.utils.config_parser import (
     UnifiedConfigParser,
     create_task_config,
@@ -754,15 +755,31 @@ class BaseCalibration(ABC):
             self.PEE_measured, self.q_measured = self.observations.to_legacy(
                 self.model, self.calib_config
             )
+            payload = posture_payloads(
+                self.observations, self.calib_config.get("payloads"), self._data_path
+            )
         except Exception as e:
             record_stage(self, "data", "failed", f"{type(e).__name__}: {e}")
             raise CalibrationError(f"Data loading failed: {e}")
         self.calib_config["NbSample"] = len(self.q_measured)
+        self.calib_config["sample_payload"] = payload
+        detail = "PoseObservations from CSV"
+        if payload is not None:
+            labels, counts = np.unique(payload.astype(str), return_counts=True)
+            detail += "; postures per payload: " + ", ".join(
+                f"{label} {count}" for label, count in zip(labels, counts)
+            )
+        elif self.observations.payload is not None:
+            logger.warning(
+                "%s has a 'payload' column but measurements.payloads is not "
+                "set: the payloads are ignored",
+                self._data_path,
+            )
         record_stage(
             self,
             "data",
             "ok",
-            "PoseObservations from CSV",
+            detail,
             {
                 "samples": len(self.q_measured),
                 "masked_samples": int((~self.observations.mask).sum()),
@@ -774,6 +791,8 @@ class BaseCalibration(ABC):
         if val_data_path:
             try:
                 self._load_validation_data(val_data_path)
+            except PayloadError:
+                raise  # wrong labels are a mistake, not missing data (#294)
             except Exception as e:
                 # Don't fail calibration if validation data is unavailable
                 logger.warning("Validation data %s not loaded: %s", val_data_path, e)
@@ -801,7 +820,12 @@ class BaseCalibration(ABC):
             self._PEE_val, self._q_val = self._val_observations.to_legacy(
                 self.model, self.calib_config
             )
+            self._payload_val = posture_payloads(
+                self._val_observations, self.calib_config.get("payloads"), path
+            )
             self._val_available = True
+        except PayloadError:
+            raise
         except Exception as e:
             raise CalibrationError(f"Validation data loading failed: {e}")
 
@@ -824,6 +848,7 @@ class BaseCalibration(ABC):
         """
         if getattr(self, "_val_available", False):
             q_val, PEE_val = self._q_val, self._PEE_val
+            payload_val = getattr(self, "_payload_val", None)
             validation_source = "validation_data"
         elif hasattr(self, "q_measured") and hasattr(self, "PEE_measured"):
             logger.warning(
@@ -834,6 +859,7 @@ class BaseCalibration(ABC):
                 "independent generalization test."
             )
             q_val, PEE_val = self.q_measured, self.PEE_measured
+            payload_val = self.calib_config.get("sample_payload")
             validation_source = "calibration_data_fallback"
         else:
             return None
@@ -841,7 +867,9 @@ class BaseCalibration(ABC):
         result = self.LM_result
         zeros = np.zeros_like(result.x)
         # calc_updated_fkm evaluates calib_config["NbSample"] samples
-        val_config = dict(self.calib_config, NbSample=len(q_val))
+        val_config = dict(
+            self.calib_config, NbSample=len(q_val), sample_payload=payload_val
+        )
 
         # FK for nominal and calibrated on validation set
         PEE_nom = calc_updated_fkm(self.model, self.data, zeros, q_val, val_config)
