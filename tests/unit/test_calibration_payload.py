@@ -127,10 +127,11 @@ def test_two_payloads_recover_the_gains_without_noise(tiago_model):
     The torso's load is constant with one payload only; arm_1 is vertical and
     never carries any.
     """
-    wide = {g: 100 * v for g, v in estimation.DEFAULT_PRIORS.items()}
+    # not wider: see test_map_recovers_the_truth_without_noise
+    wide = {g: 30 * v for g, v in estimation.DEFAULT_PRIORS.items()}
     est = {
         "method": "map",
-        "priors": dict(wide, compliance=100 * GAIN),
+        "priors": dict(wide, compliance=30 * GAIN),
         "noise_std": 1e-5,
     }
     calib = _calibrator(

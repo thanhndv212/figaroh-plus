@@ -206,12 +206,13 @@ def test_every_method_runs_with_compliance(tiago_model, method, level):
 
 
 def test_map_recovers_the_truth_without_noise(tiago_model):
-    # 100 times the usual priors. Wider still, or a smaller noise_std, only
-    # slows the solver along directions the data hardly determine.
-    wide = {g: 100 * v for g, v in estimation.DEFAULT_PRIORS.items()}
+    # 30 times the usual priors. With 100 times, directions the data hardly
+    # determine are almost flat: rounding alone then decides whether the solver
+    # converges in 15 evaluations, creeps for 300 or stops early (seen in CI).
+    wide = {g: 30 * v for g, v in estimation.DEFAULT_PRIORS.items()}
     est = {
         "method": "map",
-        "priors": dict(wide, compliance=100 * GAIN),
+        "priors": dict(wide, compliance=30 * GAIN),
         "noise_std": 1e-5,
     }
     calib = _solve(_calibrator(tiago_model, est))
