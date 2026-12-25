@@ -34,7 +34,8 @@ the layout differs.
 | `base_pose` | Initial guess `[x, y, z, roll, pitch, yaw]` (m, rad) for the `base_frame` → world (or anchor → camera, in eye-hand mode) transform being estimated | `measurements.poses.base_pose` |
 | `tip_pose` | Initial guess `[x, y, z, roll, pitch, yaw]` (m, rad) for the `tool_frame` → marker transform being estimated | `measurements.poses.tool_pose` |
 | `coeff_regularize` | **Removed in 1.0 (#120, #185), default 0.** One L2 weight that robot cost functions applied to every joint parameter, penalising metres and radians alike. Core never applied it; a non-zero value is now a `ConfigurationError` (the migration tool writes 0 and warns). Use `estimation.method: map` instead (priors of physical size per parameter group, [estimation methods](calibration_estimation.md)) | `parameters.regularization_coefficient` |
-| `outlier_eps` | Position error (**meters**, norm of the measured x/y/z residuals of a sample, worst marker) above which a sample is excluded and the rest refitted, for up to `max_iterations` fits. Rotational components do not take part; with no measured position component nothing is excluded. Excluded samples and their errors are in the evaluation (`excluded_samples`, `excluded_sample_errors`) and the report | `parameters.outlier_threshold` |
+| `outlier_eps` | Position error (**meters**, norm of the measured x/y/z residuals of a sample, worst marker) above which a sample is excluded and the rest refitted, for up to `max_iterations` fits. Rotational components do not take part (see `outlier_eps_rotation`); with no measured position component it excludes nothing. Excluded samples and their errors are in the evaluation (`excluded_samples`, `excluded_sample_errors`) and the report | `parameters.outlier_threshold` |
+| `outlier_eps_rotation` | Attitude error (**radians**, angle of the residual rotation of a sample, worst marker) above which a sample is also excluded. Unset by default: attitude then excludes nothing. Needs roll, pitch and yaw all measured, otherwise a `ConfigurationError`. See [Wrong attitudes](#wrong-attitudes) | `parameters.outlier_threshold_rotation` |
 | `random_seed` | Seed for the random configurations that select the identifiable parameter set (default 0). The selection, hence the result, does not depend on any global random state; the seed is recorded in the run provenance | `parameters.random_seed` |
 | `data_file` | Path to the CSV of recorded `(joint configuration, measured marker pose)` samples | `data.source_file` |
 | `sample_configs_file` | Optional: path cross-referencing which planned/optimal configuration each `data_file` row corresponds to. Traceability only — not required for the fit itself | `data.sample_configurations_file` |
@@ -68,6 +69,32 @@ the layout differs.
     downstream of that single anchor is *itself* another unknown sensor
     mount; it's one 6-DOF unknown at the root, not one inserted mid-chain
     and re-estimated jointly with everything past it.
+
+### Wrong attitudes
+
+A camera looking at a planar target can return a good position with a wrong
+attitude. `parameters.outlier_threshold_rotation` excludes such samples:
+
+```yaml
+parameters:
+  outlier_threshold: 0.02            # metres
+  outlier_threshold_rotation: 0.035  # radians, about 2 degrees
+```
+
+- **A sample above either threshold is excluded.** The attitude error is the
+  angle between the measured and the estimated attitude, not separate roll,
+  pitch and yaw errors.
+- **Worst first.** An attitude wrong by tens of degrees bends the fit, so good
+  samples can look wrong too. While a sample is above the attitude threshold,
+  only samples with at least half of the largest error, relative to its
+  threshold, are excluded; the others are judged again after the next fit.
+- **More fits for very different errors.** `solve(max_iterations=3)` allows two
+  exclusion rounds. A warning names the samples still above a threshold; raise
+  `max_iterations` to exclude them.
+- **What is reported.** The terminal and HTML reports list each excluded sample
+  with its errors in the final fit and the threshold it exceeds there. The
+  evaluation holds them as `excluded_sample_reasons` and
+  `excluded_sample_rotation_errors` (radians).
 
 ### Several points on the tool
 
