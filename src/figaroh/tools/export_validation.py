@@ -920,7 +920,9 @@ def _marker_poses(model, cfg, values, q):
     """Evaluate every marker in SE(3), even for a position-only fit."""
     from figaroh.calibration.calibration_tools import calc_updated_fkm
 
+    # these postures are not the measured ones: evaluate the unloaded robot
     cfg = dict(cfg, measurability=[True] * 6, calibration_index=6, NbSample=len(q))
+    cfg.update(payloads=None, sample_payload=None)
     rows = calc_updated_fkm(model, model.createData(), values, q, cfg)
     if not np.isfinite(rows).all():
         raise ValueError("Non-finite calibrated or exported FK")

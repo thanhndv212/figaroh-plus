@@ -1,7 +1,7 @@
 # Decision: Calibration with compliance, payloads, sessions and per-posture noise
 
 - Status: Accepted (2026-12-24, by maintainer approval of
-  [PR #305](https://github.com/thanhndv212/figaroh-plus/pull/305)); #293 implemented, the others not yet
+  [PR #305](https://github.com/thanhndv212/figaroh-plus/pull/305)); #293 and #294 implemented, the others not yet
 - Date: 2026-12-24
 - Issue: [#293](https://github.com/thanhndv212/figaroh-plus/issues/293),
   [#294](https://github.com/thanhndv212/figaroh-plus/issues/294),
@@ -108,5 +108,5 @@ TIAGo Pro `diagnostics.py` compliance fit, which uses `structural`. In addition:
 - The last of the five to merge adds one simulated case combining two
   sessions, two payloads, compliance and unequal noise.
 
-#293 is implemented; #294–#297 are not. "What the code does today" describes
-`devel` before #293.
+#293 and #294 are implemented; #295–#297 are not. For #294 the MuJoCo backend
+is refused. "What the code does today" describes `devel` before #293.

@@ -195,6 +195,10 @@ Start from the block above and change, in order:
 
     Adds one compliance gain per joint, driven by its gravity torque. Default `false`. Every method except `structural` then needs `estimation.priors.compliance`; see [Joint compliance](../concepts/calibration_estimation.md#joint-compliance).
 
+=== "payloads"
+
+    With `include_non_geometric`, `measurements.payloads` describes the known loads the robot carried, and a CSV column `payload` names the one of each posture. See [Known payloads per posture](../concepts/calibration_estimation.md#known-payloads-per-posture).
+
 === "eye_hand"
 
     Set `eye_hand.enabled: true` with `camera_frame` and `reference_frame` when the sensor is a camera with an unknown 6-DOF mount. Use it with `map` and designed poses.

@@ -49,7 +49,7 @@ class _PoseCalib(BaseCalibration):
         return res.ravel()
 
 
-def _config(model, est, level="full_params", non_geom=True):
+def _config(model, est, level="full_params", non_geom=True, payloads=None):
     cfg = unified_to_legacy_config(
         _Robot(model),
         {
@@ -64,9 +64,10 @@ def _config(model, est, level="full_params", non_geom=True):
                 "estimation": est,
             },
             "measurements": {
+                "payloads": payloads,
                 "markers": [
                     {"reference_joint": "arm_7_joint", "measurable_dof": [True] * 6}
-                ]
+                ],
             },
             "data": {"source_file": "unused.csv"},
         },
@@ -81,11 +82,21 @@ def _poses(calib, values, names, q):
 
 
 def _calibrator(
-    model, est, level="full_params", n=40, noise=None, seed=0, non_geom=True
+    model,
+    est,
+    level="full_params",
+    n=40,
+    noise=None,
+    seed=0,
+    non_geom=True,
+    payloads=None,
+    labels=None,  # one per posture, fitted then held out (#294)
+    torso=0.0,
 ):
     calib = _PoseCalib.__new__(_PoseCalib)
     calib.model, calib.data = model, model.createData()
-    calib.calib_config = cfg = _config(model, est, level, non_geom)
+    calib.calib_config = cfg = _config(model, est, level, non_geom, payloads)
+    cfg["sample_payload"] = labels
     calib.del_list_ = []
     rng = np.random.default_rng(seed)
     joints = estimation.joint_candidates(model, cfg)
@@ -93,7 +104,7 @@ def _calibrator(
     sizes = estimation.prior_std(joints, model, estimation.DEFAULT_PRIORS)
     k = GAIN * (1.0 + 0.5 * rng.normal(size=len(gains)))
     if TORSO in gains:
-        k[gains.index(TORSO)] = 0.0
+        k[gains.index(TORSO)] = torso
     calib.true_names = list(BASE_TPL) + joints + gains + TIP
     calib.true_values = np.r_[
         FRAME_VALUES[:6], rng.normal(0.0, sizes), k, FRAME_VALUES[6:]
@@ -111,6 +122,8 @@ def _calibrator(
             measured[3:, i] = pin.rpy.matrixToRpy(R)
     calib.PEE_measured = measured.ravel()
     cfg["NbSample"] = n
+    if labels is not None:
+        cfg["sample_payload"], calib.held_payload = labels[:n], labels[n:]
     return calib
 
 

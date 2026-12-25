@@ -362,7 +362,8 @@ def _samples(calib, idx):
     """Restrict the calibrator's measurements to sample indices ``idx``.
 
     Slices ``q_measured``, ``PEE_measured`` and every attribute named in
-    ``calib.per_sample_attributes`` (first axis), and sets ``NbSample``.
+    ``calib.per_sample_attributes`` (first axis), and the payload labels, and
+    sets ``NbSample``.
     """
     cfg = calib.calib_config
     n = cfg["NbSample"]
@@ -374,6 +375,7 @@ def _samples(calib, idx):
     ):
         extra += ("noise_rotation",)
     saved = (calib.q_measured, calib.PEE_measured, n)
+    payload = cfg.get("sample_payload")
     saved_extra = {a: getattr(calib, a) for a in extra}
     idx = np.asarray(idx)
     calib.q_measured = np.asarray(calib.q_measured)[idx]
@@ -381,10 +383,14 @@ def _samples(calib, idx):
     for a, value in saved_extra.items():
         setattr(calib, a, np.asarray(value)[idx])
     cfg["NbSample"] = len(idx)
+    if payload is not None:
+        cfg["sample_payload"] = np.asarray(payload, dtype=object)[idx]
     try:
         yield
     finally:
         calib.q_measured, calib.PEE_measured, cfg["NbSample"] = saved
+        if payload is not None:
+            cfg["sample_payload"] = payload
         for a, value in saved_extra.items():
             setattr(calib, a, value)
 

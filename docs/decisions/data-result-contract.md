@@ -225,6 +225,7 @@ Rules:
 | `measurability` | per point, which DOF are observed |
 | `frame` | the frame the observations are expressed in (e.g. `mocap:base_frame`), and the robot frame it is registered to |
 | `mask`, `session` | (n,) bool and (n,) labels; replaces silent `del_list` and ad-hoc `session_id` |
+| `payload` | (n,) labels of the known load carried, or none (added by #294) |
 | `source` | `DataSource` |
 
 A constraint-only dataset such as TALOS contact is a `PoseObservations` with
