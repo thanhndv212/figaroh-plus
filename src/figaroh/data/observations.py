@@ -61,6 +61,9 @@ class PoseObservations:
     sample_index: Optional[np.ndarray] = None
     source: DataSource = field(default_factory=DataSource)
     payload: Optional[np.ndarray] = None  # (n,) payload labels (#294)
+    # standard deviation of each value, NaN where not given (#297); not
+    # checked here, because only a fit that weights by it needs every value
+    noise_std: Optional[np.ndarray] = None
 
     def __post_init__(self):
         set_ = object.__setattr__
@@ -122,6 +125,11 @@ class PoseObservations:
             if payload.shape != (n,):
                 raise ValueError(f"payload must have shape {(n,)}")
             set_(self, "payload", payload)
+        if self.noise_std is not None:
+            noise_std = np.asarray(self.noise_std, dtype=float)
+            if self.values is None or noise_std.shape != self.values.shape:
+                raise ValueError("noise_std must have the shape of values")
+            set_(self, "noise_std", noise_std)
 
     @property
     def n_samples(self) -> int:
@@ -145,6 +153,7 @@ class PoseObservations:
         return replace(
             self,
             values=self.values[:, idx],
+            noise_std=None if self.noise_std is None else self.noise_std[:, idx],
             point_names=tuple(names),
             measurability=self.measurability[idx],
         )
@@ -170,7 +179,9 @@ class PoseObservations:
         one column per active joint. ``del_list`` rows are masked, not
         deleted. A ``session_id`` column, if present, gives the sessions,
         and a ``payload`` column the payload labels, both as written in the
-        file.
+        file. Columns ``std_x1, std_y1, ...`` give the standard deviation of
+        each measured value; a missing column or a cell that is not a number
+        is NaN.
         Does not modify ``calib_config``.
 
         Raises:
@@ -201,6 +212,15 @@ class PoseObservations:
             for d in range(6):
                 if meas[d]:
                     values[:, i, d] = df[f"{DOF[d]}{i + 1}"].to_numpy(dtype=float)
+        noise_std = np.full(values.shape, np.nan)
+        noise_columns = [
+            (i, d, f"std_{DOF[d]}{i + 1}")
+            for i in range(n_points)
+            for d in range(6)
+            if meas[d] and f"std_{DOF[d]}{i + 1}" in df.columns
+        ]
+        for i, d, column in noise_columns:
+            noise_std[:, i, d] = pd.to_numeric(df[column], errors="coerce")
         mask = np.ones(n, bool)
         mask[list(del_list)] = False
         if source is None:
@@ -219,6 +239,7 @@ class PoseObservations:
             sample_index=df.index.to_numpy(),
             source=source,
             payload=labels("payload"),
+            noise_std=noise_std if noise_columns else None,
         )
 
     def to_legacy(self, model, calib_config: dict) -> Tuple[np.ndarray, np.ndarray]:
