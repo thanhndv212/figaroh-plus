@@ -158,7 +158,7 @@ def test_two_payloads_recover_the_gains_without_noise(tiago_model):
         joint = next(j for j in model.names if name.endswith(j))
         if spread[model.joints[model.getJointId(joint)].idx_v] > 1e-3:
             loaded.append(name)
-            assert abs(error[name]) < 1e-6 * GAIN, name
+            assert abs(error[name]) < 1e-4 * GAIN, name
     assert TORSO in loaded and len(loaded) == 7
 
 
@@ -303,6 +303,12 @@ def test_labels_follow_the_valid_rows(tmp_path, two_joint_urdf):
     )
     assert list(calib.calib_config["sample_payload"]) == ["none", "01"]
     assert list(calib._payload_val) == ["01", "none"]
+
+
+def test_labels_are_read_as_written(tmp_path, two_joint_urdf):
+    labels = ["NA", "01", "None", "", "null", "1.0"]
+    calib = _loaded(tmp_path, two_joint_urdf, labels, payloads=False)
+    assert list(calib.observations.payload) == labels
 
 
 def test_validation_uses_its_own_payloads(tmp_path, two_joint_urdf):

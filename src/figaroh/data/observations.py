@@ -175,8 +175,14 @@ class PoseObservations:
         Raises:
             KeyError: listing every missing column.
         """
-        # labels as written: "none" or "01" must not become NaN or 1
-        df = pd.read_csv(path, converters={"payload": str})
+        df = pd.read_csv(path)
+        payload = None
+        if "payload" in df.columns:
+            # labels as written: "NA" or "01" must not become NaN or 1
+            # (pandas 3 still makes NaN of the strings a converter returns)
+            payload = pd.read_csv(
+                path, usecols=["payload"], dtype=str, keep_default_na=False
+            )["payload"].to_numpy(dtype=object)
         n_points = int(calib_config["NbMarkers"])
         meas = np.array(calib_config["measurability"], dtype=bool)
         joints = [model.names[i] for i in calib_config["actJoint_idx"]]
@@ -214,11 +220,7 @@ class PoseObservations:
             session=session,
             sample_index=df.index.to_numpy(),
             source=source,
-            payload=(
-                df["payload"].to_numpy(dtype=object)
-                if "payload" in df.columns
-                else None
-            ),
+            payload=payload,
         )
 
     def to_legacy(self, model, calib_config: dict) -> Tuple[np.ndarray, np.ndarray]:
