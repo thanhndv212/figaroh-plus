@@ -44,8 +44,22 @@ from figaroh.calibration.calibration_tools import (
     drop_calibration_parameters,
 )
 from figaroh.calibration import estimation
-from figaroh.calibration.parameter import BASE_TPL, EE_TPL
+from figaroh.calibration.parameter import (
+    BASE_TPL,
+    EE_TPL,
+    base_frame_names,
+    session_frame_names,
+)
 from figaroh.calibration.payload import PayloadError, posture_payloads
+from figaroh.calibration.sessions import (
+    SessionError,
+    frame_labels,
+    observed_sessions,
+    per_session_frames,
+    session_name,
+    set_sample_sessions,
+    validation_frame_postures,
+)
 from figaroh.utils.config_parser import (
     UnifiedConfigParser,
     create_task_config,
@@ -544,6 +558,7 @@ class BaseCalibration(ABC):
         else:
             q_ = q
 
+        self._check_sessions()
         if estimation.settings(self.calib_config)["method"] != "structural":
             try:
                 estimation.configure(self)
@@ -600,12 +615,14 @@ class BaseCalibration(ABC):
 
     def _frame_param_names(self) -> List[str]:
         """Base and tip frame parameters present in ``param_name``."""
-        tip = {
-            f"{e}_{k + 1}"
+        cfg = self.calib_config
+        frames = set(base_frame_names(cfg)) | {
+            session_name(f"{e}_{k + 1}", s)
+            for s in frame_labels(cfg, "tool")
             for e in EE_TPL
-            for k in range(self.calib_config["NbMarkers"])
+            for k in range(cfg["NbMarkers"])
         }
-        return [n for n in self.calib_config["param_name"] if n in BASE_TPL or n in tip]
+        return [n for n in cfg["param_name"] if n in frames]
 
     def nuisance_param_names(self) -> List[str]:
         """Parameters the estimation methods fit freely, besides the joints.
@@ -613,12 +630,16 @@ class BaseCalibration(ABC):
         Used by ``estimation.method`` other than ``structural``
         (figaroh-plus#210): they get no prior and are never removed. The
         default is the unknown base frame (``BASE_TPL``) and tool frames
-        (``EE_TPL`` per marker and measured component). A calibrator with
+        (``EE_TPL`` per marker and measured component), one set per session
+        for a session frame (#295). A calibrator with
         its own measurement model returns its own (e.g. a table pose); they
         must be identifiable on the data.
         """
-        cfg = self.calib_config
-        names = [] if cfg["known_baseframe"] else list(BASE_TPL)
+        return self._unknown_frame_names(self.calib_config)
+
+    @staticmethod
+    def _unknown_frame_names(cfg) -> List[str]:
+        names = [] if cfg["known_baseframe"] else base_frame_names(cfg)
         if not cfg["known_tipframe"]:
             tip = dict(cfg, param_name=[])
             add_pee_name(tip)
@@ -651,6 +672,97 @@ class BaseCalibration(ABC):
         finally:
             cfg["param_name"] = saved
         return np.column_stack(cols)
+
+    def _check_sessions(self) -> None:
+        """Each session must determine its own frames (#295).
+
+        Also checks the postures that estimate the frames of a validation
+        session outside the fit, before spending time on the fit.
+
+        Raises:
+            SessionError: naming the session, or a session frame that the
+                calibrator says is known.
+        """
+        cfg = self.calib_config
+        frames = per_session_frames(cfg)
+        if not frames:
+            return
+        known = [
+            f
+            for f, key in (("base", "known_baseframe"), ("tool", "known_tipframe"))
+            if f in frames and cfg[key]
+        ]
+        if known:
+            raise SessionError(
+                f"measurements.sessions.per_session lists {known}, but the "
+                "calibrator sets it as known (known_baseframe/known_tipframe): "
+                "only an estimated frame can differ between sessions"
+            )
+        names = self._unknown_frame_names(cfg)
+        with estimation._params(self, names):
+            guess = self.initial_frame_guess()
+        x0 = np.array([guess.get(n, 0.0) for n in names])
+        estimation.check_sessions(self.measurement_jacobian(names, x0), names, cfg)
+        for session in getattr(self, "_val_frame_postures", {}):
+            q, PEE, val_cfg = self._validation_session(session)
+            names = self._unknown_frame_names(val_cfg)
+            val_cfg["param_name"] = names
+            guess = estimate_frames_closed_form(self.model, self.data, q, PEE, val_cfg)
+            x0 = np.array([guess.get(n, 0.0) for n in names])
+            J = measurement_jacobian(self.model, self.data, x0, q, val_cfg)
+            estimation.check_sessions(
+                J, names, val_cfg, where=" in measurements.sessions.validation_frames"
+            )
+
+    def _validation_session(self, session):
+        """``(q, PEE, config)`` of the postures that estimate the frames of a
+        validation session outside the fit."""
+        idx = self._val_frame_postures[session]
+        n = len(self._q_val)
+        payload = getattr(self, "_payload_val", None)
+        cfg = dict(
+            self.calib_config,
+            NbSample=len(idx),
+            session_labels=[session],
+            sample_session=self._session_val[idx],
+            sample_payload=None if payload is None else payload[idx],
+        )
+        rows = estimation._sample_rows(n, len(self._PEE_val) // n, idx)
+        return self._q_val[idx], self._PEE_val[rows], cfg
+
+    def _fit_validation_session(self, session, x) -> Dict[str, float]:
+        """Frames of a validation session outside the fit (#295).
+
+        Least squares on its ``validation_frames`` postures only; the joint
+        parameters and the shared frames keep their fitted values ``x``.
+        """
+        q, PEE, cfg = self._validation_session(session)
+        own = session_frame_names(cfg, session)
+        fitted = {
+            n
+            for s in self.calib_config["session_labels"]
+            for n in session_frame_names(cfg, s)
+        }
+        shared = {
+            n: v for n, v in zip(self.calib_config["param_name"], x) if n not in fitted
+        }
+        cfg["param_name"] = own + list(shared)
+        guess = estimate_frames_closed_form(self.model, self.data, q, PEE, cfg)
+        fixed = np.array(list(shared.values()))
+
+        def residuals(frames):
+            est = calc_updated_fkm(
+                self.model, self.data, np.append(frames, fixed), q, cfg
+            )
+            return self._compute_logmap_residuals(PEE, est, n_samples=len(q))
+
+        fit = least_squares(residuals, [guess.get(n, 0.0) for n in own])
+        if not fit.success:
+            raise SessionError(
+                f"the frames of validation session '{session}' were not "
+                f"found: {fit.message}"
+            )
+        return dict(zip(own, fit.x.tolist()))
 
     def initial_frame_guess(self) -> Dict[str, float]:
         """Closed-form guess for the unknown base and tip frames.
@@ -758,11 +870,15 @@ class BaseCalibration(ABC):
             payload = posture_payloads(
                 self.observations, self.calib_config.get("payloads"), self._data_path
             )
+            sessions = observed_sessions(
+                self.observations, self.calib_config, self._data_path
+            )
         except Exception as e:
             record_stage(self, "data", "failed", f"{type(e).__name__}: {e}")
             raise CalibrationError(f"Data loading failed: {e}")
         self.calib_config["NbSample"] = len(self.q_measured)
         self.calib_config["sample_payload"] = payload
+        set_sample_sessions(self.calib_config, sessions)
         detail = "PoseObservations from CSV"
         if payload is not None:
             labels, counts = np.unique(payload.astype(str), return_counts=True)
@@ -774,6 +890,11 @@ class BaseCalibration(ABC):
                 "%s has a 'payload' column but measurements.payloads is not "
                 "set: the payloads are ignored",
                 self._data_path,
+            )
+        if sessions is not None:
+            detail += "; postures per session: " + ", ".join(
+                f"{s} {np.sum(sessions == s)}"
+                for s in self.calib_config["session_labels"]
             )
         record_stage(
             self,
@@ -791,11 +912,16 @@ class BaseCalibration(ABC):
         if val_data_path:
             try:
                 self._load_validation_data(val_data_path)
-            except PayloadError:
+            except (PayloadError, SessionError):
                 raise  # wrong labels are a mistake, not missing data (#294)
             except Exception as e:
                 # Don't fail calibration if validation data is unavailable
                 logger.warning("Validation data %s not loaded: %s", val_data_path, e)
+        elif (self.calib_config.get("sessions") or {}).get("validation_frames"):
+            logger.warning(
+                "measurements.sessions.validation_frames has no effect without "
+                "a validation data file"
+            )
 
     def _load_validation_data(self, path: str):
         """Load separate validation measurement data.
@@ -823,8 +949,14 @@ class BaseCalibration(ABC):
             self._payload_val = posture_payloads(
                 self._val_observations, self.calib_config.get("payloads"), path
             )
+            self._session_val = observed_sessions(
+                self._val_observations, self.calib_config, path
+            )
+            self._val_frame_postures = validation_frame_postures(
+                self._val_observations, self._session_val, self.calib_config, path
+            )
             self._val_available = True
-        except PayloadError:
+        except (PayloadError, SessionError):
             raise
         except Exception as e:
             raise CalibrationError(f"Validation data loading failed: {e}")
@@ -845,10 +977,16 @@ class BaseCalibration(ABC):
             is logged and ``"validation_source"`` in the returned dict
             is set to ``"calibration_data_fallback"`` so callers/report
             renderers can flag it as not an independent test.
+
+            A validation session outside the fit first gets its frames from
+            its ``validation_frames`` postures; those are not scored
+            (``"validation_session_frames"`` reports both, #295).
         """
         if getattr(self, "_val_available", False):
             q_val, PEE_val = self._q_val, self._PEE_val
             payload_val = getattr(self, "_payload_val", None)
+            session_val = getattr(self, "_session_val", None)
+            frame_postures = getattr(self, "_val_frame_postures", {})
             validation_source = "validation_data"
         elif hasattr(self, "q_measured") and hasattr(self, "PEE_measured"):
             logger.warning(
@@ -860,20 +998,39 @@ class BaseCalibration(ABC):
             )
             q_val, PEE_val = self.q_measured, self.PEE_measured
             payload_val = self.calib_config.get("sample_payload")
+            session_val = self.calib_config.get("sample_session")
+            frame_postures = {}
             validation_source = "calibration_data_fallback"
         else:
             return None
 
-        result = self.LM_result
-        zeros = np.zeros_like(result.x)
+        x_cal = self.LM_result.x
+        session_frames = {}
         # calc_updated_fkm evaluates calib_config["NbSample"] samples
-        val_config = dict(
-            self.calib_config, NbSample=len(q_val), sample_payload=payload_val
+        val_config = dict(self.calib_config)
+        if frame_postures:
+            for s, idx in frame_postures.items():
+                values = self._fit_validation_session(s, self.LM_result.x)
+                session_frames[s] = {"postures": len(idx), "frames": values}
+                val_config["param_name"] = val_config["param_name"] + list(values)
+                x_cal = np.append(x_cal, list(values.values()))
+            val_config["session_labels"] = val_config["session_labels"] + list(
+                session_frames
+            )
+            n = len(q_val)
+            used = np.concatenate(list(frame_postures.values()))
+            scored = np.setdiff1d(np.arange(n), used)
+            PEE_val = PEE_val[estimation._sample_rows(n, len(PEE_val) // n, scored)]
+            q_val, session_val = q_val[scored], session_val[scored]
+            payload_val = None if payload_val is None else payload_val[scored]
+        zeros = np.zeros_like(x_cal)
+        val_config.update(
+            NbSample=len(q_val), sample_payload=payload_val, sample_session=session_val
         )
 
         # FK for nominal and calibrated on validation set
         PEE_nom = calc_updated_fkm(self.model, self.data, zeros, q_val, val_config)
-        PEE_cal = calc_updated_fkm(self.model, self.data, result.x, q_val, val_config)
+        PEE_cal = calc_updated_fkm(self.model, self.data, x_cal, q_val, val_config)
 
         # Log-map residuals
         n_val = len(q_val)
@@ -947,7 +1104,13 @@ class BaseCalibration(ABC):
 
         metrics = {"position_rmse": (pos_cal_stats["rmse"], "m"), "samples": n_val}
         if validation_source == "validation_data":
-            record_stage(self, "validation", "ok", "held-out postures", metrics)
+            detail = "held-out postures"
+            for s, fit in session_frames.items():
+                detail += (
+                    f"; {fit['postures']} postures of session {s} estimated its "
+                    "frames and are not scored"
+                )
+            record_stage(self, "validation", "ok", detail, metrics)
         else:
             record_stage(
                 self,
@@ -982,6 +1145,7 @@ class BaseCalibration(ABC):
             ),
             "residuals_nominal": resid_nom,
             "residuals_calibrated": resid_cal,
+            **({"validation_session_frames": session_frames} if session_frames else {}),
         }
 
     def get_pose_from_measure(self, res_: np.ndarray) -> np.ndarray:
@@ -1373,6 +1537,10 @@ class BaseCalibration(ABC):
                     f"than the {n_vars} parameters: kept in the fit"
                 )
                 break
+            short = self._session_short_of_postures(excluded + new, result.x)
+            if short:
+                logger.warning(f"Excluding samples {new}: {short}. Kept in the fit")
+                break
             excluded = sorted(excluded + new)
             self._excluded_rows = rows
             logger.info(
@@ -1383,6 +1551,20 @@ class BaseCalibration(ABC):
             current_var = result.x
 
         return result, excluded, residuals
+
+    def _session_short_of_postures(self, excluded, x) -> Optional[str]:
+        """Why a session cannot do without ``excluded``; None when it can."""
+        cfg = self.calib_config
+        if not per_session_frames(cfg):
+            return None
+        names = list(cfg["param_name"])
+        kept = np.setdiff1d(np.arange(cfg["NbSample"]), excluded)
+        try:
+            J = self.measurement_jacobian(names, x)
+            estimation.check_sessions(J, names, cfg, kept)
+        except SessionError as e:
+            return str(e)
+        return None
 
     def _sample_rows(self, samples: List[int]) -> np.ndarray:
         """Indices of the measurement residual rows of ``samples``.
@@ -1477,6 +1659,7 @@ class BaseCalibration(ABC):
         # ── Parameter correlation ──
         correlated_pairs = self._compute_parameter_correlation()
         compliance = estimation.compliance_summary(self, result.x)
+        session_frames = self._session_frames(result.x)
 
         return {
             "rmse": rmse,
@@ -1510,6 +1693,8 @@ class BaseCalibration(ABC):
             "correlated_pairs": correlated_pairs,
             # gain against joint offset, only with compliance gains (#293)
             **({"compliance": compliance} if compliance else {}),
+            # the frames of each session, only with session frames (#295)
+            **({"session_frames": session_frames} if session_frames else {}),
         }
 
     def _compute_per_dof_stats(
@@ -2158,7 +2343,10 @@ class BaseCalibration(ABC):
 
         ``base_*`` places the robot base in the measurement frame (mocap
         world, camera); ``pEE*``/``phiEE*`` place the measured point on the
-        tool. They describe this setup, not the robot, so they are never in
+        tool. A frame that differs between sessions is returned once per
+        session, with the session at the end of the name
+        (``base_px_<session>``, ``pEEx_1_<session>``, #295).
+        They describe this setup, not the robot, so they are never in
         :meth:`joint_corrections` and ``export_urdf`` does not write them.
         To reproduce the calibrated measurements from an exported URDF,
         apply them outside it, e.g. ``calc_updated_fkm(reloaded_model, ...,
@@ -2176,6 +2364,22 @@ class BaseCalibration(ABC):
             n: float(v)
             for n, v in zip(self.calib_config["param_name"], self.var_)
             if n in frames
+        }
+
+    def _session_frames(self, x) -> Dict[str, Dict[str, float]]:
+        """``{session: {parameter: value}}`` of the session frames; the
+        parameters are named as for a shared frame (``base_px``, ``pEEx_1``)."""
+        cfg = self.calib_config
+        if not per_session_frames(cfg):
+            return {}
+        values = dict(zip(cfg["param_name"], x))
+        return {
+            s: {
+                name.removesuffix(f"_{s}"): float(values[name])
+                for name in session_frame_names(cfg, s)
+                if name in values
+            }
+            for s in cfg["session_labels"]
         }
 
     def plot_errors_distribution(self):
@@ -2786,6 +2990,17 @@ class BaseCalibration(ABC):
                     f"{'n/a' if sd is None else format(sd, '.1e')}  \u03c1 = "
                     f"{'n/a' if rho is None else format(rho, '+.3f')}"
                 )
+
+        # ── Frames of each session (#295) ──
+        session_frames = eval_.get("session_frames")
+        if session_frames:
+            print("-" * 70)
+            print("  Frames per session (m, rad):")
+            for name in next(iter(session_frames.values())):
+                values = "  ".join(
+                    f"{s}: {frames[name]:+.6f}" for s, frames in session_frames.items()
+                )
+                print(f"    {name:<12s} {values}")
 
         print("=" * 70)
         print()

@@ -923,6 +923,9 @@ def _marker_poses(model, cfg, values, q):
     # these postures are not the measured ones: evaluate the unloaded robot
     cfg = dict(cfg, measurability=[True] * 6, calibration_index=6, NbSample=len(q))
     cfg.update(payloads=None, sample_payload=None)
+    sessions = cfg.get("session_labels")
+    if sessions:  # take the frames of each fitted session in turn (#295)
+        cfg["sample_session"] = [sessions[i % len(sessions)] for i in range(len(q))]
     rows = calc_updated_fkm(model, model.createData(), values, q, cfg)
     if not np.isfinite(rows).all():
         raise ValueError("Non-finite calibrated or exported FK")
@@ -978,7 +981,8 @@ def verify_calibration_export(
     Only fitted metrology frames are reapplied to the exported models.
 
     Compare full marker poses, including unmeasured orientation. Each result
-    contains one delta per configuration and marker, in that order. Maxima
+    contains one delta per configuration and marker, in that order. With
+    frames per session, configurations take the fitted sessions in turn. Maxima
     must satisfy both tolerances (metres and radians). A filtered export is
     still checked against the entire fit. Records the export stage and raises
     on malformed inputs. A numerical mismatch returns a failed result.

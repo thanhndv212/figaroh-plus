@@ -57,6 +57,7 @@ _CALIBRATION_CONFIG_KEYS = [
     "calib_model",
     "non_geom",
     "payloads",
+    "sessions",
     "NbSample",
     "NbMarkers",
     "start_frame",

@@ -29,6 +29,7 @@ import numpy as np
 
 from ..utils.error_handling import ConfigurationError
 from .payload import parse_payload_table
+from .sessions import parse_sessions
 
 # Setup logger for this module
 logger = logging.getLogger(__name__)
@@ -184,6 +185,8 @@ def unified_to_legacy_config(robot, unified_calib_config) -> dict:
             "measurements.payloads has no effect without "
             "parameters.include_non_geometric"
         )
+    # and frames that differ between measurement sessions (#295)
+    calib_config["sessions"] = parse_sessions(measurements.get("sessions"))
 
     # 7b. Extract eye-hand (camera) calibration frames, if enabled
     _extract_eye_hand_params(calib_config, unified_calib_config)

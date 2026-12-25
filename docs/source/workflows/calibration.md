@@ -199,6 +199,10 @@ Start from the block above and change, in order:
 
     With `include_non_geometric`, `measurements.payloads` describes the known loads the robot carried, and a CSV column `payload` names the one of each posture. See [Known payloads per posture](../concepts/calibration_estimation.md#known-payloads-per-posture).
 
+=== "sessions"
+
+    If the robot base or the tool marker moved relative to the sensor between recordings, list it in `measurements.sessions.per_session` and name the session of each posture in a CSV column `session_id`. See [Several measurement sessions](../concepts/calibration_estimation.md#several-measurement-sessions).
+
 === "eye_hand"
 
     Set `eye_hand.enabled: true` with `camera_frame` and `reference_frame` when the sensor is a camera with an unknown 6-DOF mount. Use it with `map` and designed poses.

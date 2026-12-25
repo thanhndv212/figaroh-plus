@@ -81,7 +81,14 @@ from .calibration_tools import (
     select_identifiable_parameters,
 )
 from .config import _build_elastic_param_names
-from .parameter import BASE_TPL, ELAS_TPL, get_fullparam_offset, get_joint_offset
+from .parameter import (
+    ELAS_TPL,
+    base_frame_names,
+    get_fullparam_offset,
+    get_joint_offset,
+    session_frame_names,
+)
+from .sessions import SessionError, per_session_frames, posture_sessions
 
 logger = logging.getLogger(__name__)
 
@@ -362,8 +369,8 @@ def _samples(calib, idx):
     """Restrict the calibrator's measurements to sample indices ``idx``.
 
     Slices ``q_measured``, ``PEE_measured`` and every attribute named in
-    ``calib.per_sample_attributes`` (first axis), and the payload labels, and
-    sets ``NbSample``.
+    ``calib.per_sample_attributes`` (first axis), and the payload and session
+    labels, and sets ``NbSample``.
     """
     cfg = calib.calib_config
     n = cfg["NbSample"]
@@ -375,7 +382,11 @@ def _samples(calib, idx):
     ):
         extra += ("noise_rotation",)
     saved = (calib.q_measured, calib.PEE_measured, n)
-    payload = cfg.get("sample_payload")
+    labels = {
+        key: cfg[key]
+        for key in ("sample_payload", "sample_session")
+        if cfg.get(key) is not None
+    }
     saved_extra = {a: getattr(calib, a) for a in extra}
     idx = np.asarray(idx)
     calib.q_measured = np.asarray(calib.q_measured)[idx]
@@ -383,14 +394,13 @@ def _samples(calib, idx):
     for a, value in saved_extra.items():
         setattr(calib, a, np.asarray(value)[idx])
     cfg["NbSample"] = len(idx)
-    if payload is not None:
-        cfg["sample_payload"] = np.asarray(payload, dtype=object)[idx]
+    for key, value in labels.items():
+        cfg[key] = np.asarray(value, dtype=object)[idx]
     try:
         yield
     finally:
         calib.q_measured, calib.PEE_measured, cfg["NbSample"] = saved
-        if payload is not None:
-            cfg["sample_payload"] = payload
+        cfg.update(labels)
         for a, value in saved_extra.items():
             setattr(calib, a, value)
 
@@ -428,11 +438,27 @@ def _measurement_rms(calib, names, x) -> float:
     return float(np.sqrt(np.mean(r**2)))
 
 
-def _folds(n: int, k: int, seed: int) -> List[np.ndarray]:
+def _folds(n: int, k: int, seed: int, sessions=None) -> List[np.ndarray]:
+    """Held-out sample indices of each fold.
+
+    With the ``sessions`` of the samples, every session is spread evenly over
+    the folds, so that each training set contains it (#295).
+    """
     if k < 2 or k > n:
         raise EstimationError(f"cv_folds={k} needs 2 <= k <= {n} samples")
     perm = np.random.default_rng(seed).permutation(n)
-    return [np.sort(f) for f in np.array_split(perm, k)]
+    if sessions is None:
+        return [np.sort(f) for f in np.array_split(perm, k)]
+    by_session = np.concatenate(
+        [perm[sessions[perm] == s] for s in dict.fromkeys(sessions)]
+    )
+    return [np.sort(by_session[i::k]) for i in range(k)]
+
+
+def _calib_folds(calib, est) -> List[np.ndarray]:
+    n = calib.calib_config["NbSample"]
+    sessions = posture_sessions(calib.calib_config, n)
+    return _folds(n, est["cv_folds"], est["cv_seed"], sessions)
 
 
 def _cv_error(calib, names, weights_fn, folds) -> np.ndarray:
@@ -469,6 +495,40 @@ def check_nuisance(J, names, nuisance, tol, where="on this data") -> None:
         )
 
 
+def check_sessions(J, names, calib_config, samples=None, tol=1e-4, where="") -> None:
+    """Raise when a session's own postures do not determine its frames (#295).
+
+    A session needs more measured values than it has frame parameters of its
+    own, or it says nothing about the joints and its fit cannot be checked.
+
+    Args:
+        J: measurement Jacobian over ``names``, DOF-major rows of every sample
+        samples: the samples to use; all by default
+    """
+    if not per_session_frames(calib_config):
+        return
+    n = calib_config["NbSample"]
+    labels = posture_sessions(calib_config, n)
+    samples = np.arange(n) if samples is None else np.asarray(samples)
+    for s in calib_config["session_labels"]:
+        own = [p for p in session_frame_names(calib_config, s) if p in names]
+        idx = samples[labels[samples] == s]
+        rows = _sample_rows(n, J.shape[0] // n, idx)
+        dependent = []
+        if len(rows) > len(own):
+            Js = J[np.ix_(rows, [names.index(p) for p in own])]
+            _, dependent = select_identifiable_parameters(Js, own, tol=tol)
+        if own and (dependent or len(rows) <= len(own)):
+            why = f"; not determined: {dependent}" if dependent else ""
+            raise SessionError(
+                f"session '{s}' has too few or too similar postures{where}: "
+                f"{len(idx)} posture(s), {len(rows)} measured values, for the "
+                f"{len(own)} parameters of its own frames "
+                f"({', '.join(per_session_frames(calib_config))}){why}. Add "
+                "postures or leave the session out"
+            )
+
+
 def identifiable(calib, names, nuisance, tol):
     """Drop exact dependencies on the measured postures (nuisance kept).
 
@@ -491,7 +551,7 @@ def identifiable(calib, names, nuisance, tol):
     return kept, J
 
 
-def _check_folds(J, names, nuisance, folds, n, tol) -> None:
+def _check_folds(J, names, nuisance, folds, n, tol, calib_config) -> None:
     """Every CV training set must determine the nuisance parameters.
 
     A fold whose training samples miss, for example, every posture of one
@@ -500,13 +560,12 @@ def _check_folds(J, names, nuisance, folds, n, tol) -> None:
     ndof = J.shape[0] // n
     for k, test in enumerate(folds):
         train = np.setdiff1d(np.arange(n), test)
+        where = (
+            f"on the training samples of CV fold {k} (reduce cv_folds or add samples)"
+        )
+        check_sessions(J, names, calib_config, train, tol, where=f" {where}")
         check_nuisance(
-            J[_sample_rows(n, ndof, train)],
-            names,
-            nuisance,
-            tol,
-            where=f"on the training samples of CV fold {k} (reduce cv_folds or "
-            "add samples)",
+            J[_sample_rows(n, ndof, train)], names, nuisance, tol, where=where
         )
 
 
@@ -590,7 +649,8 @@ def configure(calib) -> dict:
         raise EstimationError(f"nuisance parameters {clash} are joint parameters")
     # base frame first, the other nuisance parameters last: the layout the
     # robot cost functions read
-    head = [n for n in nuisance if n in BASE_TPL]
+    base = base_frame_names(cfg)
+    head = [n for n in nuisance if n in base]
     all_names = head + candidates + [n for n in nuisance if n not in head]
     cfg["param_name"] = list(all_names)
     for key in _BASE_MAPPING_KEYS + _NOISE_KEYS:
@@ -694,8 +754,8 @@ def configure(calib) -> dict:
 
     if method in ("map_cv", "cv_subset"):
         n = cfg["NbSample"]
-        folds = _folds(n, est["cv_folds"], est["cv_seed"])
-        _check_folds(J_all, all_names, nuisance, folds, n, est["dependency_tol"])
+        folds = _calib_folds(calib, est)
+        _check_folds(J_all, all_names, nuisance, folds, n, est["dependency_tol"], cfg)
     final, w = None, None
     if method in ("excitation", "cv_subset"):
         # reweight the free fit's Jacobian to the final whitening
@@ -763,7 +823,7 @@ def _set_component_noise(cfg, sigma) -> float:
 
 
 def _choose_scale(calib, names, weights, est, report, nuisance=()) -> Dict[str, float]:
-    folds = _folds(calib.calib_config["NbSample"], est["cv_folds"], est["cv_seed"])
+    folds = _calib_folds(calib, est)
     grid = [float(m) for m in est["cv_multipliers"]]
     curve = {}
 
@@ -793,7 +853,7 @@ def _choose_scale(calib, names, weights, est, report, nuisance=()) -> Dict[str, 
 
 
 def _choose_subset(calib, ident, removed, est, report) -> List[str]:
-    folds = _folds(calib.calib_config["NbSample"], est["cv_folds"], est["cv_seed"])
+    folds = _calib_folds(calib, est)
     n_joint = len(removed)
     sizes = est["cv_sizes"] or list(range(n_joint + 1))
     sizes = sorted({int(s) for s in sizes if 0 <= int(s) <= n_joint})

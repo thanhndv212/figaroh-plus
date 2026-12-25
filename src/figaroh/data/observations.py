@@ -169,20 +169,23 @@ class PoseObservations:
         Columns ``x1, y1, ... phiz1`` per marker (the measured DOF only) and
         one column per active joint. ``del_list`` rows are masked, not
         deleted. A ``session_id`` column, if present, gives the sessions,
-        and a ``payload`` column the payload labels, as written in the file.
+        and a ``payload`` column the payload labels, both as written in the
+        file.
         Does not modify ``calib_config``.
 
         Raises:
             KeyError: listing every missing column.
         """
         df = pd.read_csv(path)
-        payload = None
-        if "payload" in df.columns:
-            # labels as written: "NA" or "01" must not become NaN or 1
-            # (pandas 3 still makes NaN of the strings a converter returns)
-            payload = pd.read_csv(
-                path, usecols=["payload"], dtype=str, keep_default_na=False
-            )["payload"].to_numpy(dtype=object)
+
+        def labels(column):
+            """Labels as written: "NA" or "01" must not become NaN or 1
+            (pandas 3 still makes NaN of the strings a converter returns)."""
+            if column not in df.columns:
+                return None
+            text = pd.read_csv(path, usecols=[column], dtype=str, keep_default_na=False)
+            return text[column].to_numpy(dtype=object)
+
         n_points = int(calib_config["NbMarkers"])
         meas = np.array(calib_config["measurability"], dtype=bool)
         joints = [model.names[i] for i in calib_config["actJoint_idx"]]
@@ -200,11 +203,6 @@ class PoseObservations:
                     values[:, i, d] = df[f"{DOF[d]}{i + 1}"].to_numpy(dtype=float)
         mask = np.ones(n, bool)
         mask[list(del_list)] = False
-        session = (
-            df["session_id"].astype(str).to_numpy(dtype=object)
-            if ("session_id" in df.columns)
-            else None
-        )
         if source is None:
             source = DataSource.from_files([path], adapter="PoseObservations.from_csv")
         return cls(
@@ -217,10 +215,10 @@ class PoseObservations:
             registered_to=registered_to,
             orientation=orientation,
             mask=mask,
-            session=session,
+            session=labels("session_id"),
             sample_index=df.index.to_numpy(),
             source=source,
-            payload=payload,
+            payload=labels("payload"),
         )
 
     def to_legacy(self, model, calib_config: dict) -> Tuple[np.ndarray, np.ndarray]:
