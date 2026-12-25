@@ -24,6 +24,7 @@ This module handles all configuration-related functionality including:
 """
 
 import logging
+import math
 
 import numpy as np
 
@@ -56,6 +57,46 @@ def regularization_coefficient(value):
             "docs/source/concepts/calibration_estimation.md; figaroh-plus#120)."
         )
     return value
+
+
+def rotation_threshold(value, measurability):
+    """Return ``parameters.outlier_threshold_rotation`` [rad], checked.
+
+    The threshold is compared with the angle of the residual rotation, which
+    is observed only when all three rotation components are measured
+    (figaroh-plus#296).
+
+    Args:
+        value: Threshold in radians, or None for no attitude exclusion.
+        measurability: The six measured-component flags of a marker.
+
+    Returns:
+        float or None: The threshold; None when unset.
+
+    Raises:
+        ConfigurationError: ``value`` is not an angle between 0 and pi, or a
+            rotation component is not measured.
+    """
+    if value is None:
+        return None
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not 0.0 < value < math.pi
+    ):
+        raise ConfigurationError(
+            "parameters.outlier_threshold_rotation must be an angle in "
+            f"radians between 0 and pi, got {value!r}"
+        )
+    measured = sum(bool(m) for m in list(measurability)[3:6])
+    if measured != 3:
+        raise ConfigurationError(
+            "parameters.outlier_threshold_rotation needs all three rotation "
+            f"components measured, got {measured}: the angle of the residual "
+            "rotation is not observed otherwise. Remove the key, or measure "
+            "roll, pitch and yaw (measurements.markers[].measurable_dof)"
+        )
+    return float(value)
 
 
 def get_sup_joints(model, start_frame, end_frame):
@@ -381,6 +422,12 @@ def _extract_calibration_params(calib_config, robot, parameters):
             "estimation": dict(parameters.get("estimation") or {}),
         }
     )
+    threshold = rotation_threshold(
+        parameters.get("outlier_threshold_rotation"),
+        calib_config.get("measurability") or [],
+    )
+    if threshold is not None:
+        calib_config["outlier_eps_rotation"] = threshold
 
 
 def _build_elastic_param_names(robot, actJoint_idx):

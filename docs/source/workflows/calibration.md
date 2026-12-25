@@ -191,6 +191,10 @@ Start from the block above and change, in order:
 
     Samples whose worst marker position error exceeds this many metres are dropped (default 0.05). With several markers the whole sample goes if one is an outlier. Lower it once the fit is stable.
 
+=== "outlier_threshold_rotation"
+
+    Also drops samples whose attitude error exceeds this angle in **radians** (unset by default). Set it when a sensor can return a good position with a wrong attitude, as a planar target can. Needs roll, pitch and yaw all measured. See [Wrong attitudes](../concepts/config_parameters.md#wrong-attitudes).
+
 === "include_non_geometric"
 
     Adds one compliance gain per joint, driven by its gravity torque. Default `false`. Every method except `structural` then needs `estimation.priors.compliance`; see [Joint compliance](../concepts/calibration_estimation.md#joint-compliance).
@@ -250,7 +254,7 @@ cal.solve(html_report=True, save_results=True)
 ```
 </div>
 
-`solve()` runs Levenberg–Marquardt (`method="lm"`) for up to `max_iterations=3` outer passes, removing outliers between passes. Pass `outlier_threshold=` to override the config for one run.
+`solve()` runs Levenberg–Marquardt (`method="lm"`) for up to `max_iterations=3` outer passes, removing outliers between passes. Pass `outlier_threshold=` to override the position threshold for one run.
 
 Read the report in this order:
 

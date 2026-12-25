@@ -44,6 +44,7 @@ from figaroh.calibration.calibration_tools import (
     drop_calibration_parameters,
 )
 from figaroh.calibration import estimation
+from figaroh.calibration.config import rotation_threshold
 from figaroh.calibration.parameter import (
     BASE_TPL,
     EE_TPL,
@@ -77,6 +78,10 @@ logger.addHandler(logging.NullHandler())
 
 # name of the console handler _setup_logging() attaches to ``logger``
 _CONSOLE_HANDLER_NAME = "figaroh-calibration-console"
+
+# share of the largest relative error a sample needs to be excluded in a round
+# that found a wrong attitude (figaroh-plus#296)
+_WORST_SHARE = 0.5
 
 _COMPONENT_NAMES = ("X", "Y", "Z", "rx", "ry", "rz")
 
@@ -341,8 +346,10 @@ class BaseCalibration(ABC):
 
         Args:
             max_iterations: Maximum number of fits; between fits, samples
-                whose position error exceeds ``outlier_threshold`` are
-                excluded and the rest refitted.
+                whose position error exceeds ``outlier_threshold``, or whose
+                attitude error exceeds the config's
+                ``parameters.outlier_threshold_rotation``, are excluded and
+                the rest refitted.
             outlier_threshold: Position error [m] above which a sample is
                 excluded; ``None`` (default) uses the config's
                 ``parameters.outlier_threshold`` (``outlier_eps``).
@@ -1471,14 +1478,20 @@ class BaseCalibration(ABC):
         max_iterations: int = 3,
         outlier_threshold: Optional[float] = None,
     ) -> Tuple:
-        """Optimize, excluding samples whose position error exceeds a threshold.
+        """Optimize, excluding samples whose error exceeds a threshold.
 
         Each round fits the kept samples, then excludes every sample whose
         position error (the norm of its measured x/y/z residuals, worst
         marker) is above ``outlier_threshold`` metres, and refits. Excluded
         samples are never re-admitted. Rotational components do not take
         part, so the threshold has one unit; with no measured position
-        component nothing is excluded (figaroh-plus#98).
+        component it excludes nothing (figaroh-plus#98).
+
+        ``calib_config["outlier_eps_rotation"]`` (``parameters.
+        outlier_threshold_rotation``) also excludes a sample when the angle
+        of its residual rotation, worst marker, is above it. Wrong attitudes
+        bend the fit, so rounds that find one exclude the worst samples only
+        (:meth:`_samples_to_exclude`, figaroh-plus#296).
 
         Args:
             var_init (ndarray): Initial parameter guess
@@ -1496,6 +1509,18 @@ class BaseCalibration(ABC):
         if outlier_threshold is None:
             outlier_threshold = self.calib_config.get("outlier_eps")
         self._outlier_threshold = outlier_threshold
+        max_angle = rotation_threshold(
+            self.calib_config.get("outlier_eps_rotation"),
+            self.calib_config["measurability"],
+        )
+        limits = " or ".join(
+            f"{name} error > {limit} {unit}"
+            for name, limit, unit in (
+                ("position", outlier_threshold, "m"),
+                ("attitude", max_angle, "rad"),
+            )
+            if limit is not None
+        )
         excluded: List[int] = []
         self._excluded_rows = None
         n_vars = len(var_init)
@@ -1513,21 +1538,16 @@ class BaseCalibration(ABC):
                 logger.warning(f"Optimization failed at fit {iteration + 1}")
                 break
 
-            errors = self._sample_position_errors(residuals)
-            if outlier_threshold is None or errors is None:
-                break
-            new = [
-                int(i)
-                for i in np.flatnonzero(errors > outlier_threshold)
-                if i not in excluded
-            ]
+            new, over = self._samples_to_exclude(
+                residuals, outlier_threshold, max_angle, excluded
+            )
             if not new:
                 break
             if iteration == max(1, max_iterations) - 1:
                 logger.warning(
-                    f"Samples {new} exceed the outlier threshold "
-                    f"({outlier_threshold} m) but max_iterations is reached: "
-                    "kept in the fit"
+                    f"Samples {over} exceed the outlier threshold "
+                    f"({limits}) but max_iterations is reached: "
+                    "kept in the fit. Raise max_iterations to exclude them"
                 )
                 break
             rows = self._sample_rows(excluded + new)
@@ -1544,9 +1564,8 @@ class BaseCalibration(ABC):
             excluded = sorted(excluded + new)
             self._excluded_rows = rows
             logger.info(
-                f"Excluding samples {new} (position error > "
-                f"{outlier_threshold} m), refitting without {len(excluded)} "
-                "sample(s)"
+                f"Excluding samples {new} ({limits}), refitting without "
+                f"{len(excluded)} sample(s)"
             )
             current_var = result.x
 
@@ -1576,21 +1595,96 @@ class BaseCalibration(ABC):
         rows = np.arange(len(self.PEE_measured))
         return rows[np.isin(rows % self.calib_config["NbSample"], samples)]
 
+    def _samples_to_exclude(
+        self,
+        residuals: np.ndarray,
+        max_position: Optional[float],
+        max_angle: Optional[float],
+        excluded: List[int],
+    ) -> Tuple[List[int], List[int]]:
+        """Samples to exclude after this fit, and all those above a threshold.
+
+        The two lists are equal unless a kept sample is above ``max_angle``.
+        A wrong attitude of tens of degrees bends the fit enough to push good
+        samples above either threshold. Such a round therefore takes only the
+        samples whose error, relative to its threshold, is at least
+        ``_WORST_SHARE`` of the largest one; the next fit judges the others.
+        """
+        kept = np.ones(self.calib_config["NbSample"], dtype=bool)
+        kept[excluded] = False
+        score = np.zeros(len(kept))
+        bent = False
+        for is_attitude, errors, limit in (
+            (False, self._sample_position_errors(residuals), max_position),
+            (True, self._sample_attitude_errors(residuals), max_angle),
+        ):
+            if errors is None or limit is None:
+                continue
+            above = kept & (errors > limit)
+            bent = bent or (is_attitude and bool(above.any()))
+            relative = errors[above] / max(limit, np.finfo(float).tiny)
+            score[above] = np.maximum(score[above], relative)
+        over = np.flatnonzero(score)
+        worst = over
+        if bent:
+            worst = np.flatnonzero(score >= _WORST_SHARE * score.max())
+        return worst.tolist(), over.tolist()
+
+    def _exclusion_reasons(
+        self, residuals: np.ndarray, max_angle: float, samples: List[int]
+    ) -> List[str]:
+        """The threshold each excluded sample exceeds in the final fit.
+
+        Not the one it exceeded when it was excluded: that fit still
+        contained the outliers, so its errors do not tell them apart.
+        """
+        checks = [
+            (name, errors, limit)
+            for name, errors, limit in (
+                (
+                    "position",
+                    self._sample_position_errors(residuals),
+                    getattr(self, "_outlier_threshold", None),
+                ),
+                ("attitude", self._sample_attitude_errors(residuals), max_angle),
+            )
+            if errors is not None and limit is not None
+        ]
+        return [
+            " and ".join(name for name, e, limit in checks if e[i] > limit)
+            or "none in the final fit"
+            for i in samples
+        ]
+
     def _sample_position_errors(self, residuals: np.ndarray) -> Optional[np.ndarray]:
         """Per-sample position error [m], worst marker; None if not available.
 
         None when no position component is measured or the residuals do not
         have the ``PEE_measured`` layout.
         """
+        return self._sample_error_norms(residuals, range(0, 3))
+
+    def _sample_attitude_errors(self, residuals: np.ndarray) -> Optional[np.ndarray]:
+        """Per-sample attitude error [rad], worst marker; None if not available.
+
+        The norm of a rotation-log residual is the angle of the residual
+        rotation, so all three rotation components must be measured.
+        """
+        if not all(self.calib_config["measurability"][3:6]):
+            return None
+        return self._sample_error_norms(residuals, range(3, 6))
+
+    def _sample_error_norms(self, residuals, dofs) -> Optional[np.ndarray]:
+        """Norm over the measured ``dofs`` per sample, worst marker."""
         n_samples = self.calib_config["NbSample"]
         measured = [
             dof for dof, m in enumerate(self.calib_config["measurability"]) if m
         ]
-        position_rows = [k for k, dof in enumerate(measured) if dof < 3]
-        if not position_rows or len(residuals) % (len(measured) * n_samples):
+        dof_rows = [k for k, dof in enumerate(measured) if dof in dofs]
+        if not dof_rows or len(residuals) % (len(measured) * n_samples):
             return None
         per_marker = np.asarray(residuals).reshape(-1, len(measured), n_samples)
-        errors = np.linalg.norm(per_marker[:, position_rows, :], axis=1)
+        errors = np.linalg.norm(per_marker[:, dof_rows, :], axis=1)
         return errors.max(axis=0)
 
     def _evaluate_solution(self, result, outlier_indices: List[int]) -> Dict[str, Any]:
@@ -1661,6 +1755,23 @@ class BaseCalibration(ABC):
         compliance = estimation.compliance_summary(self, result.x)
         session_frames = self._session_frames(result.x)
 
+        # why each sample was excluded, only with an attitude threshold (#296)
+        attitude: Dict[str, Any] = {}
+        max_angle = self.calib_config.get("outlier_eps_rotation")
+        if max_angle is not None:
+            angles = self._sample_attitude_errors(residuals)
+            attitude = {
+                "outlier_threshold_rotation": max_angle,
+                "excluded_sample_rotation_errors": (
+                    [float(angles[i]) for i in outlier_indices]
+                    if angles is not None
+                    else []
+                ),
+                "excluded_sample_reasons": self._exclusion_reasons(
+                    residuals, max_angle, outlier_indices
+                ),
+            }
+
         return {
             "rmse": rmse,
             "mae": mae,
@@ -1682,6 +1793,7 @@ class BaseCalibration(ABC):
                 else []
             ),
             "outlier_threshold": getattr(self, "_outlier_threshold", None),
+            **attitude,
             "optimization_success": result.success,
             "cost": result.cost,
             "n_iterations": getattr(result, "nit", 0),
@@ -2791,6 +2903,7 @@ class BaseCalibration(ABC):
         print("=" * 70)
         print("  CALIBRATION QUALITY REPORT")
         print("=" * 70)
+        from figaroh.tools._report_common import excluded_samples
         from figaroh.tools.stages import stages_line
 
         print(f"  Stages:       {stages_line(self)}")
@@ -2805,23 +2918,31 @@ class BaseCalibration(ABC):
             f"Cost: {eval_['cost']:.6f}"
         )
         threshold = eval_.get("outlier_threshold")
+        max_angle = eval_.get("outlier_threshold_rotation")
+        limits = "position error > " + (
+            f"{threshold * 1e3:.1f} mm" if threshold is not None else "no threshold"
+        )
+        if max_angle is not None:
+            angle = f"attitude error > {np.degrees(max_angle):.2f} deg"
+            has_position = any(self.calib_config["measurability"][:3])
+            limits = f"{limits}, {angle}" if has_position else angle
         print(
             f"  Excluded:     {eval_['n_outliers']} "
             f"/ {self.calib_config['NbSample']} samples "
-            f"({eval_['outlier_percentage']:.1f}%), position error > "
-            + (f"{threshold * 1e3:.1f} mm" if threshold is not None else "no threshold")
+            f"({eval_['outlier_percentage']:.1f}%), {limits}"
         )
-        excluded = eval_.get("excluded_samples") or []
-        if excluded:
-            errors = eval_.get("excluded_sample_errors") or [float("nan")] * len(
-                excluded
-            )
+        samples = excluded_samples(eval_)
+        if samples and max_angle is None:
             print(
                 "                "
-                + ", ".join(
-                    f"#{i} ({e * 1e3:.1f} mm)" for i, e in zip(excluded, errors)
-                )
+                + ", ".join(f"#{s['sample']} ({s['position']})" for s in samples)
             )
+        elif samples:
+            for s in samples:
+                print(
+                    f"                #{s['sample']}: {s['reason']} "
+                    f"({s['position']}, {s['attitude']})"
+                )
 
         cond_label = eval_.get("condition_label", "unavailable")
         cond_num = eval_.get("condition_number", float("nan"))

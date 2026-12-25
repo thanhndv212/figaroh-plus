@@ -39,6 +39,7 @@ from figaroh.tools._report_common import (
     _param_uncertainty_section,
     _provenance_section,
     _stages_section,
+    excluded_samples,
     _run_title,
     _series_panel_section,
 )
@@ -225,6 +226,37 @@ def _summary_section(eval_: Dict[str, Any], n_samples: int) -> str:
       </div>
     </div>
     """
+
+
+def _excluded_section(eval_: Dict[str, Any]) -> str:
+    """Table of the samples excluded as outliers; empty when there are none."""
+    samples = excluded_samples(eval_)
+    if not samples:
+        return ""
+    has_angle = eval_.get("outlier_threshold_rotation") is not None
+    rows = "".join(
+        "<tr>"
+        f"<td>{_esc(s['sample'])}</td>"
+        f"<td>{_esc(s['reason'])}</td>"
+        f"<td class=\"num\">{_esc(s['position'])}</td>"
+        + (f"<td class=\"num\">{_esc(s['attitude'])}</td>" if has_angle else "")
+        + "</tr>"
+        for s in samples
+    )
+    return f"""
+  <section>
+    <h2>Excluded samples</h2>
+    <div class="card">
+    <table class="data">
+      <thead>
+        <tr><th>Sample</th><th>Threshold exceeded</th><th>Position error</th>
+            {"<th>Attitude error</th>" if has_angle else ""}</tr>
+      </thead>
+      <tbody>{rows}</tbody>
+    </table>
+    </div>
+  </section>
+"""
 
 
 def _per_dof_section(per_dof: Dict[str, Any]) -> str:
@@ -561,6 +593,7 @@ def generate_calibration_report(
     <h2>Stages and data</h2>
     <div class="card">{_stages_section(stage_records, splits)}</div>
   </section>
+  {_excluded_section(eval_)}
 
   <section>
     <h2>Insights</h2>

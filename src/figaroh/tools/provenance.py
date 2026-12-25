@@ -63,6 +63,7 @@ _CALIBRATION_CONFIG_KEYS = [
     "start_frame",
     "end_frame",
     "outlier_eps",
+    "outlier_eps_rotation",
     "coeff_regularize",
     "random_seed",
     "free_flyer",

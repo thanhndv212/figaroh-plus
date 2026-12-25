@@ -53,6 +53,33 @@ def _uncertainty_tier(std_pctg: float) -> str:
     return "good"
 
 
+def excluded_samples(eval_: Dict[str, Any]) -> List[Dict[str, str]]:
+    """Text of each sample excluded from a calibration fit as an outlier.
+
+    One dict per sample: ``sample``, ``reason`` (the threshold it exceeded)
+    and its ``position`` and ``attitude`` error against the final fit.
+    ``attitude`` is empty without an attitude threshold (figaroh-plus#296).
+    """
+    samples = eval_.get("excluded_samples") or []
+    has_angle = eval_.get("outlier_threshold_rotation") is not None
+    positions = eval_.get("excluded_sample_errors") or [None] * len(samples)
+    angles = eval_.get("excluded_sample_rotation_errors") or [None] * len(samples)
+    reasons = eval_.get("excluded_sample_reasons") or ["position"] * len(samples)
+    return [
+        {
+            "sample": str(i),
+            "reason": reason,
+            "position": "not measured" if p is None else f"{p * 1e3:.1f} mm",
+            "attitude": (
+                ""
+                if not has_angle
+                else "not measured" if a is None else f"{math.degrees(a):.2f} deg"
+            ),
+        }
+        for i, p, a, reason in zip(samples, positions, angles, reasons)
+    ]
+
+
 def _insights_section(insights: List[Dict[str, str]]) -> str:
     items = "\n".join(
         f'<li class="insight {i["level"]}">{_esc(i["text"])}</li>' for i in insights
