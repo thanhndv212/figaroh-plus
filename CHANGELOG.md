@@ -15,6 +15,29 @@ pull request collects them below this line with `towncrier build`; see
 
 <!-- towncrier release notes start -->
 
+## [1.3.2] - 2026-12-24
+
+Hotfix for identification from CSV files through the integration API (#300;
+release tracker #307). `RobotIdentificationSystem.identify_parameters()`
+crashed on the files its documentation describes.
+
+Upgrading from 1.3.1 needs no configuration change. Results from
+`BaseIdentification` subclasses and from calibration are unchanged.
+
+Known limitation: this API supports only joints with one position and one
+velocity value each. Models with continuous or free-flyer joints are refused.
+
+### Fixed
+
+- `RobotIdentificationSystem.identify_parameters()` runs on the documented
+  `q.csv`, `dq.csv`, `ddq.csv` and `tau.csv` files; it crashed before the fit
+  (#300). Samples are spaced by the configured `sampling_frequency`, columns are
+  read in the model's joint order, and `params_base` and `phi_standard` are
+  filled in. `data_files` in the configuration, a held-out
+  `validation_data_file` directory and a relative `extends` now work with this
+  API. Continuous and free-flyer joints, and files with a wrong number of
+  columns, are refused with an explanation.
+
 ## [1.3.1] - 2026-12-20
 
 Patch release for geometric calibration export (#283, #285; release tracker

@@ -23,7 +23,9 @@ class IdentificationResult:
     Attributes:
         phi_base: Identified base parameters
         params_base: Base parameter names
-        phi_standard: Full standard parameters (if reconstruction enabled)
+        phi_standard: Reconstructed standard parameters, in the order of
+            ``raw["reconstruction"]["params_r"]``. None unless reconstruction
+            is enabled and succeeded
         rms_error: RMS error of the identification
         correlation: Correlation between measured and estimated torques
         backend: Name of the backend used
@@ -68,8 +70,8 @@ class _SimpleIdentification:
         class _ConcreteIdentification(BaseIdentification):
             """Concrete subclass that delegates load_trajectory_data."""
 
-            def load_trajectory_data(self):
-                return self._outer.load_trajectory_data()
+            def load_trajectory_data(self, data_source=None):
+                return self._outer.load_trajectory_data(data_source)
 
         # Set the outer reference for delegation
         _ConcreteIdentification._outer = self
@@ -83,75 +85,155 @@ class _SimpleIdentification:
             raise AttributeError(name)
         return getattr(self._identification, name)
 
-    def load_trajectory_data(self):
-        """Load trajectory data from CSV files.
+    def _data_files(self, data_source=None):
+        """Paths of the q, dq, ddq and tau files, checked to exist.
 
-        Reads position, velocity, acceleration, and torque data from
-        CSV files specified in the identification config under 'data_dir'
-        or 'data_files'.
-
-        Expected files in data_dir:
-            - q.csv:    Joint positions (N x nq)
-            - dq.csv:   Joint velocities (N x nv)
-            - ddq.csv:  Joint accelerations (N x nv)
-            - tau.csv:  Joint torques (N x nv)
-
-        Returns:
-            tuple: (timestamps, positions, velocities, accelerations, torques)
-
-        Raises:
-            ValueError: If no data_dir in config
-            FileNotFoundError: If data files not found
+        ``data_source`` (a held-out directory) comes first, then the
+        ``data_dir`` argument, then the config's ``data_dir``/``data_files``.
         """
-        # Check instance data_dir first (passed directly to constructor),
-        # then fall back to config data_dir
-        data_dir = self._data_dir
-        if data_dir is None:
-            data_dir = self._identification.identif_config.get("data_dir")
-        data_files = self._identification.identif_config.get("data_files", {})
-
-        if data_dir is not None:
-            # Default file paths
-            default_files = {
-                "q": os.path.join(data_dir, "q.csv"),
-                "dq": os.path.join(data_dir, "dq.csv"),
-                "ddq": os.path.join(data_dir, "ddq.csv"),
-                "tau": os.path.join(data_dir, "tau.csv"),
+        config = self._identification.identif_config
+        overrides = config.get("data_files") or {}
+        if data_source is not None:
+            data_dir = data_source
+            # the held-out directory uses the same file names
+            overrides = {
+                key: os.path.join(data_source, os.path.basename(path))
+                for key, path in overrides.items()
+                if self._data_dir is None
             }
-        elif data_files:
-            default_files = {}
+        elif self._data_dir is not None:
+            data_dir, overrides = self._data_dir, {}
         else:
+            data_dir = config.get("data_dir")
+        if data_dir is None and not overrides:
             raise ValueError(
                 "No data source specified. The identification config must "
                 "include a 'data_dir' field pointing to trajectory CSV files, "
                 "or 'data_files' with explicit file paths."
             )
 
-        # Merge defaults with overrides from config
-        files = {**default_files, **data_files}
-
-        data = {}
-        for key in ["q", "dq", "ddq", "tau"]:
-            path = files.get(key)
+        files = {}
+        for key in ("q", "dq", "ddq", "tau"):
+            path = overrides.get(key)
+            if path is None and data_dir is not None:
+                path = os.path.join(data_dir, f"{key}.csv")
             if path is None or not os.path.exists(path):
                 raise FileNotFoundError(
                     f"Data file for '{key}' not found: {path}. "
                     f"Ensure the file exists or specify 'data_files' in config."
                 )
-            data[key] = np.loadtxt(path, delimiter=",")
+            files[key] = path
+        return files
 
-        # Ensure 2D arrays
-        for key in data:
-            if data[key].ndim == 1:
-                data[key] = data[key].reshape(-1, 1)
+    def _active_joints(self):
+        """The model's joint objects for ``active_joints``, in that order."""
+        model = self._identification.model
+        names = self._identification.identif_config.get("active_joints") or []
+        known = list(model.names)[1:]
+        if not names:
+            raise ValueError(
+                "The identification config lists no active joints. Set "
+                f"'joints.active_joints'; the model has {known}."
+            )
+        unknown = [name for name in names if name not in known]
+        if unknown:
+            raise ValueError(
+                f"active_joints {unknown} are not in the model, which has {known}."
+            )
+        # joints whose position is not one value per velocity (cos/sin,
+        # quaternion) have no valid "held at zero" value in the regressor
+        unsupported = [
+            name
+            for name in known
+            if model.joints[model.getJointId(name)].nq
+            != model.joints[model.getJointId(name)].nv
+        ]
+        if unsupported:
+            raise ValueError(
+                f"Joints {unsupported} are continuous or free-flying, which the "
+                "CSV files do not support. Give a continuous joint limits (type "
+                "'revolute'), or subclass BaseIdentification."
+            )
+        return [model.joints[model.getJointId(name)] for name in names]
 
-        timestamps = np.arange(len(data["q"]))
-        return (
-            timestamps,
-            data["q"],
-            data["dq"],
-            data["ddq"],
-            data["tau"],
+    def load_trajectory_data(self, data_source=None):
+        """Load the trajectory from CSV files without a header.
+
+        Every file has one row per sample and one column per joint **of the
+        model**, in the model's order, whatever ``active_joints`` selects:
+
+            - q.csv:    Joint positions (N x nq), rad or m
+            - dq.csv:   Joint velocities (N x nv)
+            - ddq.csv:  Joint accelerations (N x nv)
+            - tau.csv:  Joint torques or forces (N x nv), N·m or N
+
+        The files hold no time, so samples are spaced by the configured
+        ``signal_processing.sampling_frequency`` (clock ``assumed``).
+
+        Args:
+            data_source: Directory of a held-out recording with the same file
+                names (``validation_data_file``). None loads the training data.
+
+        Returns:
+            TrajectoryData: the active joints, in ``active_joints`` order
+
+        Raises:
+            ValueError: If no data source or active joint is configured, a
+                joint is unsupported, or a file has the wrong number of columns
+            FileNotFoundError: If data files not found
+        """
+        from ..data.source import DataSource
+        from ..data.trajectory import JOINT_FORCE, JOINT_TORQUE, TrajectoryData
+
+        files = self._data_files(data_source)
+        joints = self._active_joints()
+        config = self._identification.identif_config
+        model = self._identification.model
+        idx_q = [joint.idx_q for joint in joints]
+        idx_v = [joint.idx_v for joint in joints]
+
+        data = {}
+        for key, path in files.items():
+            values = np.loadtxt(path, delimiter=",", ndmin=2)
+            width = model.nq if key == "q" else model.nv
+            if values.shape[1] != width:
+                raise ValueError(
+                    f"{path} has {values.shape[1]} columns, expected {width}: one "
+                    f"per joint of the model, in the order {list(model.names)[1:]}."
+                )
+            data[key] = values
+
+        inactive = [
+            name
+            for name in list(model.names)[1:]
+            if name not in config["active_joints"]
+            and np.any(data["q"][:, model.joints[model.getJointId(name)].idx_q])
+        ]
+        if inactive:
+            logger.warning(
+                "Joints %s are not active but their recorded positions are not "
+                "zero. The regressor holds them at zero, so the identified "
+                "parameters may be wrong.",
+                inactive,
+            )
+
+        # the base class places the active columns with these (robot classes
+        # set them themselves)
+        config["act_idxq"] = idx_q
+        config["act_idxv"] = idx_v
+
+        prismatic = [joint.shortname().startswith("JointModelP") for joint in joints]
+        return TrajectoryData(
+            t=np.arange(len(data["q"])) * config["ts"],
+            joint_names=tuple(config["active_joints"]),
+            q=data["q"][:, idx_q],
+            dq=data["dq"][:, idx_v],
+            ddq=data["ddq"][:, idx_v],
+            effort=data["tau"][:, idx_v],
+            effort_kind=tuple(JOINT_FORCE if p else JOINT_TORQUE for p in prismatic),
+            effort_unit=tuple("N" if p else "N·m" for p in prismatic),
+            clock="assumed",
+            source=DataSource.from_files(files.values(), adapter="integration_api"),
         )
 
 
@@ -275,8 +357,11 @@ class RobotIdentificationSystem:
         6. Returns structured results
 
         Args:
-            config: Path to YAML config file
-            data_dir: Directory containing trajectory data (overrides config)
+            config: Path to YAML config file, or a unified config dictionary
+                (then ``data_dir`` is required)
+            data_dir: Directory holding q.csv, dq.csv, ddq.csv and tau.csv, one
+                column per joint of the model. Overrides ``data_dir`` and
+                ``data_files`` of the config
             truncate: Optional truncation indices for data
             decimate: Whether to decimate the regressor
             decimation_factor: Decimation factor (default: 10)
@@ -301,74 +386,31 @@ class RobotIdentificationSystem:
             f"{type(self).__name__}.identify_parameters", {"report": report}
         )["report"]
 
-        # Override data_dir in config if provided
-        _created_temp_config = False
-        if data_dir is not None:
+        # A file is read in place, so a relative ``extends`` still resolves; the
+        # parser only takes files, so a dictionary is written to one.
+        temp_config = None
+        if isinstance(config, (str, os.PathLike)):
+            config_file = os.fspath(config)
+        elif data_dir is None:
+            raise ValueError(
+                "config must be a file path. "
+                "Use data_dir= to specify the trajectory data directory."
+            )
+        else:
             import tempfile
             import yaml
 
-            # Read existing config and add/override data_dir
-            if isinstance(config, str):
-                with open(config, "r") as f:
-                    cfg = yaml.safe_load(f)
-            else:
-                cfg = config
-
-            # Inject data_dir into the config
-            if "identification" in cfg:
-                if isinstance(cfg["identification"], dict):
-                    cfg["identification"]["data_dir"] = data_dir
-                elif isinstance(cfg["identification"], list):
-                    cfg["identification"][0]["data_dir"] = data_dir
-            elif "calibration" in cfg:
-                if isinstance(cfg["calibration"], dict):
-                    cfg["calibration"]["data_dir"] = data_dir
-                elif isinstance(cfg["calibration"], list):
-                    cfg["calibration"][0]["data_dir"] = data_dir
-            else:
-                cfg["data_dir"] = data_dir
-
-            # Write modified config to a temp file
-            tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False)
-            yaml.dump(cfg, tmp)
-            tmp.close()
-            config_file = tmp.name
-            _created_temp_config = True
-        elif isinstance(config, str):
-            config_file = config
-        else:
-            raise ValueError(
-                "config must be a file path (string). "
-                "Use data_dir= to specify the trajectory data directory."
-            )
-
-        # Extract data_dir from config if not passed explicitly
-        if data_dir is None and isinstance(config, str):
-            import yaml
-
-            try:
-                with open(config_file, "r") as f:
-                    cfg = yaml.safe_load(f)
-                # unified configs nest the task sections under ``tasks:``
-                sections = cfg.get("tasks", cfg)
-                for section in ("identification", "calibration"):
-                    if section in sections and isinstance(sections[section], dict):
-                        data_dir = sections[section].get("data_dir", data_dir)
-            except Exception:
-                pass
-        elif data_dir is None and not isinstance(config, str):
-            if isinstance(config, dict):
-                sections = config.get("tasks", config)
-                for section in ("identification", "calibration"):
-                    if section in sections and isinstance(sections[section], dict):
-                        data_dir = sections[section].get("data_dir", data_dir)
-
-        # Create the concrete identification instance
-        identification = _SimpleIdentification(
-            self.robot, config_file, data_dir=data_dir
-        )
+            with tempfile.NamedTemporaryFile(
+                mode="w", suffix=".yaml", delete=False
+            ) as tmp:
+                yaml.dump(config, tmp)
+            config_file = temp_config = tmp.name
 
         try:
+            identification = _SimpleIdentification(
+                self.robot, config_file, data_dir=data_dir
+            )
+
             # Initialize: process data, compute regressor, compute reference torque
             identification.initialize(truncate=truncate)
 
@@ -384,11 +426,17 @@ class RobotIdentificationSystem:
 
             # Extract results
             result_dict = identification.result or {}
+            recon = result_dict.get("reconstruction") or {}
+            phi_standard = None
+            if recon.get("status") == "ok":
+                phi_standard = np.array(
+                    [recon["theta_r_dict"][name] for name in recon["params_r"]]
+                )
 
             return IdentificationResult(
                 phi_base=phi_base,
-                params_base=result_dict.get("params_base"),
-                phi_standard=result_dict.get("phi_standard"),
+                params_base=result_dict.get("base parameters names"),
+                phi_standard=phi_standard,
                 rms_error=identification.rms_error,
                 correlation=identification.correlation,
                 backend=self.backend_name,
@@ -397,12 +445,8 @@ class RobotIdentificationSystem:
                 raw=result_dict,
             )
         finally:
-            # Clean up temp config file if we created one
-            if _created_temp_config:
-                try:
-                    os.unlink(config_file)
-                except OSError:
-                    pass
+            if temp_config is not None:
+                os.unlink(temp_config)
 
     @property
     def backend(self):
