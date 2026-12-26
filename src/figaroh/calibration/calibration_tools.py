@@ -194,18 +194,16 @@ def get_rel_kinreg(model, data, start_frame, end_frame, q, backend=None):
         start_frame (str): Starting frame name
         end_frame (str): Target frame name
         q (ndarray): Joint configuration vector
-        backend (DynamicsBackend, optional): If provided, routes forward kinematics
-            calls through the backend abstraction.
+        backend (DynamicsBackend, optional): Accepted for a uniform signature
+            and without effect: the regressor is built from the placements
+            of ``model`` (#313).
 
     Returns:
         ndarray: (6, 6n) regressor matrix for n joints
     """
     sup_joints = get_sup_joints(model, start_frame, end_frame)
-    if backend is not None:
-        backend.compute_forward_kinematics(q)
-    else:
-        pin.framesForwardKinematics(model, data, q)
-        pin.updateFramePlacements(model, data)
+    pin.framesForwardKinematics(model, data, q)
+    pin.updateFramePlacements(model, data)
     kinreg = np.zeros((6, 6 * (model.njoints - 1)))
     frame = model.frames[model.getFrameId(end_frame)]
     oMf = data.oMi[frame.parentJoint] * frame.placement
@@ -229,8 +227,8 @@ def get_rel_jac(model, data, start_frame, end_frame, q, backend=None):
         start_frame (str): Starting frame name
         end_frame (str): Target frame name
         q (ndarray): Joint configuration vector
-        backend (DynamicsBackend, optional): If provided, routes forward kinematics
-            and Jacobian calls through the backend abstraction.
+        backend (DynamicsBackend, optional): If provided, computes the
+            Jacobians; it must know both frames.
 
     Returns:
         ndarray: (6, n) relative Jacobian matrix where:
@@ -355,8 +353,10 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
               session, the sessions with parameters, and the session of each
               sample (#295)
         verbose (int, optional): Print update info. Defaults to 0.
-        backend (DynamicsBackend, optional): If provided, routes forward
-            kinematics and gravity calls through the backend abstraction.
+        backend (DynamicsBackend, optional): Accepted for a uniform signature
+            and without effect: the calibration parameters are applied to
+            ``model``, which a backend does not see, so poses and gravity
+            torques are computed from ``model`` (#313).
 
     Returns:
         ndarray: Flattened marker measurements in world frame, ordered
@@ -383,7 +383,7 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
         )
     param_dict = dict(zip(calib_config["param_name"], var))
     # payload of each sample (#294); checked before the model is modified
-    payloads = posture_payload_entries(calib_config, backend)
+    payloads = posture_payload_entries(calib_config)
     # session of each sample (#295); None when the frames are shared
     sessions = posture_sessions(calib_config, calib_config["NbSample"])
 
@@ -523,17 +523,11 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
     q_ = np.copy(q)
     for i in range(calib_config["NbSample"]):
 
-        if backend is not None:
-            backend.compute_forward_kinematics(q_[i, :])
-        else:
-            pin.framesForwardKinematics(model, data, q_[i, :])
-            pin.updateFramePlacements(model, data)
+        pin.framesForwardKinematics(model, data, q_[i, :])
+        pin.updateFramePlacements(model, data)
 
         if elastic_map:
-            if backend is not None:
-                tau = backend.compute_gravity_vector(q_[i, :])
-            else:
-                tau = pin.computeGeneralizedGravity(model, data, q_[i, :])
+            tau = pin.computeGeneralizedGravity(model, data, q_[i, :])
             if payloads:
                 tau = tau + payload_gravity_torque(model, data, q_[i, :], payloads[i])
 
@@ -552,11 +546,8 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
                 model = apply_joint_offset(model, j_id, xyz_rpy)
 
             # jointPlacements changed: data.oMf is stale until FK is redone
-            if backend is not None:
-                backend.compute_forward_kinematics(q_[i, :])
-            else:
-                pin.framesForwardKinematics(model, data, q_[i, :])
-                pin.updateFramePlacements(model, data)
+            pin.framesForwardKinematics(model, data, q_[i, :])
+            pin.updateFramePlacements(model, data)
 
             oMee = get_rel_transform(model, data, start_f, end_f)
 
@@ -699,8 +690,9 @@ def calculate_kinematics_model(q_i, model, data, calib_config, backend=None):
         model (pin.Model): Robot model
         data (pin.Data): Robot data
         calib_config (dict): Parameters containing "IDX_TOOL" frame index
-        backend (DynamicsBackend, optional): If provided, routes forward kinematics
-            and Jacobian calls through the backend abstraction.
+        backend (DynamicsBackend, optional): If provided, computes the
+            Jacobian; it must know the tool frame. The regressor always comes
+            from ``model`` (#313).
 
     Returns:
         tuple:
@@ -709,21 +701,19 @@ def calculate_kinematics_model(q_i, model, data, calib_config, backend=None):
             - R (ndarray): (6,6n) Kinematic regressor matrix
             - J (ndarray): (6,n) Frame Jacobian matrix
     """
+    # also with a backend: the regressor below reads the placements in data
+    pin.forwardKinematics(model, data, q_i)
+    pin.updateFramePlacements(model, data)
     if backend is not None:
-        # compute_forward_kinematics updates FK internally
-        backend.compute_forward_kinematics(q_i)
         # Convert frame ID to name for backend Jacobian
-        frame_id = calib_config["IDX_TOOL"]
-        frame_name = model.frames[frame_id].name
+        frame_name = model.frames[calib_config["IDX_TOOL"]].name
         J = backend.compute_jacobian(q_i, frame_name)
     else:
-        pin.forwardKinematics(model, data, q_i)
-        pin.updateFramePlacements(model, data)
         J = pin.computeFrameJacobian(
             model, data, q_i, calib_config["IDX_TOOL"], pin.LOCAL
         )
 
-    # computeFrameKinematicRegressor has no backend equivalent — use escape hatch
+    # computeFrameKinematicRegressor has no backend equivalent
     R = pin.computeFrameKinematicRegressor(
         model, data, calib_config["IDX_TOOL"], pin.LOCAL
     )
@@ -746,8 +736,8 @@ def calculate_identifiable_kinematics_model(q, model, data, calib_config, backen
             - calibration_index: Number of active DOFs
             - start_frame, end_frame: Frame names
             - calib_model: Model type
-        backend (DynamicsBackend, optional): If provided, routes random configuration
-            and forwards backend to called functions.
+        backend (DynamicsBackend, optional): If provided, computes the
+            Jacobians.
 
     Returns:
         ndarray: Either:

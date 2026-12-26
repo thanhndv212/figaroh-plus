@@ -23,7 +23,6 @@ from test_calibration_compliance_methods import (
 )
 from test_calibration_validation_data import _Robot, _calibration, _unified, _write_csv
 
-from figaroh.backends.mujoco import MUJOCO_AVAILABLE, MuJoCoBackend
 from figaroh.backends.pinocchio import PinocchioBackend
 from figaroh.calibration import estimation
 from figaroh.calibration.calibration_tools import (
@@ -97,25 +96,6 @@ def test_each_posture_gets_its_own_payload(tiago_model, use_backend):
     # the model is left as it was
     for a, b in zip(model.jointPlacements, tiago_model.jointPlacements):
         np.testing.assert_array_equal(a.homogeneous, b.homogeneous)
-
-
-@pytest.mark.skipif(not MUJOCO_AVAILABLE, reason="MuJoCo not installed")
-def test_mujoco_backend_is_refused(two_joint_urdf):
-    model = pin.buildModelFromUrdf(two_joint_urdf)
-    unified = _unified()
-    unified["parameters"]["include_non_geometric"] = True
-    unified["measurements"]["payloads"] = {"none": {"mass": 0}}
-    cfg = unified_to_legacy_config(_Robot(model), unified)
-    cfg.update(param_name=[], NbSample=1, sample_payload=["none"])
-    with pytest.raises(NotImplementedError, match="Pinocchio backend.*MuJoCo"):
-        calc_updated_fkm(
-            model,
-            model.createData(),
-            [],
-            np.zeros((1, model.nq)),
-            cfg,
-            backend=MuJoCoBackend(two_joint_urdf),
-        )
 
 
 # ── estimation ──────────────────────────────────────────────────
