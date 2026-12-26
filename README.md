@@ -130,7 +130,13 @@ The exporter refuses inertias that are not physically consistent unless you
 pass `allow_infeasible=True`. Identification exports only an accepted
 estimate and reloads the written URDF with Pinocchio as a check. Calibration
 exports can be checked the same way: `verify_calibration_export` reloads the
-saved URDF and PAL YAML files and compares them with the fitted marker poses.
+saved URDF, PAL YAML and UR kinematics files and compares them with the fitted
+marker poses.
+
+A calibration can also be written in the format a robot's own software loads:
+PAL's `geometric_calibration` YAML (`export_geometric_calibration_yaml`) or the
+kinematics file of the Universal Robots ROS 2 driver
+(`export_ur_kinematics_yaml`).
 
 Every run can also write:
 

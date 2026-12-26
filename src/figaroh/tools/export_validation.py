@@ -878,6 +878,7 @@ class CalibrationExportResult:
     n_samples: int
     urdf: Optional[FkConsistencyResult]
     pal: Optional[FkConsistencyResult]
+    ur: Optional[FkConsistencyResult] = None
 
 
 def _load_pal_model(nominal_urdf, pal_yaml):
@@ -913,6 +914,33 @@ def _load_pal_model(nominal_urdf, pal_yaml):
         fields = origin.get(attr, "0 0 0").split()
         fields[idx % 3] = str(float(fields[idx % 3]) + value)
         origin.set(attr, " ".join(fields))
+    return pin.buildModelFromXML(ET.tostring(root, encoding="unicode"))
+
+
+def _load_ur_model(nominal_urdf, ur_kinematics, tf_prefix):
+    """Write the file's origins into the original XML in memory, as the UR
+    description's xacro does."""
+    import xml.etree.ElementTree as ET
+
+    from figaroh.tools.ur_kinematics_export import (
+        _FIELDS,
+        _UR_JOINTS,
+        _read_ur_kinematics,
+    )
+
+    groups = _read_ur_kinematics(ur_kinematics)["kinematics"]
+    root = ET.parse(str(nominal_urdf)).getroot()
+    joints = {j.get("name"): j for j in root.findall("joint")}
+    for name, joint_name in _UR_JOINTS.items():
+        joint = joints.get(tf_prefix + joint_name)
+        if joint is None:
+            raise ValueError(f"Joint {tf_prefix + joint_name!r} not in {nominal_urdf}")
+        origin = joint.find("origin")
+        if origin is None:
+            origin = ET.SubElement(joint, "origin")
+        values = [repr(float(groups[name][f])) for f in _FIELDS]
+        origin.set("xyz", " ".join(values[:3]))
+        origin.set("rpy", " ".join(values[3:]))
     return pin.buildModelFromXML(ET.tostring(root, encoding="unicode"))
 
 
@@ -967,16 +995,19 @@ def verify_calibration_export(
     exported_urdf=None,
     nominal_urdf=None,
     pal_yaml=None,
+    ur_kinematics=None,
+    ur_tf_prefix="",
     configurations=None,
     n_samples=100,
     seed=42,
     atol_position=1e-9,
     atol_orientation=1e-9,
 ) -> CalibrationExportResult:
-    """Compare saved URDF and/or PAL files independently against fitted FK.
+    """Compare saved URDF, PAL and/or UR files independently against fitted FK.
 
     Pass a solved geometric calibration and at least one artifact. PAL YAML
-    requires the original nominal URDF. Each model sees the same finite
+    and a UR kinematics file (``ur_kinematics``, with the ``tf_prefix`` of its
+    joints) require the original nominal URDF. Each model sees the same finite
     (n_samples, nq) configurations, or seeded samples within joint limits.
     Only fitted metrology frames are reapplied to the exported models.
 
@@ -991,12 +1022,16 @@ def verify_calibration_export(
     from figaroh.tools.stages import record_stage
 
     calibrator.require_exportable()
-    artifacts = [str(p) for p in (exported_urdf, pal_yaml) if p is not None]
+    artifacts = [
+        str(p) for p in (exported_urdf, pal_yaml, ur_kinematics) if p is not None
+    ]
     try:
         if not artifacts:
-            raise ValueError("Provide exported_urdf or pal_yaml")
+            raise ValueError("Provide exported_urdf, pal_yaml or ur_kinematics")
         if pal_yaml is not None and nominal_urdf is None:
             raise ValueError("PAL verification requires nominal_urdf")
+        if ur_kinematics is not None and nominal_urdf is None:
+            raise ValueError("UR verification requires nominal_urdf")
         for tol in (atol_position, atol_orientation):
             if not np.isfinite(tol) or tol < 0:
                 raise ValueError("Tolerances must be finite and non-negative")
@@ -1027,6 +1062,9 @@ def verify_calibration_export(
         if pal_yaml is not None:
             corrected = _load_pal_model(nominal_urdf, pal_yaml)
             checks["pal"] = _compare_fit(corrected, calibrator, reference, frames, q)
+        if ur_kinematics is not None:
+            corrected = _load_ur_model(nominal_urdf, ur_kinematics, ur_tf_prefix)
+            checks["ur"] = _compare_fit(corrected, calibrator, reference, frames, q)
     except Exception as exc:
         record_stage(calibrator, "export", "failed", str(exc), artifacts=artifacts)
         raise
@@ -1050,5 +1088,5 @@ def verify_calibration_export(
         artifacts=artifacts,
     )
     return CalibrationExportResult(
-        not failed, len(q), checks.get("urdf"), checks.get("pal")
+        not failed, len(q), checks.get("urdf"), checks.get("pal"), checks.get("ur")
     )
