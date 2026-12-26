@@ -2625,7 +2625,9 @@ likely to set:</p>
   When the components differ in noise or units (a camera's depth axis, a
   height mixed with angles), give one value per component or
   <code>per_component</code>; see
-  <a href="../../concepts/calibration_estimation/#noise-per-measurement-component">Noise per measurement component</a>.</li>
+  <a href="../../concepts/calibration_estimation/#noise-per-measurement-component">Noise per measurement component</a>.
+  When you know the noise of each posture, use <code>per_posture</code>; see
+  <a href="../../concepts/calibration_estimation/#noise-per-posture">Noise per posture</a>.</li>
 <li><code>cv_folds</code>, <code>cv_seed</code> — cross-validation over your training postures.</li>
 <li><code>cv_rule: one_se</code> — with <code>cv_subset</code>, prefer the smallest set within one
   standard error of the best.</li>

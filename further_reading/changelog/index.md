@@ -12,6 +12,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 Entries for the next release are files in [`changelog.d/`](https://github.com/thanhndv212/figaroh-plus/tree/devel/changelog.d), one per change, so parallel pull requests do not conflict here. The release pull request collects them below this line with `towncrier build`; see [CONTRIBUTING](https://github.com/thanhndv212/figaroh-plus/blob/devel/CONTRIBUTING.md).
 
+### [1.4.0] - 2026-12-25
+
+Calibration from real measurements (package F2, #293 to #297; release tracker
+
+## 317). Calibration can use recordings whose load, setup and accuracy vary
+
+between postures: joint compliance with every estimation method, known payloads, several sessions in one fit, exclusion of samples with a wrong attitude, and noise per posture.
+
+Upgrading from 1.3.2: every new feature is off by default, and a fit that uses none of them gives the same results, apart from the variation between runs described below. These cases behave differently:
+
+- `include_non_geometric: true` with a method other than `structural` needs `estimation.priors.compliance`.
+- Priors must be positive numbers, and with these methods a parameter that belongs to no prior group is an error. It used to get the `joint_offset` prior.
+- The CSV column `session_id` is read as written: `01` stays `01`.
+- Frame parameters are matched by their exact names, no longer by substring. A script that adds its own frame parameter names should check them.
+- Reports of a fit with a stated noise have one more line, the ratio of observed to stated noise.
+
+Known limitations: payloads need the Pinocchio backend. One compliance prior serves revolute joints, in rad/(N m), and prismatic joints, in m/N. With wrong attitudes of very different sizes, the default three fits can leave one in; a warning names it and `max_iterations` raises the limit. The features were validated in simulation, not yet on recorded payload or multi-session data.
+
+Not new in 1.4.0: the `map`, `map_cv` and `cv_subset` calibration methods can vary slightly between runs on the same data, 1.3.2 included. On the TIAGo Pro example the `map` and `map_cv` results differ by about 1e-7 in relative terms, but `cv_subset` can keep a different number of parameters: 18, 20 or 22 in repeated runs of 1.3.2. Do not rely on its kept names from a single run.
+
+#### Added
+
+- Calibration estimates joint compliance (`include_non_geometric`) with every estimation method, not only `structural`. The other methods need the expected size `estimation.priors.compliance`, which has no default. The report gives the correlation between each gain and the same joint's offset. Priors must now be positive numbers, and a parameter that belongs to no prior group is an error.
+- Calibration accepts known payloads that change between postures: `measurements.payloads` gives each one's mass, centre of mass and frame, and the CSV column `payload` names the one of each posture. Their gravity torque enters the compliance model, which separates the gain of a constantly loaded joint from its offset. An unknown label is an error naming the CSV row.
+- Calibration fits several measurement sessions together: `measurements.sessions.per_session` lists the frames (`base`, `tool`) that differ between them, and the CSV column `session_id` names the session of each posture. The joint parameters are shared. A session with too few postures for its own frames is an error naming it, and a validation session outside the fit needs `validation_frames`, the postures that estimate its frames and are not scored.
+- Calibration also excludes samples with a wrong attitude: `parameters.outlier_threshold_rotation`, in radians, is compared with the angle of the residual rotation. It needs all three rotation components and is unset by default. The terminal and HTML reports list each excluded sample with the threshold it exceeded and its error in degrees.
+- Calibration uses the noise of each posture: with `estimation.noise_std: per_posture`, the measurement file gives a standard deviation for every measured value in columns `std_x1`, `std_y1`, ... They weight the fit of every method, `structural` included, and enter the priors and the reported uncertainty. A missing, zero or negative value is an error naming the row. Whenever a fit uses a stated noise, the terminal and HTML reports now give the ratio of observed to stated noise.
+
+#### Changed
+
+- CONTRIBUTING names the release formats: tag `vX.Y.Z`, GitHub release title `FIGAROH X.Y.Z — <Theme>`, tracker, release-prep and release PR titles. Existing GitHub releases were renamed to match.
+- Roadmap and delivery plan: the twelve issues #293–#304 are planned as packages F1–F6 in the order they were posted. 1.3.2 fixes the integration API (#300), 1.4.0 becomes calibration from real measurements (#293–#297), and the Q4 structure work moves behind it. An accepted decision record covers the calibration design.
+
 ### [1.3.2] - 2026-12-24
 
 Hotfix for identification from CSV files through the integration API (#300; release tracker #307). `RobotIdentificationSystem.identify_parameters()` crashed on the files its documentation describes.

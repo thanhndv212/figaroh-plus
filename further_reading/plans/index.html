@@ -2466,6 +2466,45 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#field-request-packages-f1f6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Field-request packages (F1–F6)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Field-request packages (F1–F6)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#decisions-2026-12-24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions (2026-12-24)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pairing-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pairing check
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#github-delivery-register" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2981,6 +3020,45 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#field-request-packages-f1f6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Field-request packages (F1–F6)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Field-request packages (F1–F6)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#decisions-2026-12-24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions (2026-12-24)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pairing-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pairing check
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#github-delivery-register" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3350,6 +3428,12 @@ samples and geometric pose/contact observations as separate payloads.</p>
     Q3["&lt;b&gt;Q3: Tooling&lt;/b&gt;&lt;br/&gt;planned, no tracker"]
     Q4["&lt;b&gt;Q4: Structure and performance&lt;/b&gt;&lt;br/&gt;planned, no tracker"]
     Q5["&lt;b&gt;Q5: Breaking removals&lt;/b&gt;&lt;br/&gt;planned, no tracker"]
+    F1["&lt;b&gt;F1: Integration API crash&lt;/b&gt;&lt;br/&gt;#300"]
+    F2["&lt;b&gt;F2: Calibration from real measurements&lt;/b&gt;&lt;br/&gt;#293–#297"]
+    F3["&lt;b&gt;F3: UR kinematics export&lt;/b&gt;&lt;br/&gt;#298"]
+    F4["&lt;b&gt;F4: Closed loops&lt;/b&gt; (research)&lt;br/&gt;#299"]
+    F5["&lt;b&gt;F5: Script API and result file&lt;/b&gt;&lt;br/&gt;#301 #302"]
+    F6["&lt;b&gt;F6: Load identification&lt;/b&gt;&lt;br/&gt;#303 #304"]
 
     R --&gt; W1
     R --&gt; W2
@@ -3392,6 +3476,11 @@ samples and geometric pose/contact observations as separate payloads.</p>
     Q4 -. typed contracts designed together .-&gt; S4
     Q2 --&gt; Q5
     Q4 --&gt; Q5
+    F1 --&gt; F5
+    F2 -. "released first (1.4.0)" .-&gt; Q4
+    Q4 -. "Q4.2 designed together" .-&gt; F5
+    F2 -.-&gt; F3 -.-&gt; F5 -.-&gt; F6
+    F6 -. possible second consumer .-&gt; S4
 
     classDef cleared fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
     classDef ready fill:#fff3cd,stroke:#b8860b,color:#5c4400
@@ -3564,7 +3653,13 @@ authoritative; refresh this table when a tracker closes.</p>
 <td>Q4 structure/performance, Q5 removals</td>
 <td>Planned (2026-11-12)</td>
 <td>—</td>
-<td>Q4 waits on Q1–Q3 (1.4.0); Q5 waits on a released minor with the deprecation warnings (2.0.0)</td>
+<td>Q4 moved behind F2 on 2026-12-24 (was 1.4.0); Q5 waits on Q4 (2.0.0)</td>
+</tr>
+<tr>
+<td>F1–F6 field requests (row 2026-12-24)</td>
+<td>F1 released in 1.3.2; F2 merged, releasing in 1.4.0 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/317">tracker #317</a>); rest backlog</td>
+<td>—</td>
+<td>#293–#304 in posted order, with #300 first; see <a href="#field-request-packages-f1f6">F1–F6</a></td>
 </tr>
 </tbody>
 </table>
@@ -4221,25 +4316,25 @@ Q1.2 are plan references, not issue numbers.</p>
 <td>Q4.1</td>
 <td>Remove unreferenced private code; move example-only validators, decorators and logging setup out of <code>utils/error_handling.py</code></td>
 <td>examples receives those helpers (11 files import the module)</td>
-<td>1.4.0</td>
+<td>after 1.4.0</td>
 </tr>
 <tr>
 <td>Q4.2</td>
 <td>Typed result and configuration objects, old dictionary keys kept as a deprecated view. Needs an ADR and is designed with S4, not separately</td>
 <td>one identification and one calibration reference migrate as the two consumers</td>
-<td>1.4.0</td>
+<td>after 1.4.0</td>
 </tr>
 <tr>
 <td>Q4.3</td>
 <td>Move reporting, plotting and the physical-consistency step out of <code>BaseIdentification</code> and <code>BaseCalibration</code> with numerical parity</td>
 <td>robot subclasses in <code>examples/&lt;robot&gt;/utils/</code> keep working; reference numbers unchanged</td>
-<td>1.4.0</td>
+<td>after 1.4.0</td>
 </tr>
 <tr>
 <td>Q4.4</td>
 <td>Vectorized decimation, regressor built for active joints only, no explicit normal-equation inverse</td>
 <td>None expected: results must be identical</td>
-<td>1.4.0</td>
+<td>after 1.4.0</td>
 </tr>
 <tr>
 <td><strong>Q5 — Breaking removals</strong></td>
@@ -4272,7 +4367,8 @@ workflows and export invariants). Each package clears under the
    affected; the rule goes into CONTRIBUTING and AGENTS.</li>
 <li><strong>Release order.</strong> The log-Cholesky work (LC1) is released first as 1.2.0.
    Q1.2–Q1.4, Q2 and Q3 follow in 1.3.0, Q4 in 1.4.0 and Q5 in 2.0.0; M2
-   packages move to 1.4 and later.</li>
+   packages move to 1.4 and later. <em>(Q4's place changed on 2026-12-24; see
+   <a href="#decisions-2026-12-24">F1–F6</a>.)</em></li>
 <li><strong>Hotfix.</strong> Q1.1 ships as a patch release from <code>main</code>. Because 1.2.0 is
    released first, the patch is 1.2.1.</li>
 <li><strong>Raising where the code used to fall back</strong> (Q1.3, Q2.1): raise where the
@@ -4289,6 +4385,127 @@ workflows and export invariants). Each package clears under the
    and <code>Robot.geom_model</code> are used by examples and stay; they are revisited
    in Q4.1 and Q4.2. Q2.6 (#237) joins 1.3.0.</li>
 </ol>
+<h3 id="field-request-packages-f1f6">Field-request packages (F1–F6)<a class="headerlink" href="#field-request-packages-f1f6" title="Permanent link">&para;</a></h3>
+<p><strong>Status: added 2026-12-24.</strong> <code>thanhnguyen-io</code> opened twelve issues that day
+(#293–#304): one crash and eleven features. The maintainer decided that the
+order in which they were posted is the order of need. No tracker or milestone
+exists yet, and nothing in this section authorizes a merge.</p>
+<table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Package</th>
+<th>Issues</th>
+<th>Size</th>
+<th>Release</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>F1 — Integration API crash</strong> (M0)</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/300">#300</a></td>
+<td>S</td>
+<td>1.3.2, hotfix from <code>main</code></td>
+<td>Ahead of its posted place: a bug, and the blocker of #301</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>F2 — Calibration from real measurements</strong> (M2)</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/293">#293</a> compliance with every method (M), <a href="https://github.com/thanhndv212/figaroh-plus/issues/294">#294</a> payload per posture (M), <a href="https://github.com/thanhndv212/figaroh-plus/issues/295">#295</a> sessions (L), <a href="https://github.com/thanhndv212/figaroh-plus/issues/296">#296</a> attitude outliers (S), <a href="https://github.com/thanhndv212/figaroh-plus/issues/297">#297</a> noise per posture (M–L)</td>
+<td>L</td>
+<td>1.4.0</td>
+<td>Follows the <a href="https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/calibration-measurement-extensions.md">design record</a>, accepted 2026-12-24</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>F3 — UR kinematics export</strong> (M1.3 follow-up)</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/298">#298</a></td>
+<td>M</td>
+<td>Backlog</td>
+<td>Core writer or examples-only is decided on the issue; paired UR10 example</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>F4 — Closed kinematic loops</strong> (research)</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/299">#299</a></td>
+<td>XL</td>
+<td>None until its go decision</td>
+<td>Record and prototype first; does not hold F5 or F6</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>F5 — Script API and result file</strong> (M2)</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/302">#302</a>, then <a href="https://github.com/thanhndv212/figaroh-plus/issues/301">#301</a></td>
+<td>L</td>
+<td>Backlog</td>
+<td>Designed with Q4.2 and S4 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/52">#52</a>); Q4.1 fits here too</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>F6 — Load identification</strong> (M2)</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/303">#303</a> payload, <a href="https://github.com/thanhndv212/figaroh-plus/issues/304">#304</a> force/torque sensor</td>
+<td>L each</td>
+<td>Backlog</td>
+<td>Share one single-body regressor; possible second consumer for <a href="https://github.com/thanhndv212/figaroh-plus/issues/67">#67</a></td>
+</tr>
+</tbody>
+</table>
+<p>Sizes are relative estimates, not dates. Backlog packages keep this order and
+get a version when the release before them is accepted.</p>
+<h4 id="decisions-2026-12-24">Decisions (2026-12-24)<a class="headerlink" href="#decisions-2026-12-24" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>Order.</strong> Maintainer decision: posting order is priority order.</li>
+<li><strong>Departures from it.</strong> #300 goes first, under the roadmap rule that bug
+   severity takes precedence. #302 precedes #301, because the API returns the
+   result that #302 defines. The rest keep their posted order.</li>
+<li><strong>Release plan.</strong> Maintainer decision: 1.4.0 becomes F2. Q4, planned for 1.4.0
+   since 2026-11-12, moves behind it: Q4.1 and Q4.2 go with F5, and Q4.3 and
+   Q4.4 follow. Q5 (2.0.0) still waits on Q4. F2 mostly changes
+   <code>estimation.py</code> and <code>calibration_tools.py</code>, while Q4.3 moves reporting and
+   plotting, so the overlap is limited.</li>
+<li><strong>Order inside F2.</strong> #293 before #294: varying the payload is only useful
+   once compliance is estimated reliably. #296 depends on nothing and may be
+   merged at any point.</li>
+<li><strong>Closed loops are research.</strong> F4 starts with a decision record and a
+   prototype on a six-leg platform. Production work needs a go decision:
+   agreement with the direct leg-length formula, singularities detected, and
+   the same result on the oldest and newest supported Pinocchio.</li>
+</ol>
+<h4 id="pairing-check">Pairing check<a class="headerlink" href="#pairing-check" title="Permanent link">&para;</a></h4>
+<p>Searched in <code>figaroh-examples</code> <code>ff617a0</code>; each issue repeats the check before
+it becomes Ready.</p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Examples that use the behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>No script or configuration. <code>skills/figaroh-setup-identification/SKILL.md</code> describes the CSV layout</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>TIAGo Pro <code>diagnostics.py</code> enables <code>include_non_geometric</code> (a <code>structural</code> compliance fit) and is the first consumer of #293; every configuration leaves it off. TALOS table contact uses <code>nuisance_param_names</code>, <code>per_sample_attributes</code> and sessions; UR10 hand-eye uses <code>noise_rotation</code>; many configurations set <code>outlier_threshold</code>. Default results must not change; rerun these at V2</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>No kinematics-file code yet; the UR10 example is the consumer</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>Reference runs and their tests read <code>archive_run</code> output, including <code>parameters.csv</code></td>
+</tr>
+<tr>
+<td>F6</td>
+<td>Not examined yet; several TIAGo, TALOS and UR10 files mention wrenches or payloads</td>
+</tr>
+</tbody>
+</table>
 <h3 id="github-delivery-register">GitHub delivery register<a class="headerlink" href="#github-delivery-register" title="Permanent link">&para;</a></h3>
 <p>Milestones and their canonical rosters were created on 2026-10-02. Open each
 tracker for its complete issue roster, dependency links and acceptance evidence.
@@ -4426,6 +4643,11 @@ automatic merging are configured by this setup.</p>
 </tr>
 <tr>
 <td>Q1–Q5 (no trackers yet)</td>
+<td>Not created</td>
+<td>Not created</td>
+</tr>
+<tr>
+<td>F1–F6 (no trackers yet)</td>
 <td>Not created</td>
 <td>Not created</td>
 </tr>

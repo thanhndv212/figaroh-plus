@@ -91,6 +91,20 @@ Release sequence:
 
 1. Merge `main` back into `devel` with a merge commit so it includes the release merge. This avoids repeated divergence at the next release.
 
+#### Release names
+
+Every release uses these names, so the release list, tags and trackers read the same way:
+
+| Item                                             | Format                                      | Example                                                                |
+| ------------------------------------------------ | ------------------------------------------- | ---------------------------------------------------------------------- |
+| Git tag (core and figaroh-examples)              | `vX.Y.Z`                                    | `v1.3.1`                                                               |
+| GitHub release title (core)                      | `FIGAROH X.Y.Z — <Theme>`                   | `FIGAROH 1.3.1 — Geometric calibration export fixes`                   |
+| Release tracker issue                            | `Release X.Y.Z — <theme> (release tracker)` | `Release 1.3.1 — geometric calibration export fixes (release tracker)` |
+| Release-prep PR into `devel`                     | `release: X.Y.Z`                            | `release: 1.3.1`                                                       |
+| Release PR `devel` → `main` and its merge commit | `Release X.Y.Z`                             | `Release 1.3.1`                                                        |
+
+The theme is the release's row in the ROADMAP release plan, shortened to a few words, in sentence case. It sits after an em dash with a space on each side. Do not repeat the version or a `v` prefix in the theme. A pre-release keeps the same title format with its own version (`FIGAROH 1.0.0rc1 — …`). figaroh-examples is tagged only; it has no GitHub release.
+
 For an urgent released-code bug, branch `fix/<issue>-<slug>` from `main`, target `main`, validate and make a patch release, then back-merge into `devel`. The hotfix adds its own fragment and the patch release runs `towncrier build` on `main`, which consumes only the fragments on `main`; fragments that exist only on `devel` stay there for the next release. For normal fixes, use `devel` and the next planned release.
 
 #### Release candidate procedure (1.0.0)
@@ -118,7 +132,8 @@ The 1.0.0 soak uses release candidates `v1.0.0rc1`, `v1.0.0rc2`, and so on.
 1. **Build once and publish back to back.** Build the sdist and wheel once from the `v1.0.0rc1` tag. The maintainer runs `twine upload` personally; upload the same files to PyPI and immediately attach them to the GitHub pre-release:
 
    ```
-   gh release create v1.0.0rc1 --prerelease --target <full 40-character commit SHA> dist/*
+   gh release create v1.0.0rc1 --prerelease --target <full 40-character commit SHA> \
+     --title "FIGAROH 1.0.0rc1 — <Theme>" dist/*
    ```
 
    Use the full commit SHA for `--target`, not a branch or short SHA. Do not rebuild between the two uploads.

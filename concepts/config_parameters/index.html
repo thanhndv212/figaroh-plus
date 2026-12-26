@@ -1454,6 +1454,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#wrong-attitudes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wrong attitudes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#several-points-on-the-tool" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2447,6 +2458,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#wrong-attitudes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wrong attitudes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#several-points-on-the-tool" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2617,12 +2639,12 @@ the layout differs.</p>
 </tr>
 <tr>
 <td><code>estimation</code></td>
-<td>Which parameters to estimate and how: <code>method</code> (<code>structural</code> default, <code>excitation</code>, <code>map</code>, <code>map_cv</code>, <code>cv_subset</code>), <code>priors</code>, <code>noise_std</code>, cross-validation settings. See <a href="../calibration_estimation/">Calibration estimation methods</a></td>
+<td>Which parameters to estimate and how: <code>method</code> (<code>structural</code> default, <code>excitation</code>, <code>map</code>, <code>map_cv</code>, <code>cv_subset</code>), <code>priors</code>, <code>noise_std</code> (one value, one per component, or <code>per_posture</code> from the CSV columns <code>std_*</code>), cross-validation settings. See <a href="../calibration_estimation/">Calibration estimation methods</a></td>
 <td><code>parameters.estimation</code></td>
 </tr>
 <tr>
 <td><code>non_geom</code></td>
-<td>Also identify joint elasticity (gravity-torque-driven compliance, one term per active joint) on top of the geometric model</td>
+<td>Also identify joint elasticity (gravity-torque-driven compliance, one term per active joint) on top of the geometric model. Methods other than <code>structural</code> need <code>estimation.priors.compliance</code>, see <a href="../calibration_estimation/#joint-compliance">Joint compliance</a></td>
 <td><code>parameters.include_non_geometric</code></td>
 </tr>
 <tr>
@@ -2656,6 +2678,16 @@ the layout differs.</p>
 <td><code>measurements.markers[].measurable_dof</code></td>
 </tr>
 <tr>
+<td><code>payloads</code></td>
+<td>Known loads the robot carried, <code>{label: {mass, center_of_mass, frame}}</code> (kg, m in <code>frame</code>); the CSV column <code>payload</code> names the one of each posture. Used by the compliance model only, see <a href="../calibration_estimation/#known-payloads-per-posture">Known payloads per posture</a></td>
+<td><code>measurements.payloads</code></td>
+</tr>
+<tr>
+<td><code>sessions</code></td>
+<td>Frames that differ between measurement sessions, <code>per_session: [base, tool]</code>; the CSV column <code>session_id</code> names the session of each posture. <code>validation_frames: {session: [CSV rows]}</code> for a validation session outside the fit. Absent: one base and one tool frame, see <a href="../calibration_estimation/#several-measurement-sessions">Several measurement sessions</a></td>
+<td><code>measurements.sessions</code></td>
+</tr>
+<tr>
 <td><code>free_flyer</code></td>
 <td><code>True</code> if the robot's base itself is unconstrained/floating in the model (mobile-base robots with an unknown per-sample base pose)</td>
 <td><code>kinematics.free_flying_base</code></td>
@@ -2677,8 +2709,13 @@ the layout differs.</p>
 </tr>
 <tr>
 <td><code>outlier_eps</code></td>
-<td>Position error (<strong>meters</strong>, norm of the measured x/y/z residuals of a sample, worst marker) above which a sample is excluded and the rest refitted, for up to <code>max_iterations</code> fits. Rotational components do not take part; with no measured position component nothing is excluded. Excluded samples and their errors are in the evaluation (<code>excluded_samples</code>, <code>excluded_sample_errors</code>) and the report</td>
+<td>Position error (<strong>meters</strong>, norm of the measured x/y/z residuals of a sample, worst marker) above which a sample is excluded and the rest refitted, for up to <code>max_iterations</code> fits. Rotational components do not take part (see <code>outlier_eps_rotation</code>); with no measured position component it excludes nothing. Excluded samples and their errors are in the evaluation (<code>excluded_samples</code>, <code>excluded_sample_errors</code>) and the report</td>
 <td><code>parameters.outlier_threshold</code></td>
+</tr>
+<tr>
+<td><code>outlier_eps_rotation</code></td>
+<td>Attitude error (<strong>radians</strong>, angle of the residual rotation of a sample, worst marker) above which a sample is also excluded. Unset by default: attitude then excludes nothing. Needs roll, pitch and yaw all measured, otherwise a <code>ConfigurationError</code>. See <a href="#wrong-attitudes">Wrong attitudes</a></td>
+<td><code>parameters.outlier_threshold_rotation</code></td>
 </tr>
 <tr>
 <td><code>random_seed</code></td>
@@ -2731,6 +2768,29 @@ downstream of that single anchor is <em>itself</em> another unknown sensor
 mount; it's one 6-DOF unknown at the root, not one inserted mid-chain
 and re-estimated jointly with everything past it.</p>
 </div>
+<h3 id="wrong-attitudes">Wrong attitudes<a class="headerlink" href="#wrong-attitudes" title="Permanent link">&para;</a></h3>
+<p>A camera looking at a planar target can return a good position with a wrong
+attitude. <code>parameters.outlier_threshold_rotation</code> excludes such samples:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">parameters</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">outlier_threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.02</span><span class="w">            </span><span class="c1"># metres</span>
+<span class="w">  </span><span class="nt">outlier_threshold_rotation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.035</span><span class="w">  </span><span class="c1"># radians, about 2 degrees</span>
+</code></pre></div>
+<ul>
+<li><strong>A sample above either threshold is excluded.</strong> The attitude error is the
+  angle between the measured and the estimated attitude, not separate roll,
+  pitch and yaw errors.</li>
+<li><strong>Worst first.</strong> An attitude wrong by tens of degrees bends the fit, so good
+  samples can look wrong too. While a sample is above the attitude threshold,
+  only samples with at least half of the largest error, relative to its
+  threshold, are excluded; the others are judged again after the next fit.</li>
+<li><strong>More fits for very different errors.</strong> <code>solve(max_iterations=3)</code> allows two
+  exclusion rounds. A warning names the samples still above a threshold; raise
+  <code>max_iterations</code> to exclude them.</li>
+<li><strong>What is reported.</strong> The terminal and HTML reports list each excluded sample
+  with its errors in the final fit and the threshold it exceeds there. The
+  evaluation holds them as <code>excluded_sample_reasons</code> and
+  <code>excluded_sample_rotation_errors</code> (radians).</li>
+</ul>
 <h3 id="several-points-on-the-tool">Several points on the tool<a class="headerlink" href="#several-points-on-the-tool" title="Permanent link">&para;</a></h3>
 <p>Each entry of <code>measurements.markers</code> is one measured point (or pose) on the
 same <code>tool_frame</code>, for example the points of one mocap rigid body. The CSV

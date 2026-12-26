@@ -1421,6 +1421,56 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#noise-per-posture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Noise per posture
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#joint-compliance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Joint compliance
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Joint compliance">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#known-payloads-per-posture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Known payloads per posture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#several-measurement-sessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Several measurement sessions
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2590,6 +2640,56 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#noise-per-posture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Noise per posture
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#joint-compliance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Joint compliance
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Joint compliance">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#known-payloads-per-posture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Known payloads per posture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#several-measurement-sessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Several measurement sessions
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2693,8 +2793,10 @@ tends to work. The choice is yours, in the configuration.</p>
 <span class="w">          </span><span class="nt">rotation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2.0e-3</span><span class="w">                </span><span class="c1"># rad</span>
 <span class="w">          </span><span class="nt">joint_offset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2.0e-2</span><span class="w">            </span><span class="c1"># rad, revolute joint-angle offset</span>
 <span class="w">          </span><span class="nt">prismatic_offset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2.0e-3</span><span class="w">        </span><span class="c1"># m</span>
+<span class="w">          </span><span class="nt">compliance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0e-5</span><span class="w">              </span><span class="c1"># rad/(N m) or m/N; no default, see Joint compliance</span>
 <span class="w">        </span><span class="nt">noise_std</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span><span class="w">                   </span><span class="c1"># residual units; null = estimated;</span>
-<span class="w">                                          </span><span class="c1"># or one per component, or per_component</span>
+<span class="w">                                          </span><span class="c1"># or one per component, per_component</span>
+<span class="w">                                          </span><span class="c1"># or per_posture</span>
 <span class="w">        </span><span class="nt">excitation_k</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span><span class="w">                 </span><span class="c1"># excitation only</span>
 <span class="w">        </span><span class="nt">cv_folds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span><span class="w">                       </span><span class="c1"># map_cv, cv_subset</span>
 <span class="w">        </span><span class="nt">cv_seed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
@@ -2707,7 +2809,9 @@ tends to work. The choice is yours, in the configuration.</p>
 Parameter groups: <code>joint_offset</code> is the rotation about a revolute joint's
 own axis (<code>d_phiz</code> for a z-axis joint at <code>full_params</code>, <code>offsetRZ</code> at
 <code>joint_offset</code>); <code>prismatic_offset</code> the translation along a prismatic
-joint's axis; <code>rotation</code> and <code>translation</code> every other placement error.</p>
+joint's axis; <code>rotation</code> and <code>translation</code> every other placement error;
+<code>compliance</code> the elastic gains, only with
+<a href="#joint-compliance"><code>include_non_geometric</code></a>.</p>
 <h2 id="the-methods">The methods<a class="headerlink" href="#the-methods" title="Permanent link">&para;</a></h2>
 <h3 id="structural-default"><code>structural</code> (default)<a class="headerlink" href="#structural-default" title="Permanent link">&para;</a></h3>
 <p>Selects base parameters by a QR decomposition on random configurations, then
@@ -2949,9 +3053,10 @@ and each component gets √(RSS_c / (N − n/c)) over its N residuals (c
 components share the n parameters' degrees of freedom). Like the scalar
 estimate, this is <strong>noise plus model error</strong>: unmodelled systematic error
 inflates σ, which strengthens the prior. The report says so in
-<code>noise_source</code>. Per-sample noise levels are not offered: fitted from the
+<code>noise_source</code>. Noise levels per posture are never estimated: fitted from the
 same residuals as the parameters, they would hand the samples that disagree
-with the model to the prior, which is outlier rejection in disguise.</p>
+with the model to the prior, which is outlier rejection in disguise. You can
+give them, see <a href="#noise-per-posture">Noise per posture</a>.</p>
 <p>When the noise is fixed in a sensor frame that turns with the posture, a
 calibrator can set <code>noise_rotation</code>, one rotation Rᵢ per sample over the
 components (shape <code>(N, c, c)</code>); sample i's covariance is then
@@ -2960,14 +3065,167 @@ rotations are sliced with the samples by the cross-validation folds. For
 example, the UR10 cost function's orientation residual is the body-frame
 angle-axis error, so a rotation noise fixed in the board frame has
 Rᵢ = R_measᵀ on those three components.</p>
+<h3 id="noise-per-posture">Noise per posture<a class="headerlink" href="#noise-per-posture" title="Permanent link">&para;</a></h3>
+<p>Some postures are measured better than others: a marker seen from close by and
+from far away, or an average over many images and over a few. When you know the
+noise of each posture, give it (figaroh-plus#297):</p>
+<div class="highlight"><pre><span></span><code><span class="nt">estimation</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">map</span>
+<span class="w">  </span><span class="nt">noise_std</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">per_posture</span>
+</code></pre></div>
+<p>The measurement file then has one more column for each measured column, <code>std_</code>
+plus its name: <code>std_x1</code>, <code>std_y1</code>, <code>std_z1</code>, <code>std_phix1</code>, ... Each value is the
+standard deviation of that component in that posture, <strong>in the units of the
+cost function's residuals</strong>, like every <code>noise_std</code>: metres and radians for a
+cost function that does not weight them.</p>
+<ul>
+<li>A missing column, or a value that is empty, zero or negative, is an error
+  naming the column and the CSV row. Rows in <code>del_list</code> need no value.</li>
+<li>The columns alone change nothing: without <code>per_posture</code> they are ignored,
+  with a warning.</li>
+<li>Every method uses the values, <code>structural</code> included, which reads no other
+  <code>noise_std</code>. With equal values in every posture, the other methods give the
+  same result as one value per component.</li>
+<li><code>noise_rotation</code> turns each posture's own standard deviations.</li>
+<li>Full covariance matrices are not accepted.</li>
+<li>A calibrator that loads its own data sets <code>sample_noise_std</code>, shape
+  <code>(N, c)</code>, instead of the columns.</li>
+<li>Outlier thresholds stay in metres and radians, so a noisy posture is not
+  protected from exclusion. Validation errors are not weighted either, and
+  neither is the fit of a validation session's frames.</li>
+</ul>
+<p><strong>Relative or absolute.</strong> With <code>structural</code> and <code>cv_subset</code> only the ratios
+between the values matter, and the scatter of the residuals sets the scale of
+the reported uncertainty. <code>excitation</code> reports its uncertainty the same way, but
+the level of the values decides which parameters it keeps. <code>map</code> and <code>map_cv</code>
+take the values as absolute, because they weigh the data against the priors:
+values that are too small give parameters that follow the noise and a reported
+uncertainty that is too small.</p>
+<p><strong>Check the values you gave.</strong> Whenever a fit uses a stated noise, the reports
+give the ratio of observed to stated noise, overall and per component, from the
+residuals and the degrees of freedom the fit leaves them. Near 1, the values
+are right. Above 1, they are optimistic or the model misses something. A ratio
+of several hundred usually means wrong units.</p>
+<h2 id="joint-compliance">Joint compliance<a class="headerlink" href="#joint-compliance" title="Permanent link">&para;</a></h2>
+<p><code>include_non_geometric: true</code> adds one gain per active joint, <code>k_&lt;axis&gt;_&lt;joint&gt;</code>:
+the joint deflects by the gain times its gravity torque, in rad/(N·m) for a
+revolute joint and m/N for a prismatic one. Every method estimates the gains
+together with the geometry (figaroh-plus#293).</p>
+<div class="highlight"><pre><span></span><code><span class="nt">parameters</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">include_non_geometric</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">estimation</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">map_cv</span>
+<span class="w">    </span><span class="nt">priors</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">compliance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0e-5</span><span class="w">    </span><span class="c1"># rad/(N m): 1 mrad of deflection under 100 N m</span>
+</code></pre></div>
+<ul>
+<li><strong><code>priors.compliance</code> is required</strong> by every method except <code>structural</code>. It
+  has no default because a plausible size depends on the robot: start from the
+  drive's stiffness (its inverse), or from the deflection you expect divided by
+  the gravity torque. <code>map_cv</code> then scales it with the other priors.</li>
+<li>One size serves every joint. On a robot with both revolute and prismatic
+  joints the same number is read as rad/(N·m) and m/N.</li>
+<li>A gain the postures cannot determine is handled like any other parameter. A
+  joint without gravity torque (a vertical axis), or with the same torque in
+  every posture (a vertical lift, whose gain is then an offset), is dropped as
+  dependent by <code>excitation</code> and <code>cv_subset</code>, and stays near its prior with <code>map</code>.</li>
+<li><strong>A gain and the same joint's offset are easily confused</strong>: the offset turns
+  the joint by a constant, the gain by an amount that follows the torque.
+  Record postures that change the gravity torque of each joint as much as
+  possible, and read the correlation in the report.</li>
+</ul>
+<p><code>calibrator.evaluation_metrics["compliance"]</code>, <code>print_quality_report()</code> and the
+HTML report give, for each fitted gain, its value, standard deviation, prior,
+the offset parameter of the same joint, and the correlation of the two. A
+correlation near ±1 means only their combination is determined.</p>
+<p>A URDF has no field for compliance, so <code>joint_corrections()</code> raises when gains
+were fitted; <code>drop_unsupported=True</code> exports the geometry alone. That model is
+the unloaded robot: it does not reproduce the calibrated poses by itself.</p>
+<h3 id="known-payloads-per-posture">Known payloads per posture<a class="headerlink" href="#known-payloads-per-posture" title="Permanent link">&para;</a></h3>
+<p>If the robot carried different loads while you recorded, describe them in
+<code>measurements.payloads</code> and name the one of each posture in a CSV column
+<code>payload</code> (figaroh-plus#294):</p>
+<div class="highlight"><pre><span></span><code><span class="nt">measurements</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">payloads</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">none</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">mass</span><span class="p">:</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">}</span><span class="w">                       </span><span class="c1"># the unloaded robot, also needs a label</span>
+<span class="w">    </span><span class="nt">steel_block</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">mass</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.0</span><span class="w">                           </span><span class="c1"># kg</span>
+<span class="w">      </span><span class="nt">center_of_mass</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.02</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-0.01</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.08</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="c1"># m, in `frame`</span>
+<span class="w">      </span><span class="nt">frame</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool0</span><span class="w">                        </span><span class="c1"># frame of the model that carries it</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>x1,y1,z1,joint1,joint2,payload
+0.512,0.103,0.871,0.10,-0.40,none
+0.498,0.110,0.865,0.10,-0.40,steel_block
+</code></pre></div>
+<p>The payload's static gravity torque is added to the robot's before the
+deflections are computed. The payloads are known inputs; they are not estimated.</p>
+<ul>
+<li><strong>Why vary the load:</strong> it changes the gravity torque of a joint without moving
+  it. A vertical lift carries the same load in every posture, so its gain can
+  only be told from its offset when the payload changes. A joint with a vertical
+  axis carries no gravity torque with any payload.</li>
+<li><strong>Labels match exactly</strong>, in the training and in the validation file. An
+  unknown or empty label is an error naming the CSV row, counted from 0 after the
+  header like <code>del_list</code>. Quote a label that looks like a number (<code>"01"</code>).</li>
+<li><strong>Gravity follows the model's world frame</strong> (<code>model.gravity</code>, along -z by
+  default). For a tilted, wall-mounted or hanging robot, the mounting must be in
+  the URDF, or the torques of the robot and of its payloads are both wrong. The
+  estimated base frame does not correct this.</li>
+<li><code>inertia: [ixx, ixy, ixz, iyy, iyz, izz]</code> is accepted but has no effect on a
+  static deflection.</li>
+<li>The table has no effect without <code>include_non_geometric</code>, and a <code>payload</code> column
+  without a table is ignored; both log a warning. Only the Pinocchio backend is
+  supported.</li>
+</ul>
+<h3 id="several-measurement-sessions">Several measurement sessions<a class="headerlink" href="#several-measurement-sessions" title="Permanent link">&para;</a></h3>
+<p>If the sensor, the robot base or the marker on the tool was set up again between
+recordings, fit the sessions together: the joint parameters are shared, and each
+session keeps its own frames (figaroh-plus#295). Name the frames that differ, and
+the session of each posture in a CSV column <code>session_id</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">measurements</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">sessions</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">per_session</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">base</span><span class="p p-Indicator">]</span><span class="w">      </span><span class="c1"># base, tool, or both; the others are shared</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>x1,y1,z1,joint1,joint2,session_id
+0.512,0.103,0.871,0.10,-0.40,monday
+0.731,0.095,0.902,0.10,-0.40,tuesday
+</code></pre></div>
+<ul>
+<li><strong>Parameter names</strong> end with the session: <code>base_px_monday</code>,
+  <code>pEEx_1_tuesday</code>. These frames are free, without a prior, for every
+  <code>estimation.method</code>.</li>
+<li><strong>Each session must determine its own frames.</strong> Otherwise the calibration stops
+  with an error naming the session: record more postures in it, or postures that
+  differ more. Outlier removal keeps the postures a session needs.</li>
+<li><strong>Cross-validation</strong> spreads each session over the folds, so that every
+  training set contains every session. A training set that does not determine a
+  session's frames is an error; reduce <code>cv_folds</code>.</li>
+<li><strong>Validation file:</strong> it needs the <code>session_id</code> column too. A session of the fit
+  is scored with its fitted frames. A session outside the fit has unknown frames,
+  so it is refused unless you list the CSV rows that estimate them, counted from
+  0 after the header:</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="nt">measurements</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">sessions</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">per_session</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">base</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">validation_frames</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">friday</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">5</span><span class="p p-Indicator">]</span><span class="w">   </span><span class="c1"># not scored</span>
+</code></pre></div>
+<p>The joint parameters stay at their fitted values, and only the session's other
+  postures are scored.
+- <strong>Labels match exactly.</strong> A posture without one is an error naming the CSV row.
+- Without <code>measurements.sessions</code>, a <code>session_id</code> column has no effect.</p>
 <h2 id="outputs">Outputs<a class="headerlink" href="#outputs" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>calib_config["estimation_report"]</code> (also <code>calibrator.estimation_report</code>):
   the method, candidates, nuisance parameters, exactly dependent parameters, the noise and its
   source (a list per component when whitened, with <code>noise_std_ref</code>, the level
-  the problem keeps, and <code>noise_rotated</code>), the priors, whether the free fit converged (<code>prelim_converged</code>,
+  the problem keeps, and <code>noise_rotated</code>; <code>per_posture</code> with the range of each
+  component in <code>noise_std_min</code> and <code>noise_std_max</code>), the priors, whether the free fit converged (<code>prelim_converged</code>,
   <code>None</code> when it was skipped) and its evaluation count (<code>prelim_nfev</code>), and per method the removal order with ratios, the
   cross-validation curve and the chosen factor or size.</li>
+<li><code>calibrator.evaluation_metrics["noise_ratio"]</code>: observed over stated noise,
+  <code>overall</code> and <code>per_component</code>, when the fit used a stated noise.</li>
 <li><code>calibrator.std_dev</code>: for <code>map</code>/<code>map_cv</code>, posterior standard deviations;
   a value close to the prior means the data did not inform that parameter.</li>
 <li><code>redistribute_parameters()</code> / <code>joint_corrections()</code> (used by the PAL
@@ -2986,7 +3244,10 @@ Rᵢ = R_measᵀ on those three components.</p>
 - <code>metrology_frames()</code>: the fitted base frame and tool point. They describe
   the measurement setup, so they are not written into the URDF; applied
   outside a reloaded URDF they reproduce the calibrated forward kinematics,
-  for every method and both levels (figaroh-plus#62).</p>
+  for every method and both levels (figaroh-plus#62). A frame that differs
+  between sessions is listed once per session; <code>evaluation_metrics["session_frames"]</code>
+  and the reports group them by session. <code>joint_corrections()</code> holds the shared
+  joint parameters once.</p>
 <h2 id="custom-measurement-models">Custom measurement models<a class="headerlink" href="#custom-measurement-models" title="Permanent link">&para;</a></h2>
 <p>The non-structural methods do not assume an end-effector pose. A calibrator
 that measures something else (a distance to a plane, a contact gap) plugs in
@@ -3026,14 +3287,14 @@ through three <code>BaseCalibration</code> hooks (figaroh-plus#210):</p>
 </ul>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Not supported with <code>include_non_geometric</code> (elastic parameters); use
-  <code>structural</code>.</li>
 <li>The robot's <code>cost_function</code> must read parameters by name, or keep the
   layout: base frame first, joint parameters, then the other nuisance
   parameters (tool point by default), as the TIAGo, UR10 and TALOS examples
   do. See <a href="#custom-measurement-models">Custom measurement models</a>.</li>
-<li>Per-session nuisance parameters are not split across folds: a fold that
-  misses a session raises instead of leaving its parameters undetermined.</li>
+<li>The folds do not know a custom calibrator's own per-session nuisance
+  parameters: a fold that misses a session raises instead of leaving its
+  parameters undetermined.</li>
+<li>Joint parameters cannot differ between sessions.</li>
 <li><code>chain_jacobian</code> covers <code>full_params</code>; not <code>joint_offset</code> or elasticity.</li>
 <li><code>regularization_coefficient</code> was removed in 1.0 (#120): it weighted metres
   and radians alike. A non-zero value is a <code>ConfigurationError</code>; leave it at 0; <code>map</code>/<code>map_cv</code> are the

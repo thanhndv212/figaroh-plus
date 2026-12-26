@@ -2322,6 +2322,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#release-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Release names
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#release-candidate-procedure-100" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2507,6 +2518,17 @@
   
     <nav class="md-nav" aria-label="Merge and release gates">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#release-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Release names
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#release-candidate-procedure-100" class="md-nav__link">
@@ -2770,6 +2792,50 @@ towncrier<span class="w"> </span>build<span class="w"> </span>--yes<span class="
 <li>Merge <code>main</code> back into <code>devel</code> with a merge commit so it includes the release
    merge. This avoids repeated divergence at the next release.</li>
 </ol>
+<h4 id="release-names">Release names<a class="headerlink" href="#release-names" title="Permanent link">&para;</a></h4>
+<p>Every release uses these names, so the release list, tags and trackers read
+the same way:</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Format</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Git tag (core and figaroh-examples)</td>
+<td><code>vX.Y.Z</code></td>
+<td><code>v1.3.1</code></td>
+</tr>
+<tr>
+<td>GitHub release title (core)</td>
+<td><code>FIGAROH X.Y.Z — &lt;Theme&gt;</code></td>
+<td><code>FIGAROH 1.3.1 — Geometric calibration export fixes</code></td>
+</tr>
+<tr>
+<td>Release tracker issue</td>
+<td><code>Release X.Y.Z — &lt;theme&gt; (release tracker)</code></td>
+<td><code>Release 1.3.1 — geometric calibration export fixes (release tracker)</code></td>
+</tr>
+<tr>
+<td>Release-prep PR into <code>devel</code></td>
+<td><code>release: X.Y.Z</code></td>
+<td><code>release: 1.3.1</code></td>
+</tr>
+<tr>
+<td>Release PR <code>devel</code> → <code>main</code> and its merge commit</td>
+<td><code>Release X.Y.Z</code></td>
+<td><code>Release 1.3.1</code></td>
+</tr>
+</tbody>
+</table>
+<p>The theme is the release's row in the ROADMAP release plan, shortened to a
+few words, in sentence case. It sits after an em dash with a space on each
+side. Do not repeat the version or a <code>v</code> prefix in the theme. A pre-release
+keeps the same title format with its own version (<code>FIGAROH 1.0.0rc1 — …</code>).
+figaroh-examples is tagged only; it has no GitHub release.</p>
 <p>For an urgent released-code bug, branch <code>fix/&lt;issue&gt;-&lt;slug&gt;</code> from <code>main</code>, target
 <code>main</code>, validate and make a patch release, then back-merge into <code>devel</code>.
 The hotfix adds its own fragment and the patch release runs
@@ -2808,7 +2874,8 @@ the steps below add only what is specific to the RC.</p>
 <li><strong>Build once and publish back to back.</strong> Build the sdist and wheel once from
    the <code>v1.0.0rc1</code> tag. The maintainer runs <code>twine upload</code> personally; upload
    the same files to PyPI and immediately attach them to the GitHub pre-release:
-   <div class="highlight"><pre><span></span><code>gh<span class="w"> </span>release<span class="w"> </span>create<span class="w"> </span>v1.0.0rc1<span class="w"> </span>--prerelease<span class="w"> </span>--target<span class="w"> </span>&lt;full<span class="w"> </span><span class="m">40</span>-character<span class="w"> </span>commit<span class="w"> </span>SHA&gt;<span class="w"> </span>dist/*
+   <div class="highlight"><pre><span></span><code>gh<span class="w"> </span>release<span class="w"> </span>create<span class="w"> </span>v1.0.0rc1<span class="w"> </span>--prerelease<span class="w"> </span>--target<span class="w"> </span>&lt;full<span class="w"> </span><span class="m">40</span>-character<span class="w"> </span>commit<span class="w"> </span>SHA&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--title<span class="w"> </span><span class="s2">"FIGAROH 1.0.0rc1 — &lt;Theme&gt;"</span><span class="w"> </span>dist/*
 </code></pre></div>
    Use the full commit SHA for <code>--target</code>, not a branch or short SHA. Do not
    rebuild between the two uploads.</li>

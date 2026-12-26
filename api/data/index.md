@@ -211,7 +211,7 @@ Geometric calibration input: postures and what was observed at them.
 
 See docs/decisions/data-result-contract.md. Kept separate from :class:`~figaroh.data.trajectory.TrajectoryData`: postures are independent samples with points or poses in a named frame, not a time series of efforts.
 
-## `PoseObservations(joint_names, q, values=None, point_names=(), measurability=None, frame='', registered_to='', orientation='unspecified', constraint=None, mask=None, session=None, sample_index=None, source=DataSource())`
+## `PoseObservations(joint_names, q, values=None, point_names=(), measurability=None, frame='', registered_to='', orientation='unspecified', constraint=None, mask=None, session=None, sample_index=None, source=DataSource(), payload=None, noise_std=None)`
 
 Postures `q` (n, n_joints) and observations `values`.
 
@@ -241,6 +241,7 @@ def select_points(self, names: Sequence[str]) -> "PoseObservations":
     return replace(
         self,
         values=self.values[:, idx],
+        noise_std=None if self.noise_std is None else self.noise_std[:, idx],
         point_names=tuple(names),
         measurability=self.measurability[idx],
     )
@@ -250,7 +251,7 @@ def select_points(self, names: Sequence[str]) -> "PoseObservations":
 
 Read the CSV layout `calibration.data_loader.load_data` reads.
 
-Columns `x1, y1, ... phiz1` per marker (the measured DOF only) and one column per active joint. `del_list` rows are masked, not deleted. A `session_id` column, if present, gives the sessions. Does not modify `calib_config`.
+Columns `x1, y1, ... phiz1` per marker (the measured DOF only) and one column per active joint. `del_list` rows are masked, not deleted. A `session_id` column, if present, gives the sessions, and a `payload` column the payload labels, both as written in the file. Columns `std_x1, std_y1, ...` give the standard deviation of each measured value; a missing column or a cell that is not a number is NaN. Does not modify `calib_config`.
 
 Raises:
 
@@ -278,13 +279,26 @@ def from_csv(
 
     Columns ``x1, y1, ... phiz1`` per marker (the measured DOF only) and
     one column per active joint. ``del_list`` rows are masked, not
-    deleted. A ``session_id`` column, if present, gives the sessions.
+    deleted. A ``session_id`` column, if present, gives the sessions,
+    and a ``payload`` column the payload labels, both as written in the
+    file. Columns ``std_x1, std_y1, ...`` give the standard deviation of
+    each measured value; a missing column or a cell that is not a number
+    is NaN.
     Does not modify ``calib_config``.
 
     Raises:
         KeyError: listing every missing column.
     """
     df = pd.read_csv(path)
+
+    def labels(column):
+        """Labels as written: "NA" or "01" must not become NaN or 1
+        (pandas 3 still makes NaN of the strings a converter returns)."""
+        if column not in df.columns:
+            return None
+        text = pd.read_csv(path, usecols=[column], dtype=str, keep_default_na=False)
+        return text[column].to_numpy(dtype=object)
+
     n_points = int(calib_config["NbMarkers"])
     meas = np.array(calib_config["measurability"], dtype=bool)
     joints = [model.names[i] for i in calib_config["actJoint_idx"]]
@@ -300,13 +314,17 @@ def from_csv(
         for d in range(6):
             if meas[d]:
                 values[:, i, d] = df[f"{DOF[d]}{i + 1}"].to_numpy(dtype=float)
+    noise_std = np.full(values.shape, np.nan)
+    noise_columns = [
+        (i, d, f"std_{DOF[d]}{i + 1}")
+        for i in range(n_points)
+        for d in range(6)
+        if meas[d] and f"std_{DOF[d]}{i + 1}" in df.columns
+    ]
+    for i, d, column in noise_columns:
+        noise_std[:, i, d] = pd.to_numeric(df[column], errors="coerce")
     mask = np.ones(n, bool)
     mask[list(del_list)] = False
-    session = (
-        df["session_id"].astype(str).to_numpy(dtype=object)
-        if ("session_id" in df.columns)
-        else None
-    )
     if source is None:
         source = DataSource.from_files([path], adapter="PoseObservations.from_csv")
     return cls(
@@ -319,9 +337,11 @@ def from_csv(
         registered_to=registered_to,
         orientation=orientation,
         mask=mask,
-        session=session,
+        session=labels("session_id"),
         sample_index=df.index.to_numpy(),
         source=source,
+        payload=labels("payload"),
+        noise_std=noise_std if noise_columns else None,
     )
 ```
 

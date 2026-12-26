@@ -253,13 +253,13 @@ The method serves as a high-level orchestrator for the calibration workflow, del
 
 Parameters:
 
-| Name                | Type | Description                                                                                                                                                                         | Default |
-| ------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `max_iterations`    |      | Maximum number of fits; between fits, samples whose position error exceeds outlier_threshold are excluded and the rest refitted.                                                    | `3`     |
-| `outlier_threshold` |      | Position error [m] above which a sample is excluded; None (default) uses the config's parameters.outlier_threshold (outlier_eps).                                                   | `None`  |
-| `enable_logging`    |      | If True, attach a console handler to this module's logger and log the run (see :meth:\_setup_logging). Unset (None) means True with a FutureWarning: from 2.0 the default is False. | `None`  |
-| `html_report`       |      | If True, also export an HTML diagnostic report (see :meth:export_html_report).                                                                                                      | `False` |
-| `report`            |      | If True, print the terminal quality report (:meth:print_quality_report). Unset (None) means True with a FutureWarning: from 2.0 the default is False.                               | `None`  |
+| Name                | Type | Description                                                                                                                                                                                                           | Default |
+| ------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `max_iterations`    |      | Maximum number of fits; between fits, samples whose position error exceeds outlier_threshold, or whose attitude error exceeds the config's parameters.outlier_threshold_rotation, are excluded and the rest refitted. | `3`     |
+| `outlier_threshold` |      | Position error [m] above which a sample is excluded; None (default) uses the config's parameters.outlier_threshold (outlier_eps).                                                                                     | `None`  |
+| `enable_logging`    |      | If True, attach a console handler to this module's logger and log the run (see :meth:\_setup_logging). Unset (None) means True with a FutureWarning: from 2.0 the default is False.                                   | `None`  |
+| `html_report`       |      | If True, also export an HTML diagnostic report (see :meth:export_html_report).                                                                                                                                        | `False` |
+| `report`            |      | If True, print the terminal quality report (:meth:print_quality_report). Unset (None) means True with a FutureWarning: from 2.0 the default is False.                                                                 | `None`  |
 
 Side Effects
 
@@ -298,8 +298,10 @@ def solve(
 
     Args:
         max_iterations: Maximum number of fits; between fits, samples
-            whose position error exceeds ``outlier_threshold`` are
-            excluded and the rest refitted.
+            whose position error exceeds ``outlier_threshold``, or whose
+            attitude error exceeds the config's
+            ``parameters.outlier_threshold_rotation``, are excluded and
+            the rest refitted.
         outlier_threshold: Position error [m] above which a sample is
             excluded; ``None`` (default) uses the config's
             ``parameters.outlier_threshold`` (``outlier_eps``).
@@ -617,6 +619,7 @@ def create_param_list(self, q: Optional[np.ndarray] = None):
     else:
         q_ = q
 
+    self._check_sessions()
     if estimation.settings(self.calib_config)["method"] != "structural":
         try:
             estimation.configure(self)
@@ -654,7 +657,7 @@ def create_param_list(self, q: Optional[np.ndarray] = None):
 
 Parameters the estimation methods fit freely, besides the joints.
 
-Used by `estimation.method` other than `structural` (figaroh-plus#210): they get no prior and are never removed. The default is the unknown base frame (`BASE_TPL`) and tool frames (`EE_TPL` per marker and measured component). A calibrator with its own measurement model returns its own (e.g. a table pose); they must be identifiable on the data.
+Used by `estimation.method` other than `structural` (figaroh-plus#210): they get no prior and are never removed. The default is the unknown base frame (`BASE_TPL`) and tool frames (`EE_TPL` per marker and measured component), one set per session for a session frame (#295). A calibrator with its own measurement model returns its own (e.g. a table pose); they must be identifiable on the data.
 
 Source code in `src/figaroh/calibration/base_calibration.py`
 
@@ -665,17 +668,12 @@ def nuisance_param_names(self) -> List[str]:
     Used by ``estimation.method`` other than ``structural``
     (figaroh-plus#210): they get no prior and are never removed. The
     default is the unknown base frame (``BASE_TPL``) and tool frames
-    (``EE_TPL`` per marker and measured component). A calibrator with
+    (``EE_TPL`` per marker and measured component), one set per session
+    for a session frame (#295). A calibrator with
     its own measurement model returns its own (e.g. a table pose); they
     must be identifiable on the data.
     """
-    cfg = self.calib_config
-    names = [] if cfg["known_baseframe"] else list(BASE_TPL)
-    if not cfg["known_tipframe"]:
-        tip = dict(cfg, param_name=[])
-        add_pee_name(tip)
-        names += tip["param_name"]
-    return names
+    return self._unknown_frame_names(self.calib_config)
 ```
 
 ### `measurement_jacobian(names, x, step=1e-06)`
@@ -883,15 +881,53 @@ def load_data_set(self):
         self.PEE_measured, self.q_measured = self.observations.to_legacy(
             self.model, self.calib_config
         )
+        payload = posture_payloads(
+            self.observations, self.calib_config.get("payloads"), self._data_path
+        )
+        sessions = observed_sessions(
+            self.observations, self.calib_config, self._data_path
+        )
+        weighted = estimation.reads_posture_noise(self.calib_config)
+        if weighted:
+            self.sample_noise_std = estimation.posture_noise(
+                self.observations, self._data_path
+            )
     except Exception as e:
         record_stage(self, "data", "failed", f"{type(e).__name__}: {e}")
         raise CalibrationError(f"Data loading failed: {e}")
     self.calib_config["NbSample"] = len(self.q_measured)
+    self.calib_config["sample_payload"] = payload
+    set_sample_sessions(self.calib_config, sessions)
+    detail = "PoseObservations from CSV"
+    if payload is not None:
+        labels, counts = np.unique(payload.astype(str), return_counts=True)
+        detail += "; postures per payload: " + ", ".join(
+            f"{label} {count}" for label, count in zip(labels, counts)
+        )
+    elif self.observations.payload is not None:
+        logger.warning(
+            "%s has a 'payload' column but measurements.payloads is not "
+            "set: the payloads are ignored",
+            self._data_path,
+        )
+    if weighted:
+        detail += "; measurement noise per posture"
+    elif self.observations.noise_std is not None:
+        logger.warning(
+            "%s has measurement noise columns (std_*) but "
+            "estimation.noise_std is not 'per_posture': they are ignored",
+            self._data_path,
+        )
+    if sessions is not None:
+        detail += "; postures per session: " + ", ".join(
+            f"{s} {np.sum(sessions == s)}"
+            for s in self.calib_config["session_labels"]
+        )
     record_stage(
         self,
         "data",
         "ok",
-        "PoseObservations from CSV",
+        detail,
         {
             "samples": len(self.q_measured),
             "masked_samples": int((~self.observations.mask).sum()),
@@ -903,9 +939,16 @@ def load_data_set(self):
     if val_data_path:
         try:
             self._load_validation_data(val_data_path)
+        except (PayloadError, SessionError):
+            raise  # wrong labels are a mistake, not missing data (#294)
         except Exception as e:
             # Don't fail calibration if validation data is unavailable
             logger.warning("Validation data %s not loaded: %s", val_data_path, e)
+    elif (self.calib_config.get("sessions") or {}).get("validation_frames"):
+        logger.warning(
+            "measurements.sessions.validation_frames has no effect without "
+            "a validation data file"
+        )
 ```
 
 ### `get_pose_from_measure(res_)`
@@ -1276,6 +1319,7 @@ def solve_optimisation(
                 var_init[i] = guess[name]
 
     try:
+        estimation.weight_structural(self)
         # Run optimization with outlier removal
         result, outlier_indices, final_residuals = (
             self._optimize_with_outlier_removal(
@@ -1626,7 +1670,11 @@ def joint_corrections(
             for n, v in zip(self.calib_config["param_name"], self.var_)
             if n not in frames
         }
-    unsupported = [n for n in values if not is_kinematic_correction(n)]
+    # a candidate the selection left out is 0: nothing is lost (#293)
+    unsupported = [
+        n for n, v in values.items() if v != 0.0 and not is_kinematic_correction(n)
+    ]
+    values = {n: v for n, v in values.items() if is_kinematic_correction(n)}
     if unsupported and not drop_unsupported:
         from figaroh.tools.stages import record_stage
 
@@ -1644,14 +1692,14 @@ def joint_corrections(
             f"drop_unsupported=True to export the kinematic corrections "
             f"only, and keep the others from calibrator.var_."
         )
-    return {n: v for n, v in values.items() if n not in unsupported}
+    return values
 ```
 
 ### `metrology_frames()`
 
 Fitted base frame and tool point: the measurement setup.
 
-`base_*` places the robot base in the measurement frame (mocap world, camera); `pEE*`/`phiEE*` place the measured point on the tool. They describe this setup, not the robot, so they are never in :meth:`joint_corrections` and `export_urdf` does not write them. To reproduce the calibrated measurements from an exported URDF, apply them outside it, e.g. `calc_updated_fkm(reloaded_model, ..., values, q, dict(calib_config, param_name=list(frames)))`. Frames given as known (`known_baseframe`/`known_tipframe`) are not fitted and not returned.
+`base_*` places the robot base in the measurement frame (mocap world, camera); `pEE*`/`phiEE*` place the measured point on the tool. A frame that differs between sessions is returned once per session, with the session at the end of the name (`base_px_<session>`, `pEEx_1_<session>`, #295). They describe this setup, not the robot, so they are never in :meth:`joint_corrections` and `export_urdf` does not write them. To reproduce the calibrated measurements from an exported URDF, apply them outside it, e.g. `calc_updated_fkm(reloaded_model, ..., values, q, dict(calib_config, param_name=list(frames)))`. Frames given as known (`known_baseframe`/`known_tipframe`) are not fitted and not returned.
 
 Raises:
 
@@ -1667,7 +1715,10 @@ def metrology_frames(self) -> Dict[str, float]:
 
     ``base_*`` places the robot base in the measurement frame (mocap
     world, camera); ``pEE*``/``phiEE*`` place the measured point on the
-    tool. They describe this setup, not the robot, so they are never in
+    tool. A frame that differs between sessions is returned once per
+    session, with the session at the end of the name
+    (``base_px_<session>``, ``pEEx_1_<session>``, #295).
+    They describe this setup, not the robot, so they are never in
     :meth:`joint_corrections` and ``export_urdf`` does not write them.
     To reproduce the calibrated measurements from an exported URDF,
     apply them outside it, e.g. ``calc_updated_fkm(reloaded_model, ...,
@@ -2247,6 +2298,7 @@ def print_quality_report(self):
     print("=" * 70)
     print("  CALIBRATION QUALITY REPORT")
     print("=" * 70)
+    from figaroh.tools._report_common import excluded_samples, noise_ratio_text
     from figaroh.tools.stages import stages_line
 
     print(f"  Stages:       {stages_line(self)}")
@@ -2261,23 +2313,31 @@ def print_quality_report(self):
         f"Cost: {eval_['cost']:.6f}"
     )
     threshold = eval_.get("outlier_threshold")
+    max_angle = eval_.get("outlier_threshold_rotation")
+    limits = "position error > " + (
+        f"{threshold * 1e3:.1f} mm" if threshold is not None else "no threshold"
+    )
+    if max_angle is not None:
+        angle = f"attitude error > {np.degrees(max_angle):.2f} deg"
+        has_position = any(self.calib_config["measurability"][:3])
+        limits = f"{limits}, {angle}" if has_position else angle
     print(
         f"  Excluded:     {eval_['n_outliers']} "
         f"/ {self.calib_config['NbSample']} samples "
-        f"({eval_['outlier_percentage']:.1f}%), position error > "
-        + (f"{threshold * 1e3:.1f} mm" if threshold is not None else "no threshold")
+        f"({eval_['outlier_percentage']:.1f}%), {limits}"
     )
-    excluded = eval_.get("excluded_samples") or []
-    if excluded:
-        errors = eval_.get("excluded_sample_errors") or [float("nan")] * len(
-            excluded
-        )
+    samples = excluded_samples(eval_)
+    if samples and max_angle is None:
         print(
             "                "
-            + ", ".join(
-                f"#{i} ({e * 1e3:.1f} mm)" for i, e in zip(excluded, errors)
-            )
+            + ", ".join(f"#{s['sample']} ({s['position']})" for s in samples)
         )
+    elif samples:
+        for s in samples:
+            print(
+                f"                #{s['sample']}: {s['reason']} "
+                f"({s['position']}, {s['attitude']})"
+            )
 
     cond_label = eval_.get("condition_label", "unavailable")
     cond_num = eval_.get("condition_number", float("nan"))
@@ -2285,6 +2345,9 @@ def print_quality_report(self):
         print(f"  Condition:    {cond_num:.1f} ({cond_label})")
     else:
         print(f"  Condition:    {cond_label}")
+    noise = noise_ratio_text(eval_)
+    if noise:
+        print(f"  Noise:        {noise}")
 
     # ── Per-DOF residuals ──
     per_dof = eval_.get("per_dof_stats", {})
@@ -2434,6 +2497,30 @@ def print_quality_report(self):
     else:
         print("  Parameter correlations: none exceed |\u03c1| > 0.8")
 
+    # ── Compliance gains against their joint's offset (#293) ──
+    compliance = eval_.get("compliance")
+    if compliance:
+        print("-" * 70)
+        print("  Compliance gains, and correlation with the joint's offset:")
+        for c in compliance:
+            sd, rho = c["std_dev"], c["correlation"]
+            print(
+                f"    {c['name']:<30s} {c['value']:+.3e} \u00b1 "
+                f"{'n/a' if sd is None else format(sd, '.1e')}  \u03c1 = "
+                f"{'n/a' if rho is None else format(rho, '+.3f')}"
+            )
+
+    # ── Frames of each session (#295) ──
+    session_frames = eval_.get("session_frames")
+    if session_frames:
+        print("-" * 70)
+        print("  Frames per session (m, rad):")
+        for name in next(iter(session_frames.values())):
+            values = "  ".join(
+                f"{s}: {frames[name]:+.6f}" for s, frames in session_frames.items()
+            )
+            print(f"    {name:<12s} {values}")
+
     print("=" * 70)
     print()
 ```
@@ -2542,6 +2629,18 @@ def unified_to_legacy_config(robot, unified_calib_config) -> dict:
 
     # 7. Extract calibration parameters
     _extract_calibration_params(calib_config, robot, parameters)
+
+    # 7a. Known payloads that differ between postures (#294)
+    calib_config["payloads"] = parse_payload_table(
+        measurements.get("payloads"), robot.model, calib_config["actJoint_idx"]
+    )
+    if calib_config["payloads"] and not calib_config["non_geom"]:
+        logger.warning(
+            "measurements.payloads has no effect without "
+            "parameters.include_non_geometric"
+        )
+    # and frames that differ between measurement sessions (#295)
+    calib_config["sessions"] = parse_sessions(measurements.get("sessions"))
 
     # 7b. Extract eye-hand (camera) calibration frames, if enabled
     _extract_eye_hand_params(calib_config, unified_calib_config)
@@ -2802,7 +2901,7 @@ Side Effects
 Modifies calib_config["param_name"] in place by:
 
 - For full_params: Renames the base parameters the base frame replaces (`base_frame_absorbed_rows`, from `calculate_base_kinematics_regressor`) to the base frame parameters, and records them in `base_frame_row_names`. Without that key (a hand-built config), the first 6 structural base parameters (from `base_mapping_slice`, after any elastic `k_*` names) are renamed.
-- For joint_offset: Prepends base parameters to list
+- For joint_offset: Prepends base parameters to list With one base frame per session (#295), the first session's names take these places at full_params and the others are appended: moving every base together is what replaces the first joint's placement.
 
 Raises:
 
@@ -2834,19 +2933,25 @@ def add_base_name(calib_config):
           parameters (from ``base_mapping_slice``, after any elastic
           ``k_*`` names) are renamed.
         - For joint_offset: Prepends base parameters to list
+        With one base frame per session (#295), the first session's names
+        take these places at full_params and the others are appended: moving
+        every base together is what replaces the first joint's placement.
 
     Raises:
         ValueError: At full_params, if the base frame does not replace
             exactly six base parameters (some of its directions are not
             observed).
     """
+    base_names = base_frame_names(calib_config)
+    first, others = base_names[: len(BASE_TPL)], base_names[len(BASE_TPL) :]
     if calib_config["calib_model"] == "full_params":
         # the structural parameters start after any non-geometric names
         # (elastic k_*, #206); without them the slice starts at 0
         start, end = calib_config.get("base_mapping_slice", (0, 0))
         absorbed = calib_config.get("base_frame_absorbed_rows")
         if absorbed is None:
-            calib_config["param_name"][start : start + len(BASE_TPL)] = BASE_TPL
+            calib_config["param_name"][start : start + len(BASE_TPL)] = first
+            calib_config["param_name"].extend(others)
             return
         # renaming the first six by position dropped an independent
         # parameter when the selection grouped one of the first joint's
@@ -2858,17 +2963,18 @@ def add_base_name(calib_config):
                 "observe every base frame direction. Set known_baseframe."
             )
         names = calib_config["param_name"]
-        for row, base_name in zip(absorbed, BASE_TPL):
+        for row, base_name in zip(absorbed, first):
             names[names.index(row, start, end)] = base_name
+        names.extend(others)
         calib_config["base_frame_row_names"] = list(absorbed)
     elif calib_config["calib_model"] == "joint_offset":
-        calib_config["param_name"] = BASE_TPL + calib_config["param_name"]
+        calib_config["param_name"] = base_names + calib_config["param_name"]
         # base_mapping_slice is positional: prepending shifts it
         if "base_mapping_slice" in calib_config:
             start, end = calib_config["base_mapping_slice"]
             calib_config["base_mapping_slice"] = (
-                start + len(BASE_TPL),
-                end + len(BASE_TPL),
+                start + len(base_names),
+                end + len(base_names),
             )
 ```
 
@@ -2886,7 +2992,7 @@ Parameters:
 
 Side Effects
 
-Modifies calib_config["param_name"] in place by appending marker parameters in format: "{param_type}\_{marker_num}"
+Modifies calib_config["param_name"] in place by appending marker parameters in format: "{param_type}*{marker_num}", followed by "*" with one tool frame per session (#295)
 
 Source code in `src/figaroh/calibration/parameter.py`
 
@@ -2904,14 +3010,14 @@ def add_pee_name(calib_config):
 
     Side Effects:
         Modifies calib_config["param_name"] in place by appending marker
-        parameters in format: "{param_type}_{marker_num}"
+        parameters in format: "{param_type}_{marker_num}", followed by
+        "_{session}" with one tool frame per session (#295)
     """
-    PEE_names = []
-    for i in range(calib_config["NbMarkers"]):
-        for j, state in enumerate(calib_config["measurability"]):
-            if state:
-                PEE_names.extend(["{}_{}".format(EE_TPL[j], i + 1)])
-    calib_config["param_name"] = calib_config["param_name"] + PEE_names
+    calib_config["param_name"] = calib_config["param_name"] + [
+        n
+        for s in frame_labels(calib_config, "tool")
+        for n in _tool_names(calib_config, s)
+    ]
 ```
 
 ## `add_eemarker_frame(frame_name, p, rpy, model, data)`
@@ -3572,17 +3678,19 @@ where
 - `oMee`: start frame to end frame, through the updated kinematic chain (`full_params`/`joint_offset` geometric error parameters), optionally including joint elasticity when `calib_config["non_geom"]` is set — a per-joint compliance parameter (`ELAS_TPL`) that adds a gravity-torque-proportional deflection about that joint's own motion axis, then reverts it, on every sample.
 - `eeMf`: end frame to the measured marker frame (`EE_TPL` params), or identity if not estimated. With several markers (`NbMarkers` > 1, e.g. the points of one rigid body), each marker `k` has its own `eeMf_k` (`pEEx_k` ... `phiEEz_k`) on the same tool frame, and its rows follow marker `k - 1`'s (figaroh-plus#119).
 
+With `calib_config["sessions"]` (#295), `wMo` and/or `eeMf` are those of the sample's session, whose parameters are named `base_px_<session>` ... and `pEEx_<marker>_<session>` ...
+
 Parameters:
 
-| Name           | Type              | Description                                                                                                                                                                                                                                                                                                                                                                                               | Default    |
-| -------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `model`        | `Model`           | Robot model to update                                                                                                                                                                                                                                                                                                                                                                                     | *required* |
-| `data`         | `Data`            | Robot data                                                                                                                                                                                                                                                                                                                                                                                                | *required* |
-| `var`          | `ndarray`         | Parameter vector matching calib_config["param_name"]                                                                                                                                                                                                                                                                                                                                                      | *required* |
-| `q`            | `ndarray`         | Joint configurations matrix (n_samples, n_joints)                                                                                                                                                                                                                                                                                                                                                         | *required* |
-| `calib_config` | `dict`            | Calibration parameters containing: - calib_model: "full_params" or "joint_offset" - start_frame, end_frame: Frame names - base_to_ref_frame, ref_frame: Optional camera-style known chain anchor (eye-hand calibration); None to disable - non_geom: Whether to apply joint elasticity - actJoint_idx: Active joint indices - measurability: Active DOFs - NbMarkers: Number of markers on the tool frame | *required* |
-| `verbose`      | `int`             | Print update info. Defaults to 0.                                                                                                                                                                                                                                                                                                                                                                         | `0`        |
-| `backend`      | `DynamicsBackend` | If provided, routes forward kinematics and gravity calls through the backend abstraction.                                                                                                                                                                                                                                                                                                                 | `None`     |
+| Name           | Type              | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Default    |
+| -------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| `model`        | `Model`           | Robot model to update                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | *required* |
+| `data`         | `Data`            | Robot data                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | *required* |
+| `var`          | `ndarray`         | Parameter vector matching calib_config["param_name"]                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | *required* |
+| `q`            | `ndarray`         | Joint configurations matrix (n_samples, n_joints)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | *required* |
+| `calib_config` | `dict`            | Calibration parameters containing: - calib_model: "full_params" or "joint_offset" - start_frame, end_frame: Frame names - base_to_ref_frame, ref_frame: Optional camera-style known chain anchor (eye-hand calibration); None to disable - non_geom: Whether to apply joint elasticity - actJoint_idx: Active joint indices - measurability: Active DOFs - NbMarkers: Number of markers on the tool frame - payloads, sample_payload: Optional payload table and the label of each sample; their gravity torque is added to the robot's (joint elasticity only, #294) - sessions, session_labels, sample_session: Optional frames per session, the sessions with parameters, and the session of each sample (#295) | *required* |
+| `verbose`      | `int`             | Print update info. Defaults to 0.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `0`        |
+| `backend`      | `DynamicsBackend` | If provided, routes forward kinematics and gravity calls through the backend abstraction.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `None`     |
 
 Returns:
 
@@ -3630,6 +3738,10 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
           on the same tool frame, and its rows follow marker ``k - 1``'s
           (figaroh-plus#119).
 
+    With ``calib_config["sessions"]`` (#295), ``wMo`` and/or ``eeMf`` are
+    those of the sample's session, whose parameters are named
+    ``base_px_<session>`` ... and ``pEEx_<marker>_<session>`` ...
+
     Args:
         model (pin.Model): Robot model to update
         data (pin.Data): Robot data
@@ -3644,6 +3756,12 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
             - actJoint_idx: Active joint indices
             - measurability: Active DOFs
             - NbMarkers: Number of markers on the tool frame
+            - payloads, sample_payload: Optional payload table and the label
+              of each sample; their gravity torque is added to the robot's
+              (joint elasticity only, #294)
+            - sessions, session_labels, sample_session: Optional frames per
+              session, the sessions with parameters, and the session of each
+              sample (#295)
         verbose (int, optional): Print update info. Defaults to 0.
         backend (DynamicsBackend, optional): If provided, routes forward
             kinematics and gravity calls through the backend abstraction.
@@ -3672,64 +3790,58 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
             f"({len(var)} != {len(calib_config['param_name'])})"
         )
     param_dict = dict(zip(calib_config["param_name"], var))
+    # payload of each sample (#294); checked before the model is modified
+    payloads = posture_payload_entries(calib_config, backend)
+    # session of each sample (#295); None when the frames are shared
+    sessions = posture_sessions(calib_config, calib_config["NbSample"])
 
     # store parameter updated to the model
     updated_params = []
 
-    # check if baseframe and end--effector frame are known; with no
-    # parameters at all (nominal FK) neither is (#129)
-    base_param_incl = any("base" in key for key in param_dict)
-    ee_param_incl = any("EE" in key for key in param_dict)
+    def frame_from(names):
+        """SE3 of six parameters matched by exact name, absent ones being 0."""
+        found = [n for n in names if n in param_dict]
+        updated_params.extend(found)
+        if verbose == 1 and found:
+            logger.debug("Updating frame with {}".format(found))
+        if not found:
+            # known frame, or nominal FK without parameters (#129)
+            return pin.SE3.Identity()
+        return cartesian_to_SE3([param_dict.get(n, 0.0) for n in names])
 
     # kinematic chain
     start_f = calib_config["start_frame"]
     end_f = calib_config["end_frame"]
 
-    # 1/ calc transformation from the world frame to start frame: wMo
+    # 1/ calc transformation from the world frame to start frame: wMo,
+    # one per session or a single one under the label None
+    base_frames = {
+        s: frame_from([session_name(n, s) for n in BASE_TPL])
+        for s in frame_labels(calib_config, "base")
+    }
+    base_per_session = None not in base_frames
     base_to_ref_frame = calib_config.get("base_to_ref_frame")
-    cam_to_ref = None
     if base_to_ref_frame is not None:
         # known chain anchor + unknown camera/ref pose (e.g. eye-hand calib);
         # wMo = b_to_cam * cam_to_ref is formed per sample below, since the
         # chain to the camera can move between samples (head camera, #217)
         start_f = calib_config["ref_frame"]
-        base_tf = np.zeros(6)
-        for key in param_dict.keys():
-            for base_id, base_ax in enumerate(BASE_TPL):
-                if base_ax in key:
-                    base_tf[base_id] = param_dict[key]
-                    updated_params.append(key)
-        ref_to_cam = cartesian_to_SE3(base_tf)
-        cam_to_ref = ref_to_cam.actInv(pin.SE3.Identity())
-        wMo = None
-    elif base_param_incl:
-        # fully unknown world (measurement) frame to start frame transform
-        base_tf = np.zeros(6)
-        for key in param_dict.keys():
-            for base_id, base_ax in enumerate(BASE_TPL):
-                if base_ax in key:
-                    base_tf[base_id] = param_dict[key]
-                    updated_params.append(key)
-
-        wMo = cartesian_to_SE3(base_tf)
-    else:
-        wMo = pin.SE3.Identity()
+        cams_to_ref = {
+            s: ref_to_cam.actInv(pin.SE3.Identity())
+            for s, ref_to_cam in base_frames.items()
+        }
 
     # 2/ calculate transformation from the end frame to each marker frame,
     # if not known: eeMf (one per marker, identity when not estimated)
     n_markers = calib_config["NbMarkers"]
-    eeMf = [pin.SE3.Identity()] * n_markers
-    if ee_param_incl:
-        for marker_idx in range(1, n_markers + 1):
-            pee = np.zeros(6)
-            for axis_pee_id, axis_pee in enumerate(EE_TPL):
-                key = "{}_{}".format(axis_pee, marker_idx)
-                if key in param_dict:
-                    if verbose == 1:
-                        logger.debug("Updating marker frame with [{}]".format(key))
-                    pee[axis_pee_id] += param_dict[key]
-                    updated_params.append(key)
-            eeMf[marker_idx - 1] = cartesian_to_SE3(pee)
+    tool_frames = {
+        s: [
+            frame_from([session_name(f"{e}_{k + 1}", s) for e in EE_TPL])
+            for k in range(n_markers)
+        ]
+        for s in frame_labels(calib_config, "tool")
+    }
+    tool_per_session = None not in tool_frames
 
     # 3/ calculate transformation from start frame to end frame of kinematic chain using updated model: oMee
 
@@ -3830,6 +3942,8 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
                 tau = backend.compute_gravity_vector(q_[i, :])
             else:
                 tau = pin.computeGeneralizedGravity(model, data, q_[i, :])
+            if payloads:
+                tau = tau + payload_gravity_torque(model, data, q_[i, :], payloads[i])
 
             geometric_placements = {
                 j_id: model.jointPlacements[j_id].copy() for j_id in elastic_map
@@ -3862,14 +3976,18 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
 
         # camera anchor from this sample's kinematics, the same data.oMf
         # as oMee (#217)
-        if cam_to_ref is not None:
+        base_session = sessions[i] if base_per_session else None
+        if base_to_ref_frame is not None:
             b_to_cam = get_rel_transform(
                 model, data, calib_config["start_frame"], base_to_ref_frame
             )
-            wMo = b_to_cam * cam_to_ref
+            wMo = b_to_cam * cams_to_ref[base_session]
+        else:
+            wMo = base_frames[base_session]
 
         # calculate transformation from world frame to each marker frame
         wMee = wMo * oMee
+        eeMf = tool_frames[sessions[i] if tool_per_session else None]
         for k, eeMf_k in enumerate(eeMf):
             wMf = wMee * eeMf_k
             trans = wMf.translation.tolist()
@@ -4515,6 +4633,8 @@ With nominal joint parameters, the measured marker satisfies `P_i = R_b (p_i + R
 
 With several markers (`NbMarkers` > 1, points of one rigid body, figaroh-plus#119), each has its own `t_tip_k` and the base frame is fitted to all of them; orientations, if measured, are not used then and tip rotations are guessed as zero.
 
+With frames per session (#295), each base (tip) frame is fitted to its own session's samples, and a shared one to all of them.
+
 Only applies to markers whose position is fully measured, with the base frame estimated directly (`base_*` parameters, no camera `base_to_ref_frame` anchor). Otherwise returns an empty dict.
 
 Parameters:
@@ -4553,6 +4673,9 @@ def estimate_frames_closed_form(model, data, q, PEE, calib_config, n_iter=50):
     fitted to all of them; orientations, if measured, are not used then and
     tip rotations are guessed as zero.
 
+    With frames per session (#295), each base (tip) frame is fitted to its
+    own session's samples, and a shared one to all of them.
+
     Only applies to markers whose position is fully measured, with the
     base frame estimated directly (``base_*`` parameters, no camera
     ``base_to_ref_frame`` anchor). Otherwise returns an empty dict.
@@ -4573,12 +4696,15 @@ def estimate_frames_closed_form(model, data, q, PEE, calib_config, n_iter=50):
     meas = list(calib_config["measurability"])
     n_markers = calib_config.get("NbMarkers", 1)
     if (
-        not any(n in names for n in BASE_TPL)
+        not any(n in names for n in base_frame_names(calib_config))
         or calib_config.get("base_to_ref_frame") is not None
         or not all(meas[:3])
     ):
         return {}
     n = len(q)
+    # one group of samples per base frame and per tip frame
+    bases = session_groups(calib_config, "base", n)
+    tools = session_groups(calib_config, "tool", n)
     M = np.asarray(PEE, dtype=float).reshape(n_markers, sum(meas), n)
     P = np.transpose(M[:, :3], (0, 2, 1))  # (n_markers, n, 3)
     orient = n_markers == 1 and len(meas) == 6 and all(meas[3:6])
@@ -4593,41 +4719,64 @@ def estimate_frames_closed_form(model, data, q, PEE, calib_config, n_iter=50):
         )
         R[i], p[i] = T.rotation, T.translation
 
-    tip_pos = [
-        any(f"{e}_{k + 1}" in names for e in EE_TPL[:3]) for k in range(n_markers)
+    def tip_name(e, k, h):
+        return session_name(f"{e}_{k + 1}", tools[h][0])
+
+    tip_rot = orient and any(tip_name(e, 0, 0) in names for e in EE_TPL[3:])
+    # per base group g, and per tip group h and marker k
+    R_b, t_b = np.tile(np.eye(3), (len(bases), 1, 1)), np.zeros((len(bases), 3))
+    R_tip = np.tile(np.eye(3), (len(tools), 1, 1))
+    t_tip = np.zeros((len(tools), n_markers, 3))
+    free = [
+        (h, k)
+        for h in range(len(tools))
+        for k in range(n_markers)
+        if any(tip_name(e, k, h) in names for e in EE_TPL[:3])
     ]
-    tip_rot = orient and any(f"{e}_1" in names for e in EE_TPL[3:])
-    R_b, R_tip = np.eye(3), np.eye(3)
-    t_b, t_tip = np.zeros(3), np.zeros((n_markers, 3))
-    free = [k for k in range(n_markers) if tip_pos[k]]
+    tool_of = np.zeros(n, dtype=int)
+    for h, (_, idx) in enumerate(tools):
+        tool_of[idx] = h
+    bR, bp = np.empty((n, 3, 3)), np.empty((n, 3))  # in the measurement frame
     for _ in range(n_iter):
-        if orient:
-            R_b = _chordal_mean(R_meas @ np.transpose(R @ R_tip, (0, 2, 1)))
-            if tip_rot:
-                R_tip = _chordal_mean(np.transpose(R_b @ R, (0, 2, 1)) @ R_meas)
-        else:
-            source = np.concatenate([p + R @ t_tip[k] for k in range(n_markers)])
-            R_b = _kabsch(source, P.reshape(-1, 3))
+        for g, (_, idx) in enumerate(bases):
+            if orient:
+                RT = R[idx] @ R_tip[tool_of[idx]]
+                R_b[g] = _chordal_mean(R_meas[idx] @ np.transpose(RT, (0, 2, 1)))
+            else:
+                source = [
+                    p[idx] + (R[idx] @ t_tip[tool_of[idx], k, :, None])[..., 0]
+                    for k in range(n_markers)
+                ]
+                R_b[g] = _kabsch(np.concatenate(source), P[:, idx].reshape(-1, 3))
+            bR[idx], bp[idx] = R_b[g] @ R[idx], p[idx] @ R_b[g].T
+        if tip_rot:
+            for h, (_, idx) in enumerate(tools):
+                R_tip[h] = _chordal_mean(np.transpose(bR[idx], (0, 2, 1)) @ R_meas[idx])
         # P_k,i - R_b p_i = R_b R_i t_tip_k + t_b, linear in (t_tip_k, t_b);
         # tips not estimated stay at 0
-        rhs = (P - (p @ R_b.T)[None]).reshape(-1)
-        A = np.zeros((n_markers, n, 3, 3 * len(free) + 3))
-        for col, k in enumerate(free):
-            A[k, :, :, 3 * col : 3 * col + 3] = R_b @ R
-        A[:, :, :, -3:] = np.eye(3)
+        rhs = (P - bp[None]).reshape(-1)
+        A = np.zeros((n_markers, n, 3, 3 * (len(free) + len(bases))))
+        for col, (h, k) in enumerate(free):
+            idx = tools[h][1]
+            A[k, idx, :, 3 * col : 3 * col + 3] = bR[idx]
+        for g, (_, idx) in enumerate(bases):
+            col = 3 * (len(free) + g)
+            A[:, idx, :, col : col + 3] = np.eye(3)
         sol = np.linalg.lstsq(A.reshape(-1, A.shape[-1]), rhs, rcond=None)[0]
-        for col, k in enumerate(free):
-            t_tip[k] = sol[3 * col : 3 * col + 3]
-        t_b = sol[-3:]
+        sol = sol.reshape(-1, 3)
+        for col, (h, k) in enumerate(free):
+            t_tip[h, k] = sol[col]
+        t_b = sol[len(free) :]
 
-    values = np.concatenate([t_b, pin.rpy.matrixToRpy(R_b)])
-    guess = {n_: v for n_, v in zip(BASE_TPL, values) if n_ in names}
-    for k in range(n_markers):
-        tip = np.concatenate([t_tip[k], pin.rpy.matrixToRpy(R_tip)])
-        for e, v in zip(EE_TPL, tip):
-            if f"{e}_{k + 1}" in names:
-                guess[f"{e}_{k + 1}"] = v
-    return guess
+    guess = {}
+    for g, (s, _) in enumerate(bases):
+        values = np.concatenate([t_b[g], pin.rpy.matrixToRpy(R_b[g])])
+        guess.update({session_name(e, s): v for e, v in zip(BASE_TPL, values)})
+    for h in range(len(tools)):
+        for k in range(n_markers):
+            tip = np.concatenate([t_tip[h, k], pin.rpy.matrixToRpy(R_tip[h])])
+            guess.update({tip_name(e, k, h): v for e, v in zip(EE_TPL, tip)})
+    return {name: v for name, v in guess.items() if name in names}
 ```
 
 ## `measurement_jacobian(model, data, var, q, calib_config, step=1e-06)`
@@ -4881,7 +5030,9 @@ Choosing which calibration parameters to estimate, and how (#113).
 
 `structural` (default) The structural base parameters from random configurations, then the data-level elimination of frame-absorbed parameters (#102). Unchanged behaviour. `structural_selection` picks how the independent columns are chosen among exactly dependent ones: `lapack` (default) takes the largest residual first, so the selected names follow the random draw (`random_seed`); `ordered` takes the first independent columns in joint order, which is the same for every draw (#204). `excitation` Start from every joint parameter of the calibration level, drop exact dependencies on the measured postures, then remove, one at a time, the parameter whose predicted standard error is largest relative to its expected size, while that ratio exceeds `excitation_k`. Kept parameters are estimated freely. `map` Estimate every joint parameter with a zero-mean Gaussian prior of the given expected sizes (`priors`). Weakly excited directions stay near nominal; nothing is dropped. `map_cv` `map` with the prior sizes scaled by a factor chosen by k-fold cross-validation over the training postures (optionally one factor per parameter group). Needs no robot-specific sizes. `cv_subset` Nested parameter sets in the `excitation` removal order; the set size is chosen by k-fold cross-validation over the training postures.
 
-Nuisance parameters are always estimated freely (no prior): by default the base and tool frames, or what the calibrator's :meth:`~BaseCalibration.nuisance_param_names` returns (#210). Noise is `noise_std` in the units of the cost function's measurement residuals (metres for position unless the robot's cost function weights them), or, when `None`, estimated from a free fit of the identifiable parameters. `noise_std` may also be one value per measurement component, given or estimated (`per_component`); the measurement residuals are then whitened before the fit, the prior weighting and the covariance (#215). That fit also gives `excitation` and `cv_subset` their Jacobian; it is skipped for `map` and `map_cv` when `noise_std` is given, and a fit that stops unconverged is logged and reported as `prelim_converged` (#211). Selection runs once, in :meth:`BaseCalibration.create_param_list`; the choices and diagnostics are stored in `calib_config["estimation_report"]`. See the guide `docs/source/concepts/calibration_estimation.md`.
+With `include_non_geometric` every method also estimates one compliance gain `k_<axis>_<joint>` per active joint (#293). Outside `structural` the gains are candidates like the joint parameters, and their expected size `priors.compliance` must be given: it has no default, because a plausible value depends on the robot.
+
+Nuisance parameters are always estimated freely (no prior): by default the base and tool frames, or what the calibrator's :meth:`~BaseCalibration.nuisance_param_names` returns (#210). Noise is `noise_std` in the units of the cost function's measurement residuals (metres for position unless the robot's cost function weights them), or, when `None`, estimated from a free fit of the identifiable parameters. `noise_std` may also be one value per measurement component, given or estimated (`per_component`); the measurement residuals are then whitened before the fit, the prior weighting and the covariance (#215). `per_posture` takes one value per posture and component from the data (CSV columns `std_x1`, ...); it also weights the `structural` fit, which reads no other `noise_std` (#297). That fit also gives `excitation` and `cv_subset` their Jacobian; it is skipped for `map` and `map_cv` when `noise_std` is given, and a fit that stops unconverged is logged and reported as `prelim_converged` (#211). Selection runs once, in :meth:`BaseCalibration.create_param_list`; the choices and diagnostics are stored in `calib_config["estimation_report"]`. See the guide `docs/source/concepts/calibration_estimation.md`.
 
 ## `EstimationError`
 
@@ -4908,6 +5059,7 @@ def settings(calib_config: dict) -> dict:
     unknown = set(out["priors"]) - set(GROUPS)
     if unknown:
         raise EstimationError(f"unknown prior groups {sorted(unknown)}")
+    out["priors"] = {g: _prior_size(g, v) for g, v in out["priors"].items()}
     if out["structural_selection"] not in STRUCTURAL_SELECTIONS:
         raise EstimationError(
             "estimation.structural_selection must be one of "
@@ -4941,7 +5093,7 @@ def n_components(calib) -> int:
 
 Measurement rows of `rows` (residuals or Jacobian) whitened.
 
-Off (`rows` returned as is) unless `configure` set unequal per-component noise (`calib_config["measurement_noise_std"]`). The first `len(PEE_measured)` rows, DOF-major, are scaled by `ref / sigma_c` of their component, with `ref` the smallest sigma (`measurement_noise_ref`): the problem keeps one noise level `ref` for the priors and the covariance. With per-sample rotations (`calib.noise_rotation`, R_i) the sensor-frame covariance Sigma = diag(sigma\*\*2) becomes R_i Sigma R_i^T, and sample i's rows are multiplied by ref * R_i diag(1/sigma) R_i^T. Later rows are unchanged. `sigma` and `ref` override the configured values.
+Off (`rows` returned as is) unless unequal noise is set (`calib_config["measurement_noise_std"]`): one value per component, or `per_posture` for those of `calib.sample_noise_std` (#297). The first `len(PEE_measured)` rows, DOF-major, are scaled by `ref / sigma` of their component, with `ref` the smallest sigma (`measurement_noise_ref`): the problem keeps one noise level `ref` for the priors and the covariance. With per-sample rotations (`calib.noise_rotation`, R_i) the sensor-frame covariance Sigma = diag(sigma\*\*2) becomes R_i Sigma R_i^T, and sample i's rows are multiplied by ref * R_i diag(1/sigma) R_i^T. Later rows are unchanged. `sigma` and `ref` override the configured values.
 
 Source code in `src/figaroh/calibration/estimation.py`
 
@@ -4949,10 +5101,11 @@ Source code in `src/figaroh/calibration/estimation.py`
 def whiten(calib, rows, sigma=None, ref=None):
     """Measurement rows of ``rows`` (residuals or Jacobian) whitened.
 
-    Off (``rows`` returned as is) unless ``configure`` set unequal
-    per-component noise (``calib_config["measurement_noise_std"]``). The
+    Off (``rows`` returned as is) unless unequal noise is set
+    (``calib_config["measurement_noise_std"]``): one value per component, or
+    ``per_posture`` for those of ``calib.sample_noise_std`` (#297). The
     first ``len(PEE_measured)`` rows, DOF-major, are scaled by
-    ``ref / sigma_c`` of their component, with ``ref`` the smallest sigma
+    ``ref / sigma`` of their component, with ``ref`` the smallest sigma
     (``measurement_noise_ref``): the problem keeps one noise level ``ref``
     for the priors and the covariance. With per-sample rotations
     (``calib.noise_rotation``, R_i) the sensor-frame covariance
@@ -4966,11 +5119,14 @@ def whiten(calib, rows, sigma=None, ref=None):
         ref = cfg.get("measurement_noise_ref")
     if sigma is None:
         return rows
-    sigma = np.asarray(sigma, dtype=float)
+    if isinstance(sigma, str):  # PER_POSTURE
+        sigma = calib.sample_noise_std
+    # (components, 1 or samples)
+    sigma = np.atleast_2d(np.asarray(sigma, dtype=float)).T
     rows = np.array(rows, dtype=float)
     n, c = cfg["NbSample"], len(sigma)
     head = rows[: n * c].reshape((c, n) + rows.shape[1:])
-    scale = (ref / sigma).reshape((c, 1) + (1,) * (head.ndim - 2))
+    scale = (ref / sigma).reshape(sigma.shape + (1,) * (head.ndim - 2))
     R = _noise_rotation(calib)
     if R is None:
         head = head * scale
@@ -5013,6 +5169,151 @@ def component_noise(calib, residuals, n_params) -> np.ndarray:
     return np.sqrt(np.sum(r**2, axis=1) / dof)
 ```
 
+## `reads_posture_noise(calib_config)`
+
+Whether `estimation.noise_std` is `per_posture` (#297).
+
+Source code in `src/figaroh/calibration/estimation.py`
+
+```
+def reads_posture_noise(calib_config) -> bool:
+    """Whether ``estimation.noise_std`` is ``per_posture`` (#297)."""
+    noise = (calib_config.get("estimation") or {}).get("noise_std")
+    return isinstance(noise, str) and noise == PER_POSTURE
+```
+
+## `posture_noise(observations, path)`
+
+Noise of each valid posture, (postures, components), from the data.
+
+Raises:
+
+| Type              | Description                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `EstimationError` | a column is missing, or a value is not a positive number. CSV rows are counted from 0 after the header, like del_list. |
+
+Source code in `src/figaroh/calibration/estimation.py`
+
+```
+def posture_noise(observations, path) -> np.ndarray:
+    """Noise of each valid posture, (postures, components), from the data.
+
+    Raises:
+        EstimationError: a column is missing, or a value is not a positive
+            number. CSV rows are counted from 0 after the header, like
+            ``del_list``.
+    """
+    columns = [
+        (i, d, f"std_{DOF[d]}{point}")
+        for i, point in enumerate(observations.point_names)
+        for d in range(6)
+        if observations.measurability[i, d]
+    ]
+    std = observations.noise_std
+    if std is None:
+        std = np.full(observations.values.shape, np.nan)
+    absent = [name for i, d, name in columns if np.all(np.isnan(std[:, i, d]))]
+    if absent:
+        raise EstimationError(
+            f"{path}: estimation.noise_std is '{PER_POSTURE}' but the columns "
+            f"{absent} are missing or empty"
+        )
+    keep = observations.mask
+    values = np.column_stack([std[keep, i, d] for i, d, _ in columns])
+    bad = [
+        f"row {observations.sample_index[keep][s]}: {columns[c][2]} = {values[s, c]:g}"
+        for s, c in np.argwhere(~(np.isfinite(values) & (values > 0)))
+    ]
+    if bad:
+        more = f" and {len(bad) - 10} more" if len(bad) > 10 else ""
+        raise EstimationError(
+            f"{path}: the measurement noise must be a positive number in CSV "
+            f"{', '.join(bad[:10])}{more} (rows counted from 0 after the header)"
+        )
+    return values
+```
+
+## `weight_structural(calib)`
+
+Weight the `structural` fit by the noise per posture (#297).
+
+Nothing changes for any other `noise_std`, which this method does not read. The other methods set their noise in :func:`configure`.
+
+Source code in `src/figaroh/calibration/estimation.py`
+
+```
+def weight_structural(calib) -> None:
+    """Weight the ``structural`` fit by the noise per posture (#297).
+
+    Nothing changes for any other ``noise_std``, which this method does not
+    read. The other methods set their noise in :func:`configure`.
+    """
+    cfg = calib.calib_config
+    if settings(cfg)["method"] != "structural":
+        return
+    for key in _NOISE_KEYS:
+        cfg.pop(key, None)
+    if reads_posture_noise(cfg):
+        _noise_rotation(calib, n_components(calib))
+        cfg["measurement_noise_stated"] = _set_posture_noise(calib)
+```
+
+## `noise_ratio(calib, result)`
+
+Observed over stated measurement noise after a fit (#297).
+
+`None` when the fit used no stated noise. The squared residuals, in units of the stated noise, are divided by the degrees of freedom the fit leaves them, `sum(1 - h)` with `h` the leverage of each row: the number of rows minus that of parameters in a free fit, more with priors. The expected ratio is 1; unmodelled errors raise it.
+
+Returns:
+
+| Type             | Description                                                    |
+| ---------------- | -------------------------------------------------------------- |
+| `Optional[dict]` | {"overall": ratio, "per_component": [ratio, ...]}, nan without |
+| `Optional[dict]` | degrees of freedom.                                            |
+
+Source code in `src/figaroh/calibration/estimation.py`
+
+```
+def noise_ratio(calib, result) -> Optional[dict]:
+    """Observed over stated measurement noise after a fit (#297).
+
+    ``None`` when the fit used no stated noise. The squared residuals, in
+    units of the stated noise, are divided by the degrees of freedom the fit
+    leaves them, ``sum(1 - h)`` with ``h`` the leverage of each row: the number
+    of rows minus that of parameters in a free fit, more with priors. The
+    expected ratio is 1; unmodelled errors raise it.
+
+    Returns:
+        ``{"overall": ratio, "per_component": [ratio, ...]}``, ``nan`` without
+        degrees of freedom.
+    """
+    stated = calib.calib_config.get("measurement_noise_stated")
+    if stated is None:
+        return None
+    m, c = len(calib.PEE_measured), n_components(calib)
+    J = np.asarray(result.jac)
+    kept = np.ones(m, dtype=bool)
+    excluded = getattr(calib, "_excluded_rows", None)
+    if excluded is not None:
+        kept[excluded] = False
+    # columns scaled first: metres, radians and compliance gains differ widely
+    size = np.linalg.norm(J, axis=0)
+    U, s, _ = np.linalg.svd(J / np.where(size > 0, size, 1.0), full_matrices=False)
+    U = U[:m, s > s[0] * max(J.shape) * np.finfo(float).eps]
+    leverage = np.sum(U**2, axis=1)
+    free = np.where(kept, 1.0 - leverage, 0.0).reshape(c, -1).sum(axis=1)
+    square = np.where(kept, np.asarray(result.fun)[:m] / stated, 0.0) ** 2
+    square = square.reshape(c, -1).sum(axis=1)
+
+    def ratio(total, dof):
+        return float(np.sqrt(total / dof)) if dof > 1e-6 else float("nan")
+
+    return {
+        "overall": ratio(square.sum(), free.sum()),
+        "per_component": [ratio(s, f) for s, f in zip(square, free)],
+    }
+```
+
 ## `joint_candidates(model, calib_config)`
 
 Every joint parameter of the calibration level, in joint order.
@@ -5030,15 +5331,42 @@ def joint_candidates(model, calib_config: dict) -> List[str]:
     return [by_joint[j] for j in act if j in by_joint]
 ```
 
+## `compliance_candidates(calib)`
+
+One compliance gain per active joint, or none without `non_geom`.
+
+Source code in `src/figaroh/calibration/estimation.py`
+
+```
+def compliance_candidates(calib) -> List[str]:
+    """One compliance gain per active joint, or none without ``non_geom``."""
+    if not calib.calib_config.get("non_geom"):
+        return []
+    return _build_elastic_param_names(calib, calib.calib_config["actJoint_idx"])
+```
+
 ## `prior_group(name, model)`
 
 Prior group of a parameter name; `None` for frame parameters.
+
+Raises:
+
+| Type              | Description                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| `EstimationError` | The name is neither a frame, a joint nor a compliance parameter, so it has no expected size. |
 
 Source code in `src/figaroh/calibration/estimation.py`
 
 ```
 def prior_group(name: str, model) -> Optional[str]:
-    """Prior group of a parameter name; ``None`` for frame parameters."""
+    """Prior group of a parameter name; ``None`` for frame parameters.
+
+    Raises:
+        EstimationError: The name is neither a frame, a joint nor a
+            compliance parameter, so it has no expected size.
+    """
+    if _is_compliance(name):
+        return COMPLIANCE
     if name.startswith("base_") or "EE" in name:
         return None
     if name.startswith("d_"):
@@ -5051,7 +5379,9 @@ def prior_group(name: str, model) -> Optional[str]:
         return "rotation" if kind.startswith("phi") else "translation"
     if name.startswith("offsetP"):
         return "prismatic_offset"
-    return "joint_offset"
+    if name.startswith("offset"):
+        return "joint_offset"
+    raise EstimationError(f"parameter '{name}' belongs to no prior group")
 ```
 
 ## `prior_std(names, model, priors, nuisance=())`
@@ -5099,6 +5429,56 @@ def check_nuisance(J, names, nuisance, tol, where="on this data") -> None:
         )
 ```
 
+## `check_sessions(J, names, calib_config, samples=None, tol=0.0001, where='')`
+
+Raise when a session's own postures do not determine its frames (#295).
+
+A session needs more measured values than it has frame parameters of its own, or it says nothing about the joints and its fit cannot be checked.
+
+Parameters:
+
+| Name      | Type | Description                                                     | Default    |
+| --------- | ---- | --------------------------------------------------------------- | ---------- |
+| `J`       |      | measurement Jacobian over names, DOF-major rows of every sample | *required* |
+| `samples` |      | the samples to use; all by default                              | `None`     |
+
+Source code in `src/figaroh/calibration/estimation.py`
+
+```
+def check_sessions(J, names, calib_config, samples=None, tol=1e-4, where="") -> None:
+    """Raise when a session's own postures do not determine its frames (#295).
+
+    A session needs more measured values than it has frame parameters of its
+    own, or it says nothing about the joints and its fit cannot be checked.
+
+    Args:
+        J: measurement Jacobian over ``names``, DOF-major rows of every sample
+        samples: the samples to use; all by default
+    """
+    if not per_session_frames(calib_config):
+        return
+    n = calib_config["NbSample"]
+    labels = posture_sessions(calib_config, n)
+    samples = np.arange(n) if samples is None else np.asarray(samples)
+    for s in calib_config["session_labels"]:
+        own = [p for p in session_frame_names(calib_config, s) if p in names]
+        idx = samples[labels[samples] == s]
+        rows = _sample_rows(n, J.shape[0] // n, idx)
+        dependent = []
+        if len(rows) > len(own):
+            Js = J[np.ix_(rows, [names.index(p) for p in own])]
+            _, dependent = select_identifiable_parameters(Js, own, tol=tol)
+        if own and (dependent or len(rows) <= len(own)):
+            why = f"; not determined: {dependent}" if dependent else ""
+            raise SessionError(
+                f"session '{s}' has too few or too similar postures{where}: "
+                f"{len(idx)} posture(s), {len(rows)} measured values, for the "
+                f"{len(own)} parameters of its own frames "
+                f"({', '.join(per_session_frames(calib_config))}){why}. Add "
+                "postures or leave the session out"
+            )
+```
+
 ## `identifiable(calib, names, nuisance, tol)`
 
 Drop exact dependencies on the measured postures (nuisance kept).
@@ -5117,6 +5497,14 @@ def identifiable(calib, names, nuisance, tol):
     """
     x0 = _start(calib, names)
     J = calib.measurement_jacobian(names, x0)
+    for i, name in enumerate(names):
+        # normalised, a column of rounding noise would look independent
+        if (
+            name not in nuisance
+            and _is_compliance(name)
+            and np.linalg.norm(J[:, i]) < _ZERO_COMPLIANCE_COLUMN
+        ):
+            J[:, i] = 0.0
     check_nuisance(J, names, nuisance, tol)
     kept, _ = select_identifiable_parameters(J, names, nuisance, tol=tol)
     return kept, J
@@ -5161,7 +5549,7 @@ def excitation_order(J, names, frames, prior, noise, k=None):
 
 Set `param_name` and prior weights for a non-structural method.
 
-The candidates are every joint parameter of the calibration level plus the calibrator's nuisance parameters (:meth:`BaseCalibration.nuisance_param_names`, by default the unknown base and tool frames), which get no prior. A calibrator with its own measurement model (not an end-effector pose) works here when it keeps this contract (#210):
+The candidates are every joint parameter of the calibration level, the compliance gains with `include_non_geometric` (#293), and the calibrator's nuisance parameters (:meth:`BaseCalibration.nuisance_param_names`, by default the unknown base and tool frames), which get no prior. A calibrator with its own measurement model (not an end-effector pose) works here when it keeps this contract (#210):
 
 - the first `len(PEE_measured)` entries of `cost_function` are the measurement residuals, laid out DOF-major (all samples of the first measured component, then the next), with no regularisation rows appended (use priors, #120); later rows are ignored;
 - parameters are read by name from `calib_config["param_name"]`, which this function changes;
@@ -5175,8 +5563,9 @@ Source code in `src/figaroh/calibration/estimation.py`
 def configure(calib) -> dict:
     """Set ``param_name`` and prior weights for a non-structural method.
 
-    The candidates are every joint parameter of the calibration level plus
-    the calibrator's nuisance parameters
+    The candidates are every joint parameter of the calibration level, the
+    compliance gains with ``include_non_geometric`` (#293), and the
+    calibrator's nuisance parameters
     (:meth:`BaseCalibration.nuisance_param_names`, by default the unknown
     base and tool frames), which get no prior. A calibrator with its own
     measurement model (not an end-effector pose) works here when it keeps
@@ -5200,10 +5589,12 @@ def configure(calib) -> dict:
     """
     cfg = calib.calib_config
     est = settings(cfg)
-    if cfg.get("non_geom"):
+    if cfg.get("non_geom") and COMPLIANCE not in est["priors"]:
         raise EstimationError(
-            f"estimation.method '{est['method']}' does not support "
-            "include_non_geometric; use 'structural'"
+            f"estimation.method '{est['method']}' with include_non_geometric "
+            f"needs estimation.priors.{COMPLIANCE}: the expected size of a "
+            "joint compliance, in rad/(N m) for a revolute joint and m/N for a "
+            "prismatic one. It has no default because it depends on the robot"
         )
     if not (hasattr(calib, "q_measured") and hasattr(calib, "PEE_measured")):
         raise EstimationError(
@@ -5211,14 +5602,15 @@ def configure(calib) -> dict:
             "postures: load the data before create_param_list()"
         )
     model = calib.model
-    candidates = joint_candidates(model, cfg)
+    candidates = joint_candidates(model, cfg) + compliance_candidates(calib)
     nuisance = list(calib.nuisance_param_names())
     clash = sorted(set(nuisance) & set(candidates))
     if clash:
         raise EstimationError(f"nuisance parameters {clash} are joint parameters")
     # base frame first, the other nuisance parameters last: the layout the
     # robot cost functions read
-    head = [n for n in nuisance if n in BASE_TPL]
+    base = base_frame_names(cfg)
+    head = [n for n in nuisance if n in base]
     all_names = head + candidates + [n for n in nuisance if n not in head]
     cfg["param_name"] = list(all_names)
     for key in _BASE_MAPPING_KEYS + _NOISE_KEYS:
@@ -5232,9 +5624,17 @@ def configure(calib) -> dict:
     n_comp = n_components(calib)
     rotation = _noise_rotation(calib, n_comp)
     noise, noise_source = est["noise_std"], "given"
-    per_component = isinstance(noise, str)
+    per_component = isinstance(noise, str) and noise == PER_COMPONENT
+    per_posture = isinstance(noise, str) and noise == PER_POSTURE
     sigma = None  # one noise per component, when not one scalar
-    if not per_component and np.ndim(noise) == 1:
+    if per_posture:
+        noise = _set_posture_noise(calib)
+        noise_source = "given per posture"
+        sigma = np.asarray(calib.sample_noise_std, dtype=float)
+        # equal postures are one noise per component
+        per_posture = cfg.get("measurement_noise_std") == PER_POSTURE
+        sigma = sigma if per_posture else sigma[0]
+    elif not per_component and np.ndim(noise) == 1:
         sigma = np.asarray(noise, dtype=float)
         if len(sigma) != n_comp:
             raise EstimationError(
@@ -5242,6 +5642,8 @@ def configure(calib) -> dict:
                 f"measurements have {n_comp} components per sample"
             )
         noise = _set_component_noise(cfg, sigma)
+    if not (noise is None or per_component):
+        cfg["measurement_noise_stated"] = noise
     dof = n_meas - len(ident)
     if (noise is None or per_component) and dof <= 0:
         raise EstimationError(
@@ -5294,8 +5696,13 @@ def configure(calib) -> dict:
         "nuisance": nuisance,
         "dependent": [n for n in all_names if n not in ident],
         # one value, or one per measurement component (then whitened
-        # to the smallest, ``noise_std_ref``)
-        "noise_std": [float(v) for v in sigma] if whitened else noise,
+        # to the smallest, ``noise_std_ref``); the range over the postures
+        # is in ``noise_std_min`` and ``noise_std_max``
+        "noise_std": (
+            PER_POSTURE
+            if per_posture
+            else [float(v) for v in sigma] if whitened else noise
+        ),
         "noise_source": noise_source,
         "priors": est["priors"],
         # None: the free fit did not run
@@ -5305,18 +5712,28 @@ def configure(calib) -> dict:
     if whitened:
         report["noise_std_ref"] = noise
         report["noise_rotated"] = rotation is not None
+    if per_posture:
+        report["noise_std_min"] = sigma.min(axis=0).tolist()
+        report["noise_std_max"] = sigma.max(axis=0).tolist()
 
     def weights(names, scale=None):
         scale = scale or {}
         s = np.array(
-            [prior_of[n] * scale.get(prior_group(n, model), 1.0) for n in names]
+            [
+                (
+                    np.inf
+                    if n in nuisance
+                    else prior_of[n] * scale.get(prior_group(n, model), 1.0)
+                )
+                for n in names
+            ]
         )
         return np.where(np.isfinite(s), noise / s, 0.0)
 
     if method in ("map_cv", "cv_subset"):
         n = cfg["NbSample"]
-        folds = _folds(n, est["cv_folds"], est["cv_seed"])
-        _check_folds(J_all, all_names, nuisance, folds, n, est["dependency_tol"])
+        folds = _calib_folds(calib, est)
+        _check_folds(J_all, all_names, nuisance, folds, n, est["dependency_tol"], cfg)
     final, w = None, None
     if method in ("excitation", "cv_subset"):
         # reweight the free fit's Jacobian to the final whitening
@@ -5357,6 +5774,66 @@ def configure(calib) -> dict:
         noise_source,
     )
     return report
+```
+
+## `compliance_summary(calib, x)`
+
+How well the fit `x` separates each compliance gain from its offset.
+
+A gain deflects its joint by `k * tau` and the offset by a constant, so postures with nearly the same gravity torque, or one payload, separate them poorly. One entry per fitted gain:
+
+- `name`, `value`, `std_dev`;
+- `prior`: the expected size the fit used (`None` for a free fit). A `std_dev` close to it means the data did not inform the gain;
+- `offset`: the same joint's fitted offset parameter, or `None` when the selection left it out (then another parameter may stand for it);
+- `correlation`: between the gain and that offset, from the fit's covariance (the posterior one for `map`), or `None`.
+
+Source code in `src/figaroh/calibration/estimation.py`
+
+```
+def compliance_summary(calib, x) -> List[dict]:
+    """How well the fit ``x`` separates each compliance gain from its offset.
+
+    A gain deflects its joint by ``k * tau`` and the offset by a constant, so
+    postures with nearly the same gravity torque, or one payload, separate
+    them poorly. One entry per fitted gain:
+
+    - ``name``, ``value``, ``std_dev``;
+    - ``prior``: the expected size the fit used (``None`` for a free fit). A
+      ``std_dev`` close to it means the data did not inform the gain;
+    - ``offset``: the same joint's fitted offset parameter, or ``None`` when
+      the selection left it out (then another parameter may stand for it);
+    - ``correlation``: between the gain and that offset, from the fit's
+      covariance (the posterior one for ``map``), or ``None``.
+    """
+    cfg = calib.calib_config
+    C = getattr(calib, "_C_param", None)
+    names = list(cfg["param_name"])
+    weights, noise = cfg.get("prior_weights"), cfg.get("prior_noise")
+    out = []
+    for i, name in enumerate(names):
+        if not _is_compliance(name):
+            continue
+        offset = _offset_of(name, names, cfg["calib_model"])
+        rho = None
+        if C is not None and offset is not None:
+            j = names.index(offset)
+            scale = np.sqrt(C[i, i] * C[j, j])
+            rho = float(C[i, j] / scale) if scale > 0 else None
+        out.append(
+            {
+                "name": name,
+                "value": float(x[i]),
+                "std_dev": None if C is None else float(np.sqrt(C[i, i])),
+                "prior": (
+                    float(noise / weights[i])
+                    if weights is not None and weights[i] > 0
+                    else None
+                ),
+                "offset": offset,
+                "correlation": rho,
+            }
+        )
+    return out
 ```
 
 ## `lift_structural(calib, priors=None, refine_iterations=3)`
@@ -5514,6 +5991,74 @@ def regularization_coefficient(value):
             "docs/source/concepts/calibration_estimation.md; figaroh-plus#120)."
         )
     return value
+```
+
+## `rotation_threshold(value, measurability)`
+
+Return `parameters.outlier_threshold_rotation` [rad], checked.
+
+The threshold is compared with the angle of the residual rotation, which is observed only when all three rotation components are measured (figaroh-plus#296).
+
+Parameters:
+
+| Name            | Type | Description                                              | Default    |
+| --------------- | ---- | -------------------------------------------------------- | ---------- |
+| `value`         |      | Threshold in radians, or None for no attitude exclusion. | *required* |
+| `measurability` |      | The six measured-component flags of a marker.            | *required* |
+
+Returns:
+
+| Type | Description                                    |
+| ---- | ---------------------------------------------- |
+|      | float or None: The threshold; None when unset. |
+
+Raises:
+
+| Type                 | Description                                                                      |
+| -------------------- | -------------------------------------------------------------------------------- |
+| `ConfigurationError` | value is not an angle between 0 and pi, or a rotation component is not measured. |
+
+Source code in `src/figaroh/calibration/config.py`
+
+```
+def rotation_threshold(value, measurability):
+    """Return ``parameters.outlier_threshold_rotation`` [rad], checked.
+
+    The threshold is compared with the angle of the residual rotation, which
+    is observed only when all three rotation components are measured
+    (figaroh-plus#296).
+
+    Args:
+        value: Threshold in radians, or None for no attitude exclusion.
+        measurability: The six measured-component flags of a marker.
+
+    Returns:
+        float or None: The threshold; None when unset.
+
+    Raises:
+        ConfigurationError: ``value`` is not an angle between 0 and pi, or a
+            rotation component is not measured.
+    """
+    if value is None:
+        return None
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not 0.0 < value < math.pi
+    ):
+        raise ConfigurationError(
+            "parameters.outlier_threshold_rotation must be an angle in "
+            f"radians between 0 and pi, got {value!r}"
+        )
+    measured = sum(bool(m) for m in list(measurability)[3:6])
+    if measured != 3:
+        raise ConfigurationError(
+            "parameters.outlier_threshold_rotation needs all three rotation "
+            f"components measured, got {measured}: the angle of the residual "
+            "rotation is not observed otherwise. Remove the key, or measure "
+            "roll, pitch and yaw (measurements.markers[].measurable_dof)"
+        )
+    return float(value)
 ```
 
 ## `get_sup_joints(model, start_frame, end_frame)`
@@ -5700,6 +6245,18 @@ def unified_to_legacy_config(robot, unified_calib_config) -> dict:
     # 7. Extract calibration parameters
     _extract_calibration_params(calib_config, robot, parameters)
 
+    # 7a. Known payloads that differ between postures (#294)
+    calib_config["payloads"] = parse_payload_table(
+        measurements.get("payloads"), robot.model, calib_config["actJoint_idx"]
+    )
+    if calib_config["payloads"] and not calib_config["non_geom"]:
+        logger.warning(
+            "measurements.payloads has no effect without "
+            "parameters.include_non_geometric"
+        )
+    # and frames that differ between measurement sessions (#295)
+    calib_config["sessions"] = parse_sessions(measurements.get("sessions"))
+
     # 7b. Extract eye-hand (camera) calibration frames, if enabled
     _extract_eye_hand_params(calib_config, unified_calib_config)
 
@@ -5864,6 +6421,35 @@ def get_fullparam_offset(joint_names):
     return geo_params
 ```
 
+## `base_frame_names(calib_config)`
+
+Names of the unknown base frame: `BASE_TPL`, once per session when the base is a session frame (`base_px_<session>`, #295).
+
+Source code in `src/figaroh/calibration/parameter.py`
+
+```
+def base_frame_names(calib_config):
+    """Names of the unknown base frame: ``BASE_TPL``, once per session when
+    the base is a session frame (``base_px_<session>``, #295)."""
+    return [
+        session_name(n, s) for s in frame_labels(calib_config, "base") for n in BASE_TPL
+    ]
+```
+
+## `session_frame_names(calib_config, session)`
+
+Names of the frame parameters that belong to `session` alone.
+
+Source code in `src/figaroh/calibration/parameter.py`
+
+```
+def session_frame_names(calib_config, session):
+    """Names of the frame parameters that belong to ``session`` alone."""
+    frames = per_session_frames(calib_config)
+    names = [session_name(n, session) for n in BASE_TPL] if "base" in frames else []
+    return names + (_tool_names(calib_config, session) if "tool" in frames else [])
+```
+
 ## `add_base_name(calib_config)`
 
 Add base frame parameters to parameter list.
@@ -5881,7 +6467,7 @@ Side Effects
 Modifies calib_config["param_name"] in place by:
 
 - For full_params: Renames the base parameters the base frame replaces (`base_frame_absorbed_rows`, from `calculate_base_kinematics_regressor`) to the base frame parameters, and records them in `base_frame_row_names`. Without that key (a hand-built config), the first 6 structural base parameters (from `base_mapping_slice`, after any elastic `k_*` names) are renamed.
-- For joint_offset: Prepends base parameters to list
+- For joint_offset: Prepends base parameters to list With one base frame per session (#295), the first session's names take these places at full_params and the others are appended: moving every base together is what replaces the first joint's placement.
 
 Raises:
 
@@ -5913,19 +6499,25 @@ def add_base_name(calib_config):
           parameters (from ``base_mapping_slice``, after any elastic
           ``k_*`` names) are renamed.
         - For joint_offset: Prepends base parameters to list
+        With one base frame per session (#295), the first session's names
+        take these places at full_params and the others are appended: moving
+        every base together is what replaces the first joint's placement.
 
     Raises:
         ValueError: At full_params, if the base frame does not replace
             exactly six base parameters (some of its directions are not
             observed).
     """
+    base_names = base_frame_names(calib_config)
+    first, others = base_names[: len(BASE_TPL)], base_names[len(BASE_TPL) :]
     if calib_config["calib_model"] == "full_params":
         # the structural parameters start after any non-geometric names
         # (elastic k_*, #206); without them the slice starts at 0
         start, end = calib_config.get("base_mapping_slice", (0, 0))
         absorbed = calib_config.get("base_frame_absorbed_rows")
         if absorbed is None:
-            calib_config["param_name"][start : start + len(BASE_TPL)] = BASE_TPL
+            calib_config["param_name"][start : start + len(BASE_TPL)] = first
+            calib_config["param_name"].extend(others)
             return
         # renaming the first six by position dropped an independent
         # parameter when the selection grouped one of the first joint's
@@ -5937,17 +6529,18 @@ def add_base_name(calib_config):
                 "observe every base frame direction. Set known_baseframe."
             )
         names = calib_config["param_name"]
-        for row, base_name in zip(absorbed, BASE_TPL):
+        for row, base_name in zip(absorbed, first):
             names[names.index(row, start, end)] = base_name
+        names.extend(others)
         calib_config["base_frame_row_names"] = list(absorbed)
     elif calib_config["calib_model"] == "joint_offset":
-        calib_config["param_name"] = BASE_TPL + calib_config["param_name"]
+        calib_config["param_name"] = base_names + calib_config["param_name"]
         # base_mapping_slice is positional: prepending shifts it
         if "base_mapping_slice" in calib_config:
             start, end = calib_config["base_mapping_slice"]
             calib_config["base_mapping_slice"] = (
-                start + len(BASE_TPL),
-                end + len(BASE_TPL),
+                start + len(base_names),
+                end + len(base_names),
             )
 ```
 
@@ -5965,7 +6558,7 @@ Parameters:
 
 Side Effects
 
-Modifies calib_config["param_name"] in place by appending marker parameters in format: "{param_type}\_{marker_num}"
+Modifies calib_config["param_name"] in place by appending marker parameters in format: "{param_type}*{marker_num}", followed by "*" with one tool frame per session (#295)
 
 Source code in `src/figaroh/calibration/parameter.py`
 
@@ -5983,14 +6576,14 @@ def add_pee_name(calib_config):
 
     Side Effects:
         Modifies calib_config["param_name"] in place by appending marker
-        parameters in format: "{param_type}_{marker_num}"
+        parameters in format: "{param_type}_{marker_num}", followed by
+        "_{session}" with one tool frame per session (#295)
     """
-    PEE_names = []
-    for i in range(calib_config["NbMarkers"]):
-        for j, state in enumerate(calib_config["measurability"]):
-            if state:
-                PEE_names.extend(["{}_{}".format(EE_TPL[j], i + 1)])
-    calib_config["param_name"] = calib_config["param_name"] + PEE_names
+    calib_config["param_name"] = calib_config["param_name"] + [
+        n
+        for s in frame_labels(calib_config, "tool")
+        for n in _tool_names(calib_config, s)
+    ]
 ```
 
 ## `add_eemarker_frame(frame_name, p, rpy, model, data)`
