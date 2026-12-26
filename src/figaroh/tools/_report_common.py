@@ -36,6 +36,8 @@ from typing import Any, Dict, List, Optional
 
 UNCERTAINTY_WARN_PCT = 30.0
 UNCERTAINTY_CAUTION_PCT = 10.0
+#: observed over stated noise, or its inverse, that the reports comment on
+NOISE_RATIO_WARN = 2.0
 
 
 def _esc(value: Any) -> str:
@@ -51,6 +53,64 @@ def _uncertainty_tier(std_pctg: float) -> str:
     if std_pctg > UNCERTAINTY_CAUTION_PCT:
         return "fair"
     return "good"
+
+
+def excluded_samples(eval_: Dict[str, Any]) -> List[Dict[str, str]]:
+    """Text of each sample excluded from a calibration fit as an outlier.
+
+    One dict per sample: ``sample``, ``reason`` (the threshold it exceeded)
+    and its ``position`` and ``attitude`` error against the final fit.
+    ``attitude`` is empty without an attitude threshold (figaroh-plus#296).
+    """
+    samples = eval_.get("excluded_samples") or []
+    has_angle = eval_.get("outlier_threshold_rotation") is not None
+    positions = eval_.get("excluded_sample_errors") or [None] * len(samples)
+    angles = eval_.get("excluded_sample_rotation_errors") or [None] * len(samples)
+    reasons = eval_.get("excluded_sample_reasons") or ["position"] * len(samples)
+    return [
+        {
+            "sample": str(i),
+            "reason": reason,
+            "position": "not measured" if p is None else f"{p * 1e3:.1f} mm",
+            "attitude": (
+                ""
+                if not has_angle
+                else "not measured" if a is None else f"{math.degrees(a):.2f} deg"
+            ),
+        }
+        for i, p, a, reason in zip(samples, positions, angles, reasons)
+    ]
+
+
+def noise_ratio_text(eval_: Dict[str, Any]) -> str:
+    """Observed over stated measurement noise; empty without a stated noise.
+
+    Tells an optimistic noise from a good one (figaroh-plus#297). Components
+    are named as in the residual table, with the number of the marker when
+    there are several.
+    """
+    noise = eval_.get("noise_ratio")
+    if not noise:
+        return ""
+    ratios = noise["per_component"]
+    dofs = [
+        n.split(" ")[0] for n in eval_.get("per_dof_stats", {}).get("dof_names", [])
+    ]
+    points = len(ratios) // len(dofs) if dofs else 0
+    if points * len(dofs) == len(ratios):
+        names = [
+            f"{d}{p + 1 if points > 1 else ''}" for p in range(points) for d in dofs
+        ]
+    else:  # a calibrator with its own measured components
+        names = [str(i) for i in range(len(ratios))]
+    parts = ", ".join(f"{n} {r:.2f}" for n, r in zip(names, ratios))
+    text = f"observed / stated = {noise['overall']:.2f} ({parts})"
+    if any(r > NOISE_RATIO_WARN or r < 1 / NOISE_RATIO_WARN for r in ratios):
+        text += (
+            "; far from 1: check the units of the stated noise, and expect "
+            "unmodelled errors where the ratio is high"
+        )
+    return text
 
 
 def _insights_section(insights: List[Dict[str, str]]) -> str:

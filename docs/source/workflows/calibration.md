@@ -191,9 +191,25 @@ Start from the block above and change, in order:
 
     Samples whose worst marker position error exceeds this many metres are dropped (default 0.05). With several markers the whole sample goes if one is an outlier. Lower it once the fit is stable.
 
+=== "outlier_threshold_rotation"
+
+    Also drops samples whose attitude error exceeds this angle in **radians** (unset by default). Set it when a sensor can return a good position with a wrong attitude, as a planar target can. Needs roll, pitch and yaw all measured. See [Wrong attitudes](../concepts/config_parameters.md#wrong-attitudes).
+
 === "include_non_geometric"
 
-    Adds non-geometric terms. Default `false`; not supported with `map`, `map_cv` or `cv_subset`.
+    Adds one compliance gain per joint, driven by its gravity torque. Default `false`. Every method except `structural` then needs `estimation.priors.compliance`; see [Joint compliance](../concepts/calibration_estimation.md#joint-compliance).
+
+=== "payloads"
+
+    With `include_non_geometric`, `measurements.payloads` describes the known loads the robot carried, and a CSV column `payload` names the one of each posture. See [Known payloads per posture](../concepts/calibration_estimation.md#known-payloads-per-posture).
+
+=== "sessions"
+
+    If the robot base or the tool marker moved relative to the sensor between recordings, list it in `measurements.sessions.per_session` and name the session of each posture in a CSV column `session_id`. See [Several measurement sessions](../concepts/calibration_estimation.md#several-measurement-sessions).
+
+=== "noise per posture"
+
+    If you know that some postures are measured better than others, set `estimation.noise_std: per_posture` and add a column `std_<name>` for each measured column. See [Noise per posture](../concepts/calibration_estimation.md#noise-per-posture).
 
 === "eye_hand"
 
@@ -242,7 +258,7 @@ cal.solve(html_report=True, save_results=True)
 ```
 </div>
 
-`solve()` runs Levenberg–Marquardt (`method="lm"`) for up to `max_iterations=3` outer passes, removing outliers between passes. Pass `outlier_threshold=` to override the config for one run.
+`solve()` runs Levenberg–Marquardt (`method="lm"`) for up to `max_iterations=3` outer passes, removing outliers between passes. Pass `outlier_threshold=` to override the position threshold for one run.
 
 Read the report in this order:
 

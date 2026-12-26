@@ -78,7 +78,9 @@ and a scaffold script.
 frame transforms from end-effector measurements: motion capture, cameras,
 laser trackers, or contact with a plane when there is no external metrology.
 Identifiable parameters are found by QR decomposition, and the fit is a
-Levenberg–Marquardt solve with outlier removal.
+Levenberg–Marquardt solve with outlier removal. It can also estimate
+joint compliance, and combine recordings with different payloads, setups and
+noise levels.
 
 **Dynamic identification** (`figaroh.identification`) fits masses, inertias,
 friction and actuator inertia from joint positions and measured effort. A run
@@ -137,46 +139,37 @@ Every run can also write:
 - a JSON verdict with the scope, per-stage status and each check
   (`export_verification_report()`).
 
-## What's new in 1.3
+## What's new in 1.4
 
-**1.3.2** fixes identification from CSV files:
-`RobotIdentificationSystem.identify_parameters()` crashed on the documented
-file layout (#300).
+1.4 is about calibrating from real recordings, where the load, the setup and
+the accuracy change between postures. Everything here is off by default, and a
+fit that uses none of it gives the same results as 1.3.2.
 
-**1.3.1** fixes geometric calibration export for joints about negative
-coordinate axes. 1.3.0 wrote their joint offsets with the wrong sign, so
-re-export those files. Offsets on tilted axes now raise `ValueError`.
-`verify_calibration_export` checks saved files against the fit (#283, #285).
+- **Joint compliance with every method.** `include_non_geometric: true` now
+  works with `map`, `map_cv`, `excitation` and `cv_subset`, not only
+  `structural`. The other methods need `estimation.priors.compliance`, the size
+  you expect (#293).
+- **Known payloads.** `measurements.payloads` describes each load, and the CSV
+  column `payload` names the one of each posture. Changing the load separates a
+  joint's compliance from its offset (#294).
+- **Several sessions in one fit.** If the sensor or the marker was set up again
+  between recordings, `measurements.sessions.per_session` gives each session its
+  own `base` or `tool` frame and shares the joint parameters (#295).
+- **Wrong attitudes.** `parameters.outlier_threshold_rotation`, in radians, also
+  excludes samples whose position is right but whose attitude is not (#296).
+- **Noise per posture.** `estimation.noise_std: per_posture` reads a standard
+  deviation for every measured value from the CSV file. Reports now compare the
+  observed noise with the stated one (#297).
 
-1.3 makes the library fail loudly instead of quietly returning something that
-reads like a result. Upgrade notes:
+The [estimation page](https://thanhndv212.github.io/figaroh-plus/concepts/calibration_estimation/)
+documents each setting.
 
-- **Errors.** Input and state checks raise `ValueError` or `RuntimeError`
-  instead of `AssertionError`, so they still run under `python -O` (#262).
-  The base exception is now `FigarohError`; `FigarohExampleError` remains as a
-  deprecated alias until 2.0.
-- **No silent fallbacks.** A metric that cannot be computed is `NaN` instead
-  of `1.0` or `0.0`, and a step that failed raises instead of returning a
-  substitute: `lasso`/`elastic_net` without scikit-learn, an unbuildable
-  `cad_constraints` block, a failed `save_results` (#264). `LinearSolver`
-  refuses options its method does not use (#247), and the `constrained`
-  method raises when the optimizer does not converge.
-- **Output is opt-in.** Library messages go through `figaroh.*` loggers.
-  `solve()` still prints and plots by default, but warns once
-  (`FutureWarning`): pass `report=`, `plotting=` or `enable_logging=`
-  explicitly, because the default becomes `False` in 2.0 (#267).
-- **Reproducible randomness.** Waypoint, data and initial-guess generators
-  and `BaseOptimalTrajectory` take `rng=` (a seed or a NumPy `Generator`)
-  (#266).
-- **Mass plausibility.** `physical_fit.mass_ratio_bounds: [lo, hi]` holds
-  each link mass within `lo`..`hi` times its URDF mass, and every physical fit
-  now reports each link's mass ratio to the URDF value, with a warning
-  outside 0.1–10 (#237).
-- **Fixes.** `solve_with_custom_solver` fits the same rows as `solve` (#253),
-  external-wrench mode no longer mis-indexes rows (#249), and the `robust`
-  solver no longer crashes on an exact fit.
-- **Packaging.** Extras `figaroh[sklearn]` and `figaroh[mujoco]`; `cvxopt`
-  is declared as a dependency (#258).
+Upgrade notes: priors must be positive numbers, `session_id` is read as written
+(`01` stays `01`), and frame parameters are matched by their exact names.
+
+`solve()` still prints and plots by default, with a `FutureWarning`: pass
+`report=`, `plotting=` or `enable_logging=` explicitly, because the default
+becomes `False` in 2.0 (#267).
 
 Removed in 2.0, warning now: `FigarohExampleError`,
 `run_option_a_reconstruction` (use `run_reconstruction`) and the

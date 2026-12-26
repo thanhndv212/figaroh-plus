@@ -44,7 +44,23 @@ from figaroh.calibration.calibration_tools import (
     drop_calibration_parameters,
 )
 from figaroh.calibration import estimation
-from figaroh.calibration.parameter import BASE_TPL, EE_TPL
+from figaroh.calibration.config import rotation_threshold
+from figaroh.calibration.parameter import (
+    BASE_TPL,
+    EE_TPL,
+    base_frame_names,
+    session_frame_names,
+)
+from figaroh.calibration.payload import PayloadError, posture_payloads
+from figaroh.calibration.sessions import (
+    SessionError,
+    frame_labels,
+    observed_sessions,
+    per_session_frames,
+    session_name,
+    set_sample_sessions,
+    validation_frame_postures,
+)
 from figaroh.utils.config_parser import (
     UnifiedConfigParser,
     create_task_config,
@@ -62,6 +78,10 @@ logger.addHandler(logging.NullHandler())
 
 # name of the console handler _setup_logging() attaches to ``logger``
 _CONSOLE_HANDLER_NAME = "figaroh-calibration-console"
+
+# share of the largest relative error a sample needs to be excluded in a round
+# that found a wrong attitude (figaroh-plus#296)
+_WORST_SHARE = 0.5
 
 _COMPONENT_NAMES = ("X", "Y", "Z", "rx", "ry", "rz")
 
@@ -208,6 +228,13 @@ class BaseCalibration(ABC):
     #: samples by the cross-validation folds.
     noise_rotation: Optional[np.ndarray] = None
 
+    #: Standard deviation of each measured value, shape ``(NbSample,
+    #: n_components)``, in the units of the cost function's residuals. Used
+    #: with ``estimation.noise_std: per_posture``, where it replaces the
+    #: ``noise_std`` above; read from the CSV columns ``std_x1``, ... and
+    #: sliced like ``noise_rotation`` (figaroh-plus#297).
+    sample_noise_std: Optional[np.ndarray] = None
+
     @handle_calibration_errors
     def __init__(self, robot, config_file: str, del_list: List[int] = None):
         """Initialize robot calibration framework.
@@ -326,8 +353,10 @@ class BaseCalibration(ABC):
 
         Args:
             max_iterations: Maximum number of fits; between fits, samples
-                whose position error exceeds ``outlier_threshold`` are
-                excluded and the rest refitted.
+                whose position error exceeds ``outlier_threshold``, or whose
+                attitude error exceeds the config's
+                ``parameters.outlier_threshold_rotation``, are excluded and
+                the rest refitted.
             outlier_threshold: Position error [m] above which a sample is
                 excluded; ``None`` (default) uses the config's
                 ``parameters.outlier_threshold`` (``outlier_eps``).
@@ -543,6 +572,7 @@ class BaseCalibration(ABC):
         else:
             q_ = q
 
+        self._check_sessions()
         if estimation.settings(self.calib_config)["method"] != "structural":
             try:
                 estimation.configure(self)
@@ -599,12 +629,14 @@ class BaseCalibration(ABC):
 
     def _frame_param_names(self) -> List[str]:
         """Base and tip frame parameters present in ``param_name``."""
-        tip = {
-            f"{e}_{k + 1}"
+        cfg = self.calib_config
+        frames = set(base_frame_names(cfg)) | {
+            session_name(f"{e}_{k + 1}", s)
+            for s in frame_labels(cfg, "tool")
             for e in EE_TPL
-            for k in range(self.calib_config["NbMarkers"])
+            for k in range(cfg["NbMarkers"])
         }
-        return [n for n in self.calib_config["param_name"] if n in BASE_TPL or n in tip]
+        return [n for n in cfg["param_name"] if n in frames]
 
     def nuisance_param_names(self) -> List[str]:
         """Parameters the estimation methods fit freely, besides the joints.
@@ -612,12 +644,16 @@ class BaseCalibration(ABC):
         Used by ``estimation.method`` other than ``structural``
         (figaroh-plus#210): they get no prior and are never removed. The
         default is the unknown base frame (``BASE_TPL``) and tool frames
-        (``EE_TPL`` per marker and measured component). A calibrator with
+        (``EE_TPL`` per marker and measured component), one set per session
+        for a session frame (#295). A calibrator with
         its own measurement model returns its own (e.g. a table pose); they
         must be identifiable on the data.
         """
-        cfg = self.calib_config
-        names = [] if cfg["known_baseframe"] else list(BASE_TPL)
+        return self._unknown_frame_names(self.calib_config)
+
+    @staticmethod
+    def _unknown_frame_names(cfg) -> List[str]:
+        names = [] if cfg["known_baseframe"] else base_frame_names(cfg)
         if not cfg["known_tipframe"]:
             tip = dict(cfg, param_name=[])
             add_pee_name(tip)
@@ -650,6 +686,97 @@ class BaseCalibration(ABC):
         finally:
             cfg["param_name"] = saved
         return np.column_stack(cols)
+
+    def _check_sessions(self) -> None:
+        """Each session must determine its own frames (#295).
+
+        Also checks the postures that estimate the frames of a validation
+        session outside the fit, before spending time on the fit.
+
+        Raises:
+            SessionError: naming the session, or a session frame that the
+                calibrator says is known.
+        """
+        cfg = self.calib_config
+        frames = per_session_frames(cfg)
+        if not frames:
+            return
+        known = [
+            f
+            for f, key in (("base", "known_baseframe"), ("tool", "known_tipframe"))
+            if f in frames and cfg[key]
+        ]
+        if known:
+            raise SessionError(
+                f"measurements.sessions.per_session lists {known}, but the "
+                "calibrator sets it as known (known_baseframe/known_tipframe): "
+                "only an estimated frame can differ between sessions"
+            )
+        names = self._unknown_frame_names(cfg)
+        with estimation._params(self, names):
+            guess = self.initial_frame_guess()
+        x0 = np.array([guess.get(n, 0.0) for n in names])
+        estimation.check_sessions(self.measurement_jacobian(names, x0), names, cfg)
+        for session in getattr(self, "_val_frame_postures", {}):
+            q, PEE, val_cfg = self._validation_session(session)
+            names = self._unknown_frame_names(val_cfg)
+            val_cfg["param_name"] = names
+            guess = estimate_frames_closed_form(self.model, self.data, q, PEE, val_cfg)
+            x0 = np.array([guess.get(n, 0.0) for n in names])
+            J = measurement_jacobian(self.model, self.data, x0, q, val_cfg)
+            estimation.check_sessions(
+                J, names, val_cfg, where=" in measurements.sessions.validation_frames"
+            )
+
+    def _validation_session(self, session):
+        """``(q, PEE, config)`` of the postures that estimate the frames of a
+        validation session outside the fit."""
+        idx = self._val_frame_postures[session]
+        n = len(self._q_val)
+        payload = getattr(self, "_payload_val", None)
+        cfg = dict(
+            self.calib_config,
+            NbSample=len(idx),
+            session_labels=[session],
+            sample_session=self._session_val[idx],
+            sample_payload=None if payload is None else payload[idx],
+        )
+        rows = estimation._sample_rows(n, len(self._PEE_val) // n, idx)
+        return self._q_val[idx], self._PEE_val[rows], cfg
+
+    def _fit_validation_session(self, session, x) -> Dict[str, float]:
+        """Frames of a validation session outside the fit (#295).
+
+        Least squares on its ``validation_frames`` postures only; the joint
+        parameters and the shared frames keep their fitted values ``x``.
+        """
+        q, PEE, cfg = self._validation_session(session)
+        own = session_frame_names(cfg, session)
+        fitted = {
+            n
+            for s in self.calib_config["session_labels"]
+            for n in session_frame_names(cfg, s)
+        }
+        shared = {
+            n: v for n, v in zip(self.calib_config["param_name"], x) if n not in fitted
+        }
+        cfg["param_name"] = own + list(shared)
+        guess = estimate_frames_closed_form(self.model, self.data, q, PEE, cfg)
+        fixed = np.array(list(shared.values()))
+
+        def residuals(frames):
+            est = calc_updated_fkm(
+                self.model, self.data, np.append(frames, fixed), q, cfg
+            )
+            return self._compute_logmap_residuals(PEE, est, n_samples=len(q))
+
+        fit = least_squares(residuals, [guess.get(n, 0.0) for n in own])
+        if not fit.success:
+            raise SessionError(
+                f"the frames of validation session '{session}' were not "
+                f"found: {fit.message}"
+            )
+        return dict(zip(own, fit.x.tolist()))
 
     def initial_frame_guess(self) -> Dict[str, float]:
         """Closed-form guess for the unknown base and tip frames.
@@ -754,15 +881,53 @@ class BaseCalibration(ABC):
             self.PEE_measured, self.q_measured = self.observations.to_legacy(
                 self.model, self.calib_config
             )
+            payload = posture_payloads(
+                self.observations, self.calib_config.get("payloads"), self._data_path
+            )
+            sessions = observed_sessions(
+                self.observations, self.calib_config, self._data_path
+            )
+            weighted = estimation.reads_posture_noise(self.calib_config)
+            if weighted:
+                self.sample_noise_std = estimation.posture_noise(
+                    self.observations, self._data_path
+                )
         except Exception as e:
             record_stage(self, "data", "failed", f"{type(e).__name__}: {e}")
             raise CalibrationError(f"Data loading failed: {e}")
         self.calib_config["NbSample"] = len(self.q_measured)
+        self.calib_config["sample_payload"] = payload
+        set_sample_sessions(self.calib_config, sessions)
+        detail = "PoseObservations from CSV"
+        if payload is not None:
+            labels, counts = np.unique(payload.astype(str), return_counts=True)
+            detail += "; postures per payload: " + ", ".join(
+                f"{label} {count}" for label, count in zip(labels, counts)
+            )
+        elif self.observations.payload is not None:
+            logger.warning(
+                "%s has a 'payload' column but measurements.payloads is not "
+                "set: the payloads are ignored",
+                self._data_path,
+            )
+        if weighted:
+            detail += "; measurement noise per posture"
+        elif self.observations.noise_std is not None:
+            logger.warning(
+                "%s has measurement noise columns (std_*) but "
+                "estimation.noise_std is not 'per_posture': they are ignored",
+                self._data_path,
+            )
+        if sessions is not None:
+            detail += "; postures per session: " + ", ".join(
+                f"{s} {np.sum(sessions == s)}"
+                for s in self.calib_config["session_labels"]
+            )
         record_stage(
             self,
             "data",
             "ok",
-            "PoseObservations from CSV",
+            detail,
             {
                 "samples": len(self.q_measured),
                 "masked_samples": int((~self.observations.mask).sum()),
@@ -774,9 +939,16 @@ class BaseCalibration(ABC):
         if val_data_path:
             try:
                 self._load_validation_data(val_data_path)
+            except (PayloadError, SessionError):
+                raise  # wrong labels are a mistake, not missing data (#294)
             except Exception as e:
                 # Don't fail calibration if validation data is unavailable
                 logger.warning("Validation data %s not loaded: %s", val_data_path, e)
+        elif (self.calib_config.get("sessions") or {}).get("validation_frames"):
+            logger.warning(
+                "measurements.sessions.validation_frames has no effect without "
+                "a validation data file"
+            )
 
     def _load_validation_data(self, path: str):
         """Load separate validation measurement data.
@@ -801,7 +973,18 @@ class BaseCalibration(ABC):
             self._PEE_val, self._q_val = self._val_observations.to_legacy(
                 self.model, self.calib_config
             )
+            self._payload_val = posture_payloads(
+                self._val_observations, self.calib_config.get("payloads"), path
+            )
+            self._session_val = observed_sessions(
+                self._val_observations, self.calib_config, path
+            )
+            self._val_frame_postures = validation_frame_postures(
+                self._val_observations, self._session_val, self.calib_config, path
+            )
             self._val_available = True
+        except (PayloadError, SessionError):
+            raise
         except Exception as e:
             raise CalibrationError(f"Validation data loading failed: {e}")
 
@@ -821,9 +1004,16 @@ class BaseCalibration(ABC):
             is logged and ``"validation_source"`` in the returned dict
             is set to ``"calibration_data_fallback"`` so callers/report
             renderers can flag it as not an independent test.
+
+            A validation session outside the fit first gets its frames from
+            its ``validation_frames`` postures; those are not scored
+            (``"validation_session_frames"`` reports both, #295).
         """
         if getattr(self, "_val_available", False):
             q_val, PEE_val = self._q_val, self._PEE_val
+            payload_val = getattr(self, "_payload_val", None)
+            session_val = getattr(self, "_session_val", None)
+            frame_postures = getattr(self, "_val_frame_postures", {})
             validation_source = "validation_data"
         elif hasattr(self, "q_measured") and hasattr(self, "PEE_measured"):
             logger.warning(
@@ -834,18 +1024,40 @@ class BaseCalibration(ABC):
                 "independent generalization test."
             )
             q_val, PEE_val = self.q_measured, self.PEE_measured
+            payload_val = self.calib_config.get("sample_payload")
+            session_val = self.calib_config.get("sample_session")
+            frame_postures = {}
             validation_source = "calibration_data_fallback"
         else:
             return None
 
-        result = self.LM_result
-        zeros = np.zeros_like(result.x)
+        x_cal = self.LM_result.x
+        session_frames = {}
         # calc_updated_fkm evaluates calib_config["NbSample"] samples
-        val_config = dict(self.calib_config, NbSample=len(q_val))
+        val_config = dict(self.calib_config)
+        if frame_postures:
+            for s, idx in frame_postures.items():
+                values = self._fit_validation_session(s, self.LM_result.x)
+                session_frames[s] = {"postures": len(idx), "frames": values}
+                val_config["param_name"] = val_config["param_name"] + list(values)
+                x_cal = np.append(x_cal, list(values.values()))
+            val_config["session_labels"] = val_config["session_labels"] + list(
+                session_frames
+            )
+            n = len(q_val)
+            used = np.concatenate(list(frame_postures.values()))
+            scored = np.setdiff1d(np.arange(n), used)
+            PEE_val = PEE_val[estimation._sample_rows(n, len(PEE_val) // n, scored)]
+            q_val, session_val = q_val[scored], session_val[scored]
+            payload_val = None if payload_val is None else payload_val[scored]
+        zeros = np.zeros_like(x_cal)
+        val_config.update(
+            NbSample=len(q_val), sample_payload=payload_val, sample_session=session_val
+        )
 
         # FK for nominal and calibrated on validation set
         PEE_nom = calc_updated_fkm(self.model, self.data, zeros, q_val, val_config)
-        PEE_cal = calc_updated_fkm(self.model, self.data, result.x, q_val, val_config)
+        PEE_cal = calc_updated_fkm(self.model, self.data, x_cal, q_val, val_config)
 
         # Log-map residuals
         n_val = len(q_val)
@@ -919,7 +1131,13 @@ class BaseCalibration(ABC):
 
         metrics = {"position_rmse": (pos_cal_stats["rmse"], "m"), "samples": n_val}
         if validation_source == "validation_data":
-            record_stage(self, "validation", "ok", "held-out postures", metrics)
+            detail = "held-out postures"
+            for s, fit in session_frames.items():
+                detail += (
+                    f"; {fit['postures']} postures of session {s} estimated its "
+                    "frames and are not scored"
+                )
+            record_stage(self, "validation", "ok", detail, metrics)
         else:
             record_stage(
                 self,
@@ -954,6 +1172,7 @@ class BaseCalibration(ABC):
             ),
             "residuals_nominal": resid_nom,
             "residuals_calibrated": resid_cal,
+            **({"validation_session_frames": session_frames} if session_frames else {}),
         }
 
     def get_pose_from_measure(self, res_: np.ndarray) -> np.ndarray:
@@ -1229,8 +1448,9 @@ class BaseCalibration(ABC):
         The robot's :meth:`cost_function`, plus ``w * var`` when the
         estimation method sets prior weights (``map``, ``map_cv``,
         figaroh-plus#113); ``w`` is 0 for frame parameters. Measurement
-        rows are whitened when the estimation set per-component noise
-        (:func:`~figaroh.calibration.estimation.whiten`, figaroh-plus#215).
+        rows are whitened when noise per component (figaroh-plus#215) or per
+        posture (figaroh-plus#297) is set
+        (:func:`~figaroh.calibration.estimation.whiten`).
         """
         residuals = estimation.whiten(self, self.cost_function(var))
         excluded = getattr(self, "_excluded_rows", None)
@@ -1279,14 +1499,20 @@ class BaseCalibration(ABC):
         max_iterations: int = 3,
         outlier_threshold: Optional[float] = None,
     ) -> Tuple:
-        """Optimize, excluding samples whose position error exceeds a threshold.
+        """Optimize, excluding samples whose error exceeds a threshold.
 
         Each round fits the kept samples, then excludes every sample whose
         position error (the norm of its measured x/y/z residuals, worst
         marker) is above ``outlier_threshold`` metres, and refits. Excluded
         samples are never re-admitted. Rotational components do not take
         part, so the threshold has one unit; with no measured position
-        component nothing is excluded (figaroh-plus#98).
+        component it excludes nothing (figaroh-plus#98).
+
+        ``calib_config["outlier_eps_rotation"]`` (``parameters.
+        outlier_threshold_rotation``) also excludes a sample when the angle
+        of its residual rotation, worst marker, is above it. Wrong attitudes
+        bend the fit, so rounds that find one exclude the worst samples only
+        (:meth:`_samples_to_exclude`, figaroh-plus#296).
 
         Args:
             var_init (ndarray): Initial parameter guess
@@ -1304,6 +1530,18 @@ class BaseCalibration(ABC):
         if outlier_threshold is None:
             outlier_threshold = self.calib_config.get("outlier_eps")
         self._outlier_threshold = outlier_threshold
+        max_angle = rotation_threshold(
+            self.calib_config.get("outlier_eps_rotation"),
+            self.calib_config["measurability"],
+        )
+        limits = " or ".join(
+            f"{name} error > {limit} {unit}"
+            for name, limit, unit in (
+                ("position", outlier_threshold, "m"),
+                ("attitude", max_angle, "rad"),
+            )
+            if limit is not None
+        )
         excluded: List[int] = []
         self._excluded_rows = None
         n_vars = len(var_init)
@@ -1321,21 +1559,16 @@ class BaseCalibration(ABC):
                 logger.warning(f"Optimization failed at fit {iteration + 1}")
                 break
 
-            errors = self._sample_position_errors(residuals)
-            if outlier_threshold is None or errors is None:
-                break
-            new = [
-                int(i)
-                for i in np.flatnonzero(errors > outlier_threshold)
-                if i not in excluded
-            ]
+            new, over = self._samples_to_exclude(
+                residuals, outlier_threshold, max_angle, excluded
+            )
             if not new:
                 break
             if iteration == max(1, max_iterations) - 1:
                 logger.warning(
-                    f"Samples {new} exceed the outlier threshold "
-                    f"({outlier_threshold} m) but max_iterations is reached: "
-                    "kept in the fit"
+                    f"Samples {over} exceed the outlier threshold "
+                    f"({limits}) but max_iterations is reached: "
+                    "kept in the fit. Raise max_iterations to exclude them"
                 )
                 break
             rows = self._sample_rows(excluded + new)
@@ -1345,16 +1578,33 @@ class BaseCalibration(ABC):
                     f"than the {n_vars} parameters: kept in the fit"
                 )
                 break
+            short = self._session_short_of_postures(excluded + new, result.x)
+            if short:
+                logger.warning(f"Excluding samples {new}: {short}. Kept in the fit")
+                break
             excluded = sorted(excluded + new)
             self._excluded_rows = rows
             logger.info(
-                f"Excluding samples {new} (position error > "
-                f"{outlier_threshold} m), refitting without {len(excluded)} "
-                "sample(s)"
+                f"Excluding samples {new} ({limits}), refitting without "
+                f"{len(excluded)} sample(s)"
             )
             current_var = result.x
 
         return result, excluded, residuals
+
+    def _session_short_of_postures(self, excluded, x) -> Optional[str]:
+        """Why a session cannot do without ``excluded``; None when it can."""
+        cfg = self.calib_config
+        if not per_session_frames(cfg):
+            return None
+        names = list(cfg["param_name"])
+        kept = np.setdiff1d(np.arange(cfg["NbSample"]), excluded)
+        try:
+            J = self.measurement_jacobian(names, x)
+            estimation.check_sessions(J, names, cfg, kept)
+        except SessionError as e:
+            return str(e)
+        return None
 
     def _sample_rows(self, samples: List[int]) -> np.ndarray:
         """Indices of the measurement residual rows of ``samples``.
@@ -1366,21 +1616,96 @@ class BaseCalibration(ABC):
         rows = np.arange(len(self.PEE_measured))
         return rows[np.isin(rows % self.calib_config["NbSample"], samples)]
 
+    def _samples_to_exclude(
+        self,
+        residuals: np.ndarray,
+        max_position: Optional[float],
+        max_angle: Optional[float],
+        excluded: List[int],
+    ) -> Tuple[List[int], List[int]]:
+        """Samples to exclude after this fit, and all those above a threshold.
+
+        The two lists are equal unless a kept sample is above ``max_angle``.
+        A wrong attitude of tens of degrees bends the fit enough to push good
+        samples above either threshold. Such a round therefore takes only the
+        samples whose error, relative to its threshold, is at least
+        ``_WORST_SHARE`` of the largest one; the next fit judges the others.
+        """
+        kept = np.ones(self.calib_config["NbSample"], dtype=bool)
+        kept[excluded] = False
+        score = np.zeros(len(kept))
+        bent = False
+        for is_attitude, errors, limit in (
+            (False, self._sample_position_errors(residuals), max_position),
+            (True, self._sample_attitude_errors(residuals), max_angle),
+        ):
+            if errors is None or limit is None:
+                continue
+            above = kept & (errors > limit)
+            bent = bent or (is_attitude and bool(above.any()))
+            relative = errors[above] / max(limit, np.finfo(float).tiny)
+            score[above] = np.maximum(score[above], relative)
+        over = np.flatnonzero(score)
+        worst = over
+        if bent:
+            worst = np.flatnonzero(score >= _WORST_SHARE * score.max())
+        return worst.tolist(), over.tolist()
+
+    def _exclusion_reasons(
+        self, residuals: np.ndarray, max_angle: float, samples: List[int]
+    ) -> List[str]:
+        """The threshold each excluded sample exceeds in the final fit.
+
+        Not the one it exceeded when it was excluded: that fit still
+        contained the outliers, so its errors do not tell them apart.
+        """
+        checks = [
+            (name, errors, limit)
+            for name, errors, limit in (
+                (
+                    "position",
+                    self._sample_position_errors(residuals),
+                    getattr(self, "_outlier_threshold", None),
+                ),
+                ("attitude", self._sample_attitude_errors(residuals), max_angle),
+            )
+            if errors is not None and limit is not None
+        ]
+        return [
+            " and ".join(name for name, e, limit in checks if e[i] > limit)
+            or "none in the final fit"
+            for i in samples
+        ]
+
     def _sample_position_errors(self, residuals: np.ndarray) -> Optional[np.ndarray]:
         """Per-sample position error [m], worst marker; None if not available.
 
         None when no position component is measured or the residuals do not
         have the ``PEE_measured`` layout.
         """
+        return self._sample_error_norms(residuals, range(0, 3))
+
+    def _sample_attitude_errors(self, residuals: np.ndarray) -> Optional[np.ndarray]:
+        """Per-sample attitude error [rad], worst marker; None if not available.
+
+        The norm of a rotation-log residual is the angle of the residual
+        rotation, so all three rotation components must be measured.
+        """
+        if not all(self.calib_config["measurability"][3:6]):
+            return None
+        return self._sample_error_norms(residuals, range(3, 6))
+
+    def _sample_error_norms(self, residuals, dofs) -> Optional[np.ndarray]:
+        """Norm over the measured ``dofs`` per sample, worst marker."""
         n_samples = self.calib_config["NbSample"]
         measured = [
             dof for dof, m in enumerate(self.calib_config["measurability"]) if m
         ]
-        position_rows = [k for k, dof in enumerate(measured) if dof < 3]
-        if not position_rows or len(residuals) % (len(measured) * n_samples):
+        dof_rows = [k for k, dof in enumerate(measured) if dof in dofs]
+        if not dof_rows or len(residuals) % (len(measured) * n_samples):
             return None
         per_marker = np.asarray(residuals).reshape(-1, len(measured), n_samples)
-        errors = np.linalg.norm(per_marker[:, position_rows, :], axis=1)
+        errors = np.linalg.norm(per_marker[:, dof_rows, :], axis=1)
         return errors.max(axis=0)
 
     def _evaluate_solution(self, result, outlier_indices: List[int]) -> Dict[str, Any]:
@@ -1448,6 +1773,26 @@ class BaseCalibration(ABC):
 
         # ── Parameter correlation ──
         correlated_pairs = self._compute_parameter_correlation()
+        compliance = estimation.compliance_summary(self, result.x)
+        session_frames = self._session_frames(result.x)
+        noise_ratio = estimation.noise_ratio(self, result)
+
+        # why each sample was excluded, only with an attitude threshold (#296)
+        attitude: Dict[str, Any] = {}
+        max_angle = self.calib_config.get("outlier_eps_rotation")
+        if max_angle is not None:
+            angles = self._sample_attitude_errors(residuals)
+            attitude = {
+                "outlier_threshold_rotation": max_angle,
+                "excluded_sample_rotation_errors": (
+                    [float(angles[i]) for i in outlier_indices]
+                    if angles is not None
+                    else []
+                ),
+                "excluded_sample_reasons": self._exclusion_reasons(
+                    residuals, max_angle, outlier_indices
+                ),
+            }
 
         return {
             "rmse": rmse,
@@ -1470,6 +1815,7 @@ class BaseCalibration(ABC):
                 else []
             ),
             "outlier_threshold": getattr(self, "_outlier_threshold", None),
+            **attitude,
             "optimization_success": result.success,
             "cost": result.cost,
             "n_iterations": getattr(result, "nit", 0),
@@ -1479,6 +1825,12 @@ class BaseCalibration(ABC):
             "condition_number": cond_num,
             "condition_label": cond_label,
             "correlated_pairs": correlated_pairs,
+            # gain against joint offset, only with compliance gains (#293)
+            **({"compliance": compliance} if compliance else {}),
+            # observed over stated noise, only when the fit used one (#297)
+            **({"noise_ratio": noise_ratio} if noise_ratio else {}),
+            # the frames of each session, only with session frames (#295)
+            **({"session_frames": session_frames} if session_frames else {}),
         }
 
     def _compute_per_dof_stats(
@@ -1845,6 +2197,7 @@ class BaseCalibration(ABC):
                     var_init[i] = guess[name]
 
         try:
+            estimation.weight_structural(self)
             # Run optimization with outlier removal
             result, outlier_indices, final_residuals = (
                 self._optimize_with_outlier_removal(
@@ -2098,7 +2451,11 @@ class BaseCalibration(ABC):
                 for n, v in zip(self.calib_config["param_name"], self.var_)
                 if n not in frames
             }
-        unsupported = [n for n in values if not is_kinematic_correction(n)]
+        # a candidate the selection left out is 0: nothing is lost (#293)
+        unsupported = [
+            n for n, v in values.items() if v != 0.0 and not is_kinematic_correction(n)
+        ]
+        values = {n: v for n, v in values.items() if is_kinematic_correction(n)}
         if unsupported and not drop_unsupported:
             from figaroh.tools.stages import record_stage
 
@@ -2116,14 +2473,17 @@ class BaseCalibration(ABC):
                 f"drop_unsupported=True to export the kinematic corrections "
                 f"only, and keep the others from calibrator.var_."
             )
-        return {n: v for n, v in values.items() if n not in unsupported}
+        return values
 
     def metrology_frames(self) -> Dict[str, float]:
         """Fitted base frame and tool point: the measurement setup.
 
         ``base_*`` places the robot base in the measurement frame (mocap
         world, camera); ``pEE*``/``phiEE*`` place the measured point on the
-        tool. They describe this setup, not the robot, so they are never in
+        tool. A frame that differs between sessions is returned once per
+        session, with the session at the end of the name
+        (``base_px_<session>``, ``pEEx_1_<session>``, #295).
+        They describe this setup, not the robot, so they are never in
         :meth:`joint_corrections` and ``export_urdf`` does not write them.
         To reproduce the calibrated measurements from an exported URDF,
         apply them outside it, e.g. ``calc_updated_fkm(reloaded_model, ...,
@@ -2141,6 +2501,22 @@ class BaseCalibration(ABC):
             n: float(v)
             for n, v in zip(self.calib_config["param_name"], self.var_)
             if n in frames
+        }
+
+    def _session_frames(self, x) -> Dict[str, Dict[str, float]]:
+        """``{session: {parameter: value}}`` of the session frames; the
+        parameters are named as for a shared frame (``base_px``, ``pEEx_1``)."""
+        cfg = self.calib_config
+        if not per_session_frames(cfg):
+            return {}
+        values = dict(zip(cfg["param_name"], x))
+        return {
+            s: {
+                name.removesuffix(f"_{s}"): float(values[name])
+                for name in session_frame_names(cfg, s)
+                if name in values
+            }
+            for s in cfg["session_labels"]
         }
 
     def plot_errors_distribution(self):
@@ -2552,6 +2928,7 @@ class BaseCalibration(ABC):
         print("=" * 70)
         print("  CALIBRATION QUALITY REPORT")
         print("=" * 70)
+        from figaroh.tools._report_common import excluded_samples, noise_ratio_text
         from figaroh.tools.stages import stages_line
 
         print(f"  Stages:       {stages_line(self)}")
@@ -2566,23 +2943,31 @@ class BaseCalibration(ABC):
             f"Cost: {eval_['cost']:.6f}"
         )
         threshold = eval_.get("outlier_threshold")
+        max_angle = eval_.get("outlier_threshold_rotation")
+        limits = "position error > " + (
+            f"{threshold * 1e3:.1f} mm" if threshold is not None else "no threshold"
+        )
+        if max_angle is not None:
+            angle = f"attitude error > {np.degrees(max_angle):.2f} deg"
+            has_position = any(self.calib_config["measurability"][:3])
+            limits = f"{limits}, {angle}" if has_position else angle
         print(
             f"  Excluded:     {eval_['n_outliers']} "
             f"/ {self.calib_config['NbSample']} samples "
-            f"({eval_['outlier_percentage']:.1f}%), position error > "
-            + (f"{threshold * 1e3:.1f} mm" if threshold is not None else "no threshold")
+            f"({eval_['outlier_percentage']:.1f}%), {limits}"
         )
-        excluded = eval_.get("excluded_samples") or []
-        if excluded:
-            errors = eval_.get("excluded_sample_errors") or [float("nan")] * len(
-                excluded
-            )
+        samples = excluded_samples(eval_)
+        if samples and max_angle is None:
             print(
                 "                "
-                + ", ".join(
-                    f"#{i} ({e * 1e3:.1f} mm)" for i, e in zip(excluded, errors)
-                )
+                + ", ".join(f"#{s['sample']} ({s['position']})" for s in samples)
             )
+        elif samples:
+            for s in samples:
+                print(
+                    f"                #{s['sample']}: {s['reason']} "
+                    f"({s['position']}, {s['attitude']})"
+                )
 
         cond_label = eval_.get("condition_label", "unavailable")
         cond_num = eval_.get("condition_number", float("nan"))
@@ -2590,6 +2975,9 @@ class BaseCalibration(ABC):
             print(f"  Condition:    {cond_num:.1f} ({cond_label})")
         else:
             print(f"  Condition:    {cond_label}")
+        noise = noise_ratio_text(eval_)
+        if noise:
+            print(f"  Noise:        {noise}")
 
         # ── Per-DOF residuals ──
         per_dof = eval_.get("per_dof_stats", {})
@@ -2738,6 +3126,30 @@ class BaseCalibration(ABC):
                 )
         else:
             print("  Parameter correlations: none exceed |\u03c1| > 0.8")
+
+        # ── Compliance gains against their joint's offset (#293) ──
+        compliance = eval_.get("compliance")
+        if compliance:
+            print("-" * 70)
+            print("  Compliance gains, and correlation with the joint's offset:")
+            for c in compliance:
+                sd, rho = c["std_dev"], c["correlation"]
+                print(
+                    f"    {c['name']:<30s} {c['value']:+.3e} \u00b1 "
+                    f"{'n/a' if sd is None else format(sd, '.1e')}  \u03c1 = "
+                    f"{'n/a' if rho is None else format(rho, '+.3f')}"
+                )
+
+        # ── Frames of each session (#295) ──
+        session_frames = eval_.get("session_frames")
+        if session_frames:
+            print("-" * 70)
+            print("  Frames per session (m, rad):")
+            for name in next(iter(session_frames.values())):
+                values = "  ".join(
+                    f"{s}: {frames[name]:+.6f}" for s, frames in session_frames.items()
+                )
+                print(f"    {name:<12s} {values}")
 
         print("=" * 70)
         print()

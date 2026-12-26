@@ -36,6 +36,8 @@ from ..tools.qrdecomposition import (
 )
 
 # Import configuration functions and constants from config module
+from .payload import payload_gravity_torque, posture_payload_entries
+from .sessions import frame_labels, posture_sessions, session_groups, session_name
 from .config import (
     unified_to_legacy_config,
     get_sup_joints,
@@ -48,6 +50,7 @@ from .parameter import (
     add_base_name,
     add_pee_name,
     add_eemarker_frame,
+    base_frame_names,
     FULL_PARAMTPL,
     JOINT_OFFSETTPL,
     ELAS_TPL,
@@ -327,6 +330,10 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
           on the same tool frame, and its rows follow marker ``k - 1``'s
           (figaroh-plus#119).
 
+    With ``calib_config["sessions"]`` (#295), ``wMo`` and/or ``eeMf`` are
+    those of the sample's session, whose parameters are named
+    ``base_px_<session>`` ... and ``pEEx_<marker>_<session>`` ...
+
     Args:
         model (pin.Model): Robot model to update
         data (pin.Data): Robot data
@@ -341,6 +348,12 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
             - actJoint_idx: Active joint indices
             - measurability: Active DOFs
             - NbMarkers: Number of markers on the tool frame
+            - payloads, sample_payload: Optional payload table and the label
+              of each sample; their gravity torque is added to the robot's
+              (joint elasticity only, #294)
+            - sessions, session_labels, sample_session: Optional frames per
+              session, the sessions with parameters, and the session of each
+              sample (#295)
         verbose (int, optional): Print update info. Defaults to 0.
         backend (DynamicsBackend, optional): If provided, routes forward
             kinematics and gravity calls through the backend abstraction.
@@ -369,64 +382,58 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
             f"({len(var)} != {len(calib_config['param_name'])})"
         )
     param_dict = dict(zip(calib_config["param_name"], var))
+    # payload of each sample (#294); checked before the model is modified
+    payloads = posture_payload_entries(calib_config, backend)
+    # session of each sample (#295); None when the frames are shared
+    sessions = posture_sessions(calib_config, calib_config["NbSample"])
 
     # store parameter updated to the model
     updated_params = []
 
-    # check if baseframe and end--effector frame are known; with no
-    # parameters at all (nominal FK) neither is (#129)
-    base_param_incl = any("base" in key for key in param_dict)
-    ee_param_incl = any("EE" in key for key in param_dict)
+    def frame_from(names):
+        """SE3 of six parameters matched by exact name, absent ones being 0."""
+        found = [n for n in names if n in param_dict]
+        updated_params.extend(found)
+        if verbose == 1 and found:
+            logger.debug("Updating frame with {}".format(found))
+        if not found:
+            # known frame, or nominal FK without parameters (#129)
+            return pin.SE3.Identity()
+        return cartesian_to_SE3([param_dict.get(n, 0.0) for n in names])
 
     # kinematic chain
     start_f = calib_config["start_frame"]
     end_f = calib_config["end_frame"]
 
-    # 1/ calc transformation from the world frame to start frame: wMo
+    # 1/ calc transformation from the world frame to start frame: wMo,
+    # one per session or a single one under the label None
+    base_frames = {
+        s: frame_from([session_name(n, s) for n in BASE_TPL])
+        for s in frame_labels(calib_config, "base")
+    }
+    base_per_session = None not in base_frames
     base_to_ref_frame = calib_config.get("base_to_ref_frame")
-    cam_to_ref = None
     if base_to_ref_frame is not None:
         # known chain anchor + unknown camera/ref pose (e.g. eye-hand calib);
         # wMo = b_to_cam * cam_to_ref is formed per sample below, since the
         # chain to the camera can move between samples (head camera, #217)
         start_f = calib_config["ref_frame"]
-        base_tf = np.zeros(6)
-        for key in param_dict.keys():
-            for base_id, base_ax in enumerate(BASE_TPL):
-                if base_ax in key:
-                    base_tf[base_id] = param_dict[key]
-                    updated_params.append(key)
-        ref_to_cam = cartesian_to_SE3(base_tf)
-        cam_to_ref = ref_to_cam.actInv(pin.SE3.Identity())
-        wMo = None
-    elif base_param_incl:
-        # fully unknown world (measurement) frame to start frame transform
-        base_tf = np.zeros(6)
-        for key in param_dict.keys():
-            for base_id, base_ax in enumerate(BASE_TPL):
-                if base_ax in key:
-                    base_tf[base_id] = param_dict[key]
-                    updated_params.append(key)
-
-        wMo = cartesian_to_SE3(base_tf)
-    else:
-        wMo = pin.SE3.Identity()
+        cams_to_ref = {
+            s: ref_to_cam.actInv(pin.SE3.Identity())
+            for s, ref_to_cam in base_frames.items()
+        }
 
     # 2/ calculate transformation from the end frame to each marker frame,
     # if not known: eeMf (one per marker, identity when not estimated)
     n_markers = calib_config["NbMarkers"]
-    eeMf = [pin.SE3.Identity()] * n_markers
-    if ee_param_incl:
-        for marker_idx in range(1, n_markers + 1):
-            pee = np.zeros(6)
-            for axis_pee_id, axis_pee in enumerate(EE_TPL):
-                key = "{}_{}".format(axis_pee, marker_idx)
-                if key in param_dict:
-                    if verbose == 1:
-                        logger.debug("Updating marker frame with [{}]".format(key))
-                    pee[axis_pee_id] += param_dict[key]
-                    updated_params.append(key)
-            eeMf[marker_idx - 1] = cartesian_to_SE3(pee)
+    tool_frames = {
+        s: [
+            frame_from([session_name(f"{e}_{k + 1}", s) for e in EE_TPL])
+            for k in range(n_markers)
+        ]
+        for s in frame_labels(calib_config, "tool")
+    }
+    tool_per_session = None not in tool_frames
 
     # 3/ calculate transformation from start frame to end frame of kinematic chain using updated model: oMee
 
@@ -527,6 +534,8 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
                 tau = backend.compute_gravity_vector(q_[i, :])
             else:
                 tau = pin.computeGeneralizedGravity(model, data, q_[i, :])
+            if payloads:
+                tau = tau + payload_gravity_torque(model, data, q_[i, :], payloads[i])
 
             geometric_placements = {
                 j_id: model.jointPlacements[j_id].copy() for j_id in elastic_map
@@ -559,14 +568,18 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
 
         # camera anchor from this sample's kinematics, the same data.oMf
         # as oMee (#217)
-        if cam_to_ref is not None:
+        base_session = sessions[i] if base_per_session else None
+        if base_to_ref_frame is not None:
             b_to_cam = get_rel_transform(
                 model, data, calib_config["start_frame"], base_to_ref_frame
             )
-            wMo = b_to_cam * cam_to_ref
+            wMo = b_to_cam * cams_to_ref[base_session]
+        else:
+            wMo = base_frames[base_session]
 
         # calculate transformation from world frame to each marker frame
         wMee = wMo * oMee
+        eeMf = tool_frames[sessions[i] if tool_per_session else None]
         for k, eeMf_k in enumerate(eeMf):
             wMf = wMee * eeMf_k
             trans = wMf.translation.tolist()
@@ -1062,6 +1075,9 @@ def estimate_frames_closed_form(model, data, q, PEE, calib_config, n_iter=50):
     fitted to all of them; orientations, if measured, are not used then and
     tip rotations are guessed as zero.
 
+    With frames per session (#295), each base (tip) frame is fitted to its
+    own session's samples, and a shared one to all of them.
+
     Only applies to markers whose position is fully measured, with the
     base frame estimated directly (``base_*`` parameters, no camera
     ``base_to_ref_frame`` anchor). Otherwise returns an empty dict.
@@ -1082,12 +1098,15 @@ def estimate_frames_closed_form(model, data, q, PEE, calib_config, n_iter=50):
     meas = list(calib_config["measurability"])
     n_markers = calib_config.get("NbMarkers", 1)
     if (
-        not any(n in names for n in BASE_TPL)
+        not any(n in names for n in base_frame_names(calib_config))
         or calib_config.get("base_to_ref_frame") is not None
         or not all(meas[:3])
     ):
         return {}
     n = len(q)
+    # one group of samples per base frame and per tip frame
+    bases = session_groups(calib_config, "base", n)
+    tools = session_groups(calib_config, "tool", n)
     M = np.asarray(PEE, dtype=float).reshape(n_markers, sum(meas), n)
     P = np.transpose(M[:, :3], (0, 2, 1))  # (n_markers, n, 3)
     orient = n_markers == 1 and len(meas) == 6 and all(meas[3:6])
@@ -1102,41 +1121,64 @@ def estimate_frames_closed_form(model, data, q, PEE, calib_config, n_iter=50):
         )
         R[i], p[i] = T.rotation, T.translation
 
-    tip_pos = [
-        any(f"{e}_{k + 1}" in names for e in EE_TPL[:3]) for k in range(n_markers)
+    def tip_name(e, k, h):
+        return session_name(f"{e}_{k + 1}", tools[h][0])
+
+    tip_rot = orient and any(tip_name(e, 0, 0) in names for e in EE_TPL[3:])
+    # per base group g, and per tip group h and marker k
+    R_b, t_b = np.tile(np.eye(3), (len(bases), 1, 1)), np.zeros((len(bases), 3))
+    R_tip = np.tile(np.eye(3), (len(tools), 1, 1))
+    t_tip = np.zeros((len(tools), n_markers, 3))
+    free = [
+        (h, k)
+        for h in range(len(tools))
+        for k in range(n_markers)
+        if any(tip_name(e, k, h) in names for e in EE_TPL[:3])
     ]
-    tip_rot = orient and any(f"{e}_1" in names for e in EE_TPL[3:])
-    R_b, R_tip = np.eye(3), np.eye(3)
-    t_b, t_tip = np.zeros(3), np.zeros((n_markers, 3))
-    free = [k for k in range(n_markers) if tip_pos[k]]
+    tool_of = np.zeros(n, dtype=int)
+    for h, (_, idx) in enumerate(tools):
+        tool_of[idx] = h
+    bR, bp = np.empty((n, 3, 3)), np.empty((n, 3))  # in the measurement frame
     for _ in range(n_iter):
-        if orient:
-            R_b = _chordal_mean(R_meas @ np.transpose(R @ R_tip, (0, 2, 1)))
-            if tip_rot:
-                R_tip = _chordal_mean(np.transpose(R_b @ R, (0, 2, 1)) @ R_meas)
-        else:
-            source = np.concatenate([p + R @ t_tip[k] for k in range(n_markers)])
-            R_b = _kabsch(source, P.reshape(-1, 3))
+        for g, (_, idx) in enumerate(bases):
+            if orient:
+                RT = R[idx] @ R_tip[tool_of[idx]]
+                R_b[g] = _chordal_mean(R_meas[idx] @ np.transpose(RT, (0, 2, 1)))
+            else:
+                source = [
+                    p[idx] + (R[idx] @ t_tip[tool_of[idx], k, :, None])[..., 0]
+                    for k in range(n_markers)
+                ]
+                R_b[g] = _kabsch(np.concatenate(source), P[:, idx].reshape(-1, 3))
+            bR[idx], bp[idx] = R_b[g] @ R[idx], p[idx] @ R_b[g].T
+        if tip_rot:
+            for h, (_, idx) in enumerate(tools):
+                R_tip[h] = _chordal_mean(np.transpose(bR[idx], (0, 2, 1)) @ R_meas[idx])
         # P_k,i - R_b p_i = R_b R_i t_tip_k + t_b, linear in (t_tip_k, t_b);
         # tips not estimated stay at 0
-        rhs = (P - (p @ R_b.T)[None]).reshape(-1)
-        A = np.zeros((n_markers, n, 3, 3 * len(free) + 3))
-        for col, k in enumerate(free):
-            A[k, :, :, 3 * col : 3 * col + 3] = R_b @ R
-        A[:, :, :, -3:] = np.eye(3)
+        rhs = (P - bp[None]).reshape(-1)
+        A = np.zeros((n_markers, n, 3, 3 * (len(free) + len(bases))))
+        for col, (h, k) in enumerate(free):
+            idx = tools[h][1]
+            A[k, idx, :, 3 * col : 3 * col + 3] = bR[idx]
+        for g, (_, idx) in enumerate(bases):
+            col = 3 * (len(free) + g)
+            A[:, idx, :, col : col + 3] = np.eye(3)
         sol = np.linalg.lstsq(A.reshape(-1, A.shape[-1]), rhs, rcond=None)[0]
-        for col, k in enumerate(free):
-            t_tip[k] = sol[3 * col : 3 * col + 3]
-        t_b = sol[-3:]
+        sol = sol.reshape(-1, 3)
+        for col, (h, k) in enumerate(free):
+            t_tip[h, k] = sol[col]
+        t_b = sol[len(free) :]
 
-    values = np.concatenate([t_b, pin.rpy.matrixToRpy(R_b)])
-    guess = {n_: v for n_, v in zip(BASE_TPL, values) if n_ in names}
-    for k in range(n_markers):
-        tip = np.concatenate([t_tip[k], pin.rpy.matrixToRpy(R_tip)])
-        for e, v in zip(EE_TPL, tip):
-            if f"{e}_{k + 1}" in names:
-                guess[f"{e}_{k + 1}"] = v
-    return guess
+    guess = {}
+    for g, (s, _) in enumerate(bases):
+        values = np.concatenate([t_b[g], pin.rpy.matrixToRpy(R_b[g])])
+        guess.update({session_name(e, s): v for e, v in zip(BASE_TPL, values)})
+    for h in range(len(tools)):
+        for k in range(n_markers):
+            tip = np.concatenate([t_tip[h, k], pin.rpy.matrixToRpy(R_tip[h])])
+            guess.update({tip_name(e, k, h): v for e, v in zip(EE_TPL, tip)})
+    return {name: v for name, v in guess.items() if name in names}
 
 
 def measurement_jacobian(model, data, var, q, calib_config, step=1e-6):

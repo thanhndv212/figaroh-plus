@@ -55,7 +55,8 @@ Contract:
 
 Unsupported:
 
-- `include_non_geometric`;
+- `include_non_geometric` (supported since #293, see
+  [calibration-measurement-extensions.md](calibration-measurement-extensions.md));
 - cost functions that add their own parameters (e.g. table contact).
 
 The default stays `structural` so existing results and the figaroh-examples

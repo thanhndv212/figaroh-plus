@@ -43,6 +43,12 @@
     Nested parameter sets in the ``excitation`` removal order; the set size
     is chosen by k-fold cross-validation over the training postures.
 
+With ``include_non_geometric`` every method also estimates one compliance gain
+``k_<axis>_<joint>`` per active joint (#293). Outside ``structural`` the gains
+are candidates like the joint parameters, and their expected size
+``priors.compliance`` must be given: it has no default, because a plausible
+value depends on the robot.
+
 Nuisance parameters are always estimated freely (no prior): by default the
 base and tool frames, or what the calibrator's
 :meth:`~BaseCalibration.nuisance_param_names` returns (#210). Noise is
@@ -52,6 +58,9 @@ when ``None``, estimated from a free fit of the identifiable parameters.
 ``noise_std`` may also be one value per measurement component, given or
 estimated (``per_component``); the measurement residuals are then whitened
 before the fit, the prior weighting and the covariance (#215).
+``per_posture`` takes one value per posture and component from the data
+(CSV columns ``std_x1``, ...); it also weights the ``structural`` fit, which
+reads no other ``noise_std`` (#297).
 That fit also gives ``excitation`` and ``cv_subset`` their Jacobian; it is
 skipped for ``map`` and ``map_cv`` when ``noise_std`` is given, and a fit
 that stops unconverged is logged and reported as ``prelim_converged`` (#211).
@@ -69,20 +78,35 @@ from typing import Dict, List, Optional, Sequence
 import numpy as np
 from scipy.optimize import least_squares
 
+from figaroh.data.observations import DOF
+
 from .calibration_tools import (
     calc_updated_fkm,
     measurement_jacobian,
     select_identifiable_parameters,
 )
-from .parameter import BASE_TPL, get_fullparam_offset, get_joint_offset
+from .config import _build_elastic_param_names
+from .parameter import (
+    ELAS_TPL,
+    base_frame_names,
+    get_fullparam_offset,
+    get_joint_offset,
+    session_frame_names,
+)
+from .sessions import SessionError, per_session_frames, posture_sessions
 
 logger = logging.getLogger(__name__)
 
 METHODS = ("structural", "excitation", "map", "map_cv", "cv_subset")
 #: ``noise_std`` value asking for one noise estimate per measurement component
 PER_COMPONENT = "per_component"
+#: ``noise_std`` value reading one noise per posture and component (#297)
+PER_POSTURE = "per_posture"
 STRUCTURAL_SELECTIONS = ("lapack", "ordered")
-GROUPS = ("translation", "rotation", "joint_offset", "prismatic_offset")
+#: rad/(N m) for a revolute joint, m/N for a prismatic one (#293)
+COMPLIANCE = "compliance"
+GROUPS = ("translation", "rotation", "joint_offset", "prismatic_offset", COMPLIANCE)
+# no entry for COMPLIANCE: a plausible size depends on the robot
 DEFAULT_PRIORS = {
     "translation": 1e-3,  # m, placement translation
     "rotation": 2e-3,  # rad, placement rotation
@@ -103,6 +127,9 @@ DEFAULTS = {
     "dependency_tol": 1e-7,
     "structural_selection": "lapack",
 }
+# a compliance column below this norm is finite-difference noise: the joint
+# carries no gravity torque on these postures (#293)
+_ZERO_COMPLIANCE_COLUMN = 1e-8
 # evaluation cap of the free fit behind the noise estimate and the
 # excitation Jacobian (#211)
 PRELIM_MAX_NFEV = 2000
@@ -112,8 +139,13 @@ _BASE_MAPPING_KEYS = (
     "base_mapping_row_names",
     "base_mapping_slice",
 )
-# per-component whitening read by :func:`whiten` (#215)
-_NOISE_KEYS = ("measurement_noise_std", "measurement_noise_ref")
+# whitening read by :func:`whiten` (#215), and the noise the user stated for
+# the residuals it returns, read by :func:`noise_ratio` (#297)
+_NOISE_KEYS = (
+    "measurement_noise_std",
+    "measurement_noise_ref",
+    "measurement_noise_stated",
+)
 
 
 class EstimationError(ValueError):
@@ -132,6 +164,7 @@ def settings(calib_config: dict) -> dict:
     unknown = set(out["priors"]) - set(GROUPS)
     if unknown:
         raise EstimationError(f"unknown prior groups {sorted(unknown)}")
+    out["priors"] = {g: _prior_size(g, v) for g, v in out["priors"].items()}
     if out["structural_selection"] not in STRUCTURAL_SELECTIONS:
         raise EstimationError(
             "estimation.structural_selection must be one of "
@@ -143,13 +176,27 @@ def settings(calib_config: dict) -> dict:
     return out
 
 
+def _prior_size(group: str, value) -> float:
+    try:
+        size = float(value)
+    except (TypeError, ValueError):
+        size = np.nan
+    if isinstance(value, bool) or not size > 0:
+        raise EstimationError(
+            f"estimation.priors.{group} must be a positive number, not {value!r}"
+        )
+    return size
+
+
 def _check_noise_setting(noise) -> None:
-    if noise is None or (isinstance(noise, str) and noise == PER_COMPONENT):
+    if noise is None:
         return
     if isinstance(noise, str):
+        if noise in (PER_COMPONENT, PER_POSTURE):
+            return
         raise EstimationError(
-            f"estimation.noise_std must be a number, a list of numbers, null "
-            f"or '{PER_COMPONENT}', not '{noise}'"
+            f"estimation.noise_std must be a number, a list of numbers, null, "
+            f"'{PER_COMPONENT}' or '{PER_POSTURE}', not '{noise}'"
         )
     values = np.asarray(noise, dtype=float)
     if values.ndim > 1 or values.size == 0:
@@ -158,7 +205,7 @@ def _check_noise_setting(noise) -> None:
         raise EstimationError("estimation.noise_std values must be positive")
 
 
-# ── measurement noise per component (#215) ──────────────────────
+# ── measurement noise per component (#215) and posture (#297) ───
 
 
 def n_components(calib) -> int:
@@ -194,10 +241,11 @@ def _noise_rotation(calib, n_comp=None):
 def whiten(calib, rows, sigma=None, ref=None):
     """Measurement rows of ``rows`` (residuals or Jacobian) whitened.
 
-    Off (``rows`` returned as is) unless ``configure`` set unequal
-    per-component noise (``calib_config["measurement_noise_std"]``). The
+    Off (``rows`` returned as is) unless unequal noise is set
+    (``calib_config["measurement_noise_std"]``): one value per component, or
+    ``per_posture`` for those of ``calib.sample_noise_std`` (#297). The
     first ``len(PEE_measured)`` rows, DOF-major, are scaled by
-    ``ref / sigma_c`` of their component, with ``ref`` the smallest sigma
+    ``ref / sigma`` of their component, with ``ref`` the smallest sigma
     (``measurement_noise_ref``): the problem keeps one noise level ``ref``
     for the priors and the covariance. With per-sample rotations
     (``calib.noise_rotation``, R_i) the sensor-frame covariance
@@ -211,11 +259,14 @@ def whiten(calib, rows, sigma=None, ref=None):
         ref = cfg.get("measurement_noise_ref")
     if sigma is None:
         return rows
-    sigma = np.asarray(sigma, dtype=float)
+    if isinstance(sigma, str):  # PER_POSTURE
+        sigma = calib.sample_noise_std
+    # (components, 1 or samples)
+    sigma = np.atleast_2d(np.asarray(sigma, dtype=float)).T
     rows = np.array(rows, dtype=float)
     n, c = cfg["NbSample"], len(sigma)
     head = rows[: n * c].reshape((c, n) + rows.shape[1:])
-    scale = (ref / sigma).reshape((c, 1) + (1,) * (head.ndim - 2))
+    scale = (ref / sigma).reshape(sigma.shape + (1,) * (head.ndim - 2))
     R = _noise_rotation(calib)
     if R is None:
         head = head * scale
@@ -249,6 +300,143 @@ def component_noise(calib, residuals, n_params) -> np.ndarray:
     return np.sqrt(np.sum(r**2, axis=1) / dof)
 
 
+def reads_posture_noise(calib_config) -> bool:
+    """Whether ``estimation.noise_std`` is ``per_posture`` (#297)."""
+    noise = (calib_config.get("estimation") or {}).get("noise_std")
+    return isinstance(noise, str) and noise == PER_POSTURE
+
+
+def posture_noise(observations, path) -> np.ndarray:
+    """Noise of each valid posture, (postures, components), from the data.
+
+    Raises:
+        EstimationError: a column is missing, or a value is not a positive
+            number. CSV rows are counted from 0 after the header, like
+            ``del_list``.
+    """
+    columns = [
+        (i, d, f"std_{DOF[d]}{point}")
+        for i, point in enumerate(observations.point_names)
+        for d in range(6)
+        if observations.measurability[i, d]
+    ]
+    std = observations.noise_std
+    if std is None:
+        std = np.full(observations.values.shape, np.nan)
+    absent = [name for i, d, name in columns if np.all(np.isnan(std[:, i, d]))]
+    if absent:
+        raise EstimationError(
+            f"{path}: estimation.noise_std is '{PER_POSTURE}' but the columns "
+            f"{absent} are missing or empty"
+        )
+    keep = observations.mask
+    values = np.column_stack([std[keep, i, d] for i, d, _ in columns])
+    bad = [
+        f"row {observations.sample_index[keep][s]}: {columns[c][2]} = {values[s, c]:g}"
+        for s, c in np.argwhere(~(np.isfinite(values) & (values > 0)))
+    ]
+    if bad:
+        more = f" and {len(bad) - 10} more" if len(bad) > 10 else ""
+        raise EstimationError(
+            f"{path}: the measurement noise must be a positive number in CSV "
+            f"{', '.join(bad[:10])}{more} (rows counted from 0 after the header)"
+        )
+    return values
+
+
+def _posture_sigma(calib) -> np.ndarray:
+    """The checked ``calib.sample_noise_std``, (samples, components)."""
+    shape = (calib.calib_config["NbSample"], n_components(calib))
+    sigma = getattr(calib, "sample_noise_std", None)
+    if sigma is None:
+        raise EstimationError(
+            f"estimation.noise_std is '{PER_POSTURE}': load the data, or set "
+            "sample_noise_std, before the fit"
+        )
+    sigma = np.asarray(sigma, dtype=float)
+    if sigma.shape != shape:
+        raise EstimationError(
+            f"sample_noise_std has shape {sigma.shape}, expected {shape}: one "
+            "value per sample and measurement component"
+        )
+    bad = np.flatnonzero(~np.all(np.isfinite(sigma) & (sigma > 0), axis=1))
+    if len(bad):
+        raise EstimationError(
+            f"sample_noise_std must be positive; samples {bad[:10].tolist()}"
+        )
+    return sigma
+
+
+def _set_posture_noise(calib) -> float:
+    """Turn on whitening by ``calib.sample_noise_std``; return the noise level.
+
+    Without differences between the postures this is the noise per component.
+    """
+    sigma = _posture_sigma(calib)
+    cfg = calib.calib_config
+    if np.all(sigma == sigma[0]):
+        return _set_component_noise(cfg, sigma[0])
+    cfg["measurement_noise_std"] = PER_POSTURE
+    cfg["measurement_noise_ref"] = float(np.min(sigma))
+    return cfg["measurement_noise_ref"]
+
+
+def weight_structural(calib) -> None:
+    """Weight the ``structural`` fit by the noise per posture (#297).
+
+    Nothing changes for any other ``noise_std``, which this method does not
+    read. The other methods set their noise in :func:`configure`.
+    """
+    cfg = calib.calib_config
+    if settings(cfg)["method"] != "structural":
+        return
+    for key in _NOISE_KEYS:
+        cfg.pop(key, None)
+    if reads_posture_noise(cfg):
+        _noise_rotation(calib, n_components(calib))
+        cfg["measurement_noise_stated"] = _set_posture_noise(calib)
+
+
+def noise_ratio(calib, result) -> Optional[dict]:
+    """Observed over stated measurement noise after a fit (#297).
+
+    ``None`` when the fit used no stated noise. The squared residuals, in
+    units of the stated noise, are divided by the degrees of freedom the fit
+    leaves them, ``sum(1 - h)`` with ``h`` the leverage of each row: the number
+    of rows minus that of parameters in a free fit, more with priors. The
+    expected ratio is 1; unmodelled errors raise it.
+
+    Returns:
+        ``{"overall": ratio, "per_component": [ratio, ...]}``, ``nan`` without
+        degrees of freedom.
+    """
+    stated = calib.calib_config.get("measurement_noise_stated")
+    if stated is None:
+        return None
+    m, c = len(calib.PEE_measured), n_components(calib)
+    J = np.asarray(result.jac)
+    kept = np.ones(m, dtype=bool)
+    excluded = getattr(calib, "_excluded_rows", None)
+    if excluded is not None:
+        kept[excluded] = False
+    # columns scaled first: metres, radians and compliance gains differ widely
+    size = np.linalg.norm(J, axis=0)
+    U, s, _ = np.linalg.svd(J / np.where(size > 0, size, 1.0), full_matrices=False)
+    U = U[:m, s > s[0] * max(J.shape) * np.finfo(float).eps]
+    leverage = np.sum(U**2, axis=1)
+    free = np.where(kept, 1.0 - leverage, 0.0).reshape(c, -1).sum(axis=1)
+    square = np.where(kept, np.asarray(result.fun)[:m] / stated, 0.0) ** 2
+    square = square.reshape(c, -1).sum(axis=1)
+
+    def ratio(total, dof):
+        return float(np.sqrt(total / dof)) if dof > 1e-6 else float("nan")
+
+    return {
+        "overall": ratio(square.sum(), free.sum()),
+        "per_component": [ratio(s, f) for s, f in zip(square, free)],
+    }
+
+
 # ── candidates and priors ──────────────────────────────────────
 
 
@@ -260,6 +448,17 @@ def joint_candidates(model, calib_config: dict) -> List[str]:
     names = list(get_joint_offset(model, act))  # covers every model joint
     by_joint = {n.split("_", 1)[1]: n for n in names}
     return [by_joint[j] for j in act if j in by_joint]
+
+
+def compliance_candidates(calib) -> List[str]:
+    """One compliance gain per active joint, or none without ``non_geom``."""
+    if not calib.calib_config.get("non_geom"):
+        return []
+    return _build_elastic_param_names(calib, calib.calib_config["actJoint_idx"])
+
+
+def _is_compliance(name: str) -> bool:
+    return name.startswith(tuple(f"{k}_" for k in ELAS_TPL))
 
 
 def _joint_axis(model, joint: str):
@@ -274,7 +473,14 @@ def _joint_axis(model, joint: str):
 
 
 def prior_group(name: str, model) -> Optional[str]:
-    """Prior group of a parameter name; ``None`` for frame parameters."""
+    """Prior group of a parameter name; ``None`` for frame parameters.
+
+    Raises:
+        EstimationError: The name is neither a frame, a joint nor a
+            compliance parameter, so it has no expected size.
+    """
+    if _is_compliance(name):
+        return COMPLIANCE
     if name.startswith("base_") or "EE" in name:
         return None
     if name.startswith("d_"):
@@ -287,7 +493,9 @@ def prior_group(name: str, model) -> Optional[str]:
         return "rotation" if kind.startswith("phi") else "translation"
     if name.startswith("offsetP"):
         return "prismatic_offset"
-    return "joint_offset"
+    if name.startswith("offset"):
+        return "joint_offset"
+    raise EstimationError(f"parameter '{name}' belongs to no prior group")
 
 
 def prior_std(
@@ -316,18 +524,23 @@ def _samples(calib, idx):
     """Restrict the calibrator's measurements to sample indices ``idx``.
 
     Slices ``q_measured``, ``PEE_measured`` and every attribute named in
-    ``calib.per_sample_attributes`` (first axis), and sets ``NbSample``.
+    ``calib.per_sample_attributes`` (first axis), and the payload and session
+    labels, and sets ``NbSample``.
     """
     cfg = calib.calib_config
     n = cfg["NbSample"]
     pee = np.asarray(calib.PEE_measured)
     ndof = pee.size // n
     extra = tuple(getattr(calib, "per_sample_attributes", ()))
-    if getattr(calib, "noise_rotation", None) is not None and (
-        "noise_rotation" not in extra
-    ):
-        extra += ("noise_rotation",)
+    for a in ("noise_rotation", "sample_noise_std"):
+        if getattr(calib, a, None) is not None and a not in extra:
+            extra += (a,)
     saved = (calib.q_measured, calib.PEE_measured, n)
+    labels = {
+        key: cfg[key]
+        for key in ("sample_payload", "sample_session")
+        if cfg.get(key) is not None
+    }
     saved_extra = {a: getattr(calib, a) for a in extra}
     idx = np.asarray(idx)
     calib.q_measured = np.asarray(calib.q_measured)[idx]
@@ -335,10 +548,13 @@ def _samples(calib, idx):
     for a, value in saved_extra.items():
         setattr(calib, a, np.asarray(value)[idx])
     cfg["NbSample"] = len(idx)
+    for key, value in labels.items():
+        cfg[key] = np.asarray(value, dtype=object)[idx]
     try:
         yield
     finally:
         calib.q_measured, calib.PEE_measured, cfg["NbSample"] = saved
+        cfg.update(labels)
         for a, value in saved_extra.items():
             setattr(calib, a, value)
 
@@ -376,11 +592,27 @@ def _measurement_rms(calib, names, x) -> float:
     return float(np.sqrt(np.mean(r**2)))
 
 
-def _folds(n: int, k: int, seed: int) -> List[np.ndarray]:
+def _folds(n: int, k: int, seed: int, sessions=None) -> List[np.ndarray]:
+    """Held-out sample indices of each fold.
+
+    With the ``sessions`` of the samples, every session is spread evenly over
+    the folds, so that each training set contains it (#295).
+    """
     if k < 2 or k > n:
         raise EstimationError(f"cv_folds={k} needs 2 <= k <= {n} samples")
     perm = np.random.default_rng(seed).permutation(n)
-    return [np.sort(f) for f in np.array_split(perm, k)]
+    if sessions is None:
+        return [np.sort(f) for f in np.array_split(perm, k)]
+    by_session = np.concatenate(
+        [perm[sessions[perm] == s] for s in dict.fromkeys(sessions)]
+    )
+    return [np.sort(by_session[i::k]) for i in range(k)]
+
+
+def _calib_folds(calib, est) -> List[np.ndarray]:
+    n = calib.calib_config["NbSample"]
+    sessions = posture_sessions(calib.calib_config, n)
+    return _folds(n, est["cv_folds"], est["cv_seed"], sessions)
 
 
 def _cv_error(calib, names, weights_fn, folds) -> np.ndarray:
@@ -417,6 +649,40 @@ def check_nuisance(J, names, nuisance, tol, where="on this data") -> None:
         )
 
 
+def check_sessions(J, names, calib_config, samples=None, tol=1e-4, where="") -> None:
+    """Raise when a session's own postures do not determine its frames (#295).
+
+    A session needs more measured values than it has frame parameters of its
+    own, or it says nothing about the joints and its fit cannot be checked.
+
+    Args:
+        J: measurement Jacobian over ``names``, DOF-major rows of every sample
+        samples: the samples to use; all by default
+    """
+    if not per_session_frames(calib_config):
+        return
+    n = calib_config["NbSample"]
+    labels = posture_sessions(calib_config, n)
+    samples = np.arange(n) if samples is None else np.asarray(samples)
+    for s in calib_config["session_labels"]:
+        own = [p for p in session_frame_names(calib_config, s) if p in names]
+        idx = samples[labels[samples] == s]
+        rows = _sample_rows(n, J.shape[0] // n, idx)
+        dependent = []
+        if len(rows) > len(own):
+            Js = J[np.ix_(rows, [names.index(p) for p in own])]
+            _, dependent = select_identifiable_parameters(Js, own, tol=tol)
+        if own and (dependent or len(rows) <= len(own)):
+            why = f"; not determined: {dependent}" if dependent else ""
+            raise SessionError(
+                f"session '{s}' has too few or too similar postures{where}: "
+                f"{len(idx)} posture(s), {len(rows)} measured values, for the "
+                f"{len(own)} parameters of its own frames "
+                f"({', '.join(per_session_frames(calib_config))}){why}. Add "
+                "postures or leave the session out"
+            )
+
+
 def identifiable(calib, names, nuisance, tol):
     """Drop exact dependencies on the measured postures (nuisance kept).
 
@@ -426,12 +692,20 @@ def identifiable(calib, names, nuisance, tol):
     """
     x0 = _start(calib, names)
     J = calib.measurement_jacobian(names, x0)
+    for i, name in enumerate(names):
+        # normalised, a column of rounding noise would look independent
+        if (
+            name not in nuisance
+            and _is_compliance(name)
+            and np.linalg.norm(J[:, i]) < _ZERO_COMPLIANCE_COLUMN
+        ):
+            J[:, i] = 0.0
     check_nuisance(J, names, nuisance, tol)
     kept, _ = select_identifiable_parameters(J, names, nuisance, tol=tol)
     return kept, J
 
 
-def _check_folds(J, names, nuisance, folds, n, tol) -> None:
+def _check_folds(J, names, nuisance, folds, n, tol, calib_config) -> None:
     """Every CV training set must determine the nuisance parameters.
 
     A fold whose training samples miss, for example, every posture of one
@@ -440,13 +714,12 @@ def _check_folds(J, names, nuisance, folds, n, tol) -> None:
     ndof = J.shape[0] // n
     for k, test in enumerate(folds):
         train = np.setdiff1d(np.arange(n), test)
+        where = (
+            f"on the training samples of CV fold {k} (reduce cv_folds or add samples)"
+        )
+        check_sessions(J, names, calib_config, train, tol, where=f" {where}")
         check_nuisance(
-            J[_sample_rows(n, ndof, train)],
-            names,
-            nuisance,
-            tol,
-            where=f"on the training samples of CV fold {k} (reduce cv_folds or "
-            "add samples)",
+            J[_sample_rows(n, ndof, train)], names, nuisance, tol, where=where
         )
 
 
@@ -484,8 +757,9 @@ def _canonical(order, names):
 def configure(calib) -> dict:
     """Set ``param_name`` and prior weights for a non-structural method.
 
-    The candidates are every joint parameter of the calibration level plus
-    the calibrator's nuisance parameters
+    The candidates are every joint parameter of the calibration level, the
+    compliance gains with ``include_non_geometric`` (#293), and the
+    calibrator's nuisance parameters
     (:meth:`BaseCalibration.nuisance_param_names`, by default the unknown
     base and tool frames), which get no prior. A calibrator with its own
     measurement model (not an end-effector pose) works here when it keeps
@@ -509,10 +783,12 @@ def configure(calib) -> dict:
     """
     cfg = calib.calib_config
     est = settings(cfg)
-    if cfg.get("non_geom"):
+    if cfg.get("non_geom") and COMPLIANCE not in est["priors"]:
         raise EstimationError(
-            f"estimation.method '{est['method']}' does not support "
-            "include_non_geometric; use 'structural'"
+            f"estimation.method '{est['method']}' with include_non_geometric "
+            f"needs estimation.priors.{COMPLIANCE}: the expected size of a "
+            "joint compliance, in rad/(N m) for a revolute joint and m/N for a "
+            "prismatic one. It has no default because it depends on the robot"
         )
     if not (hasattr(calib, "q_measured") and hasattr(calib, "PEE_measured")):
         raise EstimationError(
@@ -520,14 +796,15 @@ def configure(calib) -> dict:
             "postures: load the data before create_param_list()"
         )
     model = calib.model
-    candidates = joint_candidates(model, cfg)
+    candidates = joint_candidates(model, cfg) + compliance_candidates(calib)
     nuisance = list(calib.nuisance_param_names())
     clash = sorted(set(nuisance) & set(candidates))
     if clash:
         raise EstimationError(f"nuisance parameters {clash} are joint parameters")
     # base frame first, the other nuisance parameters last: the layout the
     # robot cost functions read
-    head = [n for n in nuisance if n in BASE_TPL]
+    base = base_frame_names(cfg)
+    head = [n for n in nuisance if n in base]
     all_names = head + candidates + [n for n in nuisance if n not in head]
     cfg["param_name"] = list(all_names)
     for key in _BASE_MAPPING_KEYS + _NOISE_KEYS:
@@ -541,9 +818,17 @@ def configure(calib) -> dict:
     n_comp = n_components(calib)
     rotation = _noise_rotation(calib, n_comp)
     noise, noise_source = est["noise_std"], "given"
-    per_component = isinstance(noise, str)
+    per_component = isinstance(noise, str) and noise == PER_COMPONENT
+    per_posture = isinstance(noise, str) and noise == PER_POSTURE
     sigma = None  # one noise per component, when not one scalar
-    if not per_component and np.ndim(noise) == 1:
+    if per_posture:
+        noise = _set_posture_noise(calib)
+        noise_source = "given per posture"
+        sigma = np.asarray(calib.sample_noise_std, dtype=float)
+        # equal postures are one noise per component
+        per_posture = cfg.get("measurement_noise_std") == PER_POSTURE
+        sigma = sigma if per_posture else sigma[0]
+    elif not per_component and np.ndim(noise) == 1:
         sigma = np.asarray(noise, dtype=float)
         if len(sigma) != n_comp:
             raise EstimationError(
@@ -551,6 +836,8 @@ def configure(calib) -> dict:
                 f"measurements have {n_comp} components per sample"
             )
         noise = _set_component_noise(cfg, sigma)
+    if not (noise is None or per_component):
+        cfg["measurement_noise_stated"] = noise
     dof = n_meas - len(ident)
     if (noise is None or per_component) and dof <= 0:
         raise EstimationError(
@@ -603,8 +890,13 @@ def configure(calib) -> dict:
         "nuisance": nuisance,
         "dependent": [n for n in all_names if n not in ident],
         # one value, or one per measurement component (then whitened
-        # to the smallest, ``noise_std_ref``)
-        "noise_std": [float(v) for v in sigma] if whitened else noise,
+        # to the smallest, ``noise_std_ref``); the range over the postures
+        # is in ``noise_std_min`` and ``noise_std_max``
+        "noise_std": (
+            PER_POSTURE
+            if per_posture
+            else [float(v) for v in sigma] if whitened else noise
+        ),
         "noise_source": noise_source,
         "priors": est["priors"],
         # None: the free fit did not run
@@ -614,18 +906,28 @@ def configure(calib) -> dict:
     if whitened:
         report["noise_std_ref"] = noise
         report["noise_rotated"] = rotation is not None
+    if per_posture:
+        report["noise_std_min"] = sigma.min(axis=0).tolist()
+        report["noise_std_max"] = sigma.max(axis=0).tolist()
 
     def weights(names, scale=None):
         scale = scale or {}
         s = np.array(
-            [prior_of[n] * scale.get(prior_group(n, model), 1.0) for n in names]
+            [
+                (
+                    np.inf
+                    if n in nuisance
+                    else prior_of[n] * scale.get(prior_group(n, model), 1.0)
+                )
+                for n in names
+            ]
         )
         return np.where(np.isfinite(s), noise / s, 0.0)
 
     if method in ("map_cv", "cv_subset"):
         n = cfg["NbSample"]
-        folds = _folds(n, est["cv_folds"], est["cv_seed"])
-        _check_folds(J_all, all_names, nuisance, folds, n, est["dependency_tol"])
+        folds = _calib_folds(calib, est)
+        _check_folds(J_all, all_names, nuisance, folds, n, est["dependency_tol"], cfg)
     final, w = None, None
     if method in ("excitation", "cv_subset"):
         # reweight the free fit's Jacobian to the final whitening
@@ -669,9 +971,13 @@ def configure(calib) -> dict:
 
 
 def _row_weight(cfg, n_comp) -> np.ndarray:
-    """Per-component weights :func:`whiten` applies (ones when off)."""
+    """Per-component weights :func:`whiten` applies (ones when off).
+
+    Also ones for noise per posture: it is given, so it does not change
+    between the free fit and the final one.
+    """
     sigma = cfg.get("measurement_noise_std")
-    if sigma is None:
+    if sigma is None or isinstance(sigma, str):
         return np.ones(n_comp)
     return cfg["measurement_noise_ref"] / np.asarray(sigma, dtype=float)
 
@@ -693,7 +999,7 @@ def _set_component_noise(cfg, sigma) -> float:
 
 
 def _choose_scale(calib, names, weights, est, report, nuisance=()) -> Dict[str, float]:
-    folds = _folds(calib.calib_config["NbSample"], est["cv_folds"], est["cv_seed"])
+    folds = _calib_folds(calib, est)
     grid = [float(m) for m in est["cv_multipliers"]]
     curve = {}
 
@@ -704,14 +1010,15 @@ def _choose_scale(calib, names, weights, est, report, nuisance=()) -> Dict[str, 
             curve[key] = (float(err.mean()), float(err.std(ddof=1) / np.sqrt(len(err))))
         return curve[key][0]
 
-    best = min(grid, key=lambda m: score({g: m for g in GROUPS}))
-    scale = {g: best for g in GROUPS}
+    groups = [g for g in GROUPS if g in est["priors"]]
+    best = min(grid, key=lambda m: score({g: m for g in groups}))
+    scale = {g: best for g in groups}
     if est["cv_per_group"]:
         present = {prior_group(n, calib.model) for n in names if n not in nuisance} - {
             None
         }
         for _ in range(2):
-            for g in GROUPS:
+            for g in groups:
                 if g not in present:
                     continue
                 scale[g] = min(grid, key=lambda m: score(dict(scale, **{g: m})))
@@ -722,7 +1029,7 @@ def _choose_scale(calib, names, weights, est, report, nuisance=()) -> Dict[str, 
 
 
 def _choose_subset(calib, ident, removed, est, report) -> List[str]:
-    folds = _folds(calib.calib_config["NbSample"], est["cv_folds"], est["cv_seed"])
+    folds = _calib_folds(calib, est)
     n_joint = len(removed)
     sizes = est["cv_sizes"] or list(range(n_joint + 1))
     sizes = sorted({int(s) for s in sizes if 0 <= int(s) <= n_joint})
@@ -750,6 +1057,66 @@ def _choose_subset(calib, ident, removed, est, report) -> List[str]:
     report["n_joint_chosen"] = chosen["n_joint"]
     drop = set(removed[: n_joint - chosen["n_joint"]])
     return [n for n in ident if n not in drop]
+
+
+# ── compliance diagnostics (#293) ───────────────────────────────
+
+
+def _offset_of(gain: str, names: Sequence[str], level: str) -> Optional[str]:
+    """The fitted offset of the joint a compliance gain belongs to."""
+    _, axis, joint = gain.split("_", 2)
+    if level == "full_params":
+        kind = "phi" if axis[0] == "R" else "p"
+        name = f"d_{kind}{axis[1].lower()}_{joint}"
+        return name if name in names else None
+    offsets = (n for n in names if n.startswith("offset"))
+    return next((n for n in offsets if n.split("_", 1)[1] == joint), None)
+
+
+def compliance_summary(calib, x) -> List[dict]:
+    """How well the fit ``x`` separates each compliance gain from its offset.
+
+    A gain deflects its joint by ``k * tau`` and the offset by a constant, so
+    postures with nearly the same gravity torque, or one payload, separate
+    them poorly. One entry per fitted gain:
+
+    - ``name``, ``value``, ``std_dev``;
+    - ``prior``: the expected size the fit used (``None`` for a free fit). A
+      ``std_dev`` close to it means the data did not inform the gain;
+    - ``offset``: the same joint's fitted offset parameter, or ``None`` when
+      the selection left it out (then another parameter may stand for it);
+    - ``correlation``: between the gain and that offset, from the fit's
+      covariance (the posterior one for ``map``), or ``None``.
+    """
+    cfg = calib.calib_config
+    C = getattr(calib, "_C_param", None)
+    names = list(cfg["param_name"])
+    weights, noise = cfg.get("prior_weights"), cfg.get("prior_noise")
+    out = []
+    for i, name in enumerate(names):
+        if not _is_compliance(name):
+            continue
+        offset = _offset_of(name, names, cfg["calib_model"])
+        rho = None
+        if C is not None and offset is not None:
+            j = names.index(offset)
+            scale = np.sqrt(C[i, i] * C[j, j])
+            rho = float(C[i, j] / scale) if scale > 0 else None
+        out.append(
+            {
+                "name": name,
+                "value": float(x[i]),
+                "std_dev": None if C is None else float(np.sqrt(C[i, i])),
+                "prior": (
+                    float(noise / weights[i])
+                    if weights is not None and weights[i] > 0
+                    else None
+                ),
+                "offset": offset,
+                "correlation": rho,
+            }
+        )
+    return out
 
 
 # ── lift of structural base parameters (#111) ───────────────────
