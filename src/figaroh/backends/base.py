@@ -114,7 +114,9 @@ class DynamicsBackend(ABC):
 
         Returns:
             J: Geometric Jacobian [6 x nv]
-               Stacked as [linear_velocity; angular_velocity]
+               Stacked as [linear_velocity; angular_velocity], the velocity
+               of the frame's origin and its rotation rate, both expressed
+               in the frame's own axes (Pinocchio's ``LOCAL``)
         """
         pass
 

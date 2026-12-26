@@ -11,7 +11,6 @@ from typing import Dict, Optional
 import numpy as np
 import pinocchio as pin
 
-from ..backends.pinocchio import PinocchioBackend
 from ..utils.error_handling import CalibrationError, ConfigurationError
 
 _KEYS = ("mass", "center_of_mass", "frame", "inertia")
@@ -124,22 +123,15 @@ def posture_payloads(observations, table, path) -> Optional[np.ndarray]:
     return labels
 
 
-def posture_payload_entries(calib_config, backend=None) -> Optional[list]:
+def posture_payload_entries(calib_config) -> Optional[list]:
     """The payload of each evaluated posture, or ``None`` without a table.
 
     Raises:
         PayloadError: ``sample_payload`` does not give one label per posture.
-        NotImplementedError: ``backend`` is not Pinocchio, the only one whose
-            payload torque is implemented and tested.
     """
     table = calib_config.get("payloads")
     if not table or not calib_config.get("non_geom"):
         return None
-    if backend is not None and not isinstance(backend, PinocchioBackend):
-        raise NotImplementedError(
-            "measurements.payloads needs the Pinocchio backend, not "
-            f"{type(backend).__name__}"
-        )
     n_samples = calib_config["NbSample"]
     labels = calib_config.get("sample_payload")
     if labels is None or len(labels) != n_samples:

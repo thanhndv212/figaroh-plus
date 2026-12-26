@@ -152,6 +152,9 @@ shows file consistency, not hardware accuracy.
 Metrology base/measurement-frame parameters are described for the caller instead
 of automatically applied to robot geometry. PAL runtime correction YAML uses
 [`geometric_calibration_export.py`](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/tools/geometric_calibration_export.py).
+The Universal Robots driver's kinematics file uses `ur_kinematics_export.py`: it
+applies the corrections to a copy of the fitted model with the fit's own
+functions, writes the resulting joint origins, and copies the input file's hash.
 
 Calibration and identification HTML reports, two-run comparison, provenance and
 run archives live in `tools/`; workflow verification methods attach verdicts to

@@ -206,7 +206,8 @@ class PinocchioBackend(DynamicsBackend):
 
         Returns:
             J: Geometric Jacobian [6 x nv]
-               Stacked as [linear_velocity; angular_velocity]
+               Stacked as [linear_velocity; angular_velocity], expressed in
+               the frame's own axes (``pin.LOCAL``)
 
         Raises:
             ValueError: If frame is not found in the model

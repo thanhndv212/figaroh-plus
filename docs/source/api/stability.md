@@ -62,13 +62,14 @@ means that module is public too and is listed on its own line.
 - `figaroh.backends`: `DynamicsBackend`, `get_backend`, `list_backends`, `get_backend_info`
 - `figaroh.backends.pinocchio`: `PinocchioBackend`
 
-- `figaroh.tools`: `robot`, `randomdata`, `regressor`, `qrdecomposition`, `robotvisualization`, `robotcollisions`, `robotipopt`, `urdf_exporter`, `geometric_calibration_export`, `export_validation`, `report`, `identification_report`, `compare_report`, `run_archive`, `stages`, `solver`
+- `figaroh.tools`: `robot`, `randomdata`, `regressor`, `qrdecomposition`, `robotvisualization`, `robotcollisions`, `robotipopt`, `urdf_exporter`, `geometric_calibration_export`, `ur_kinematics_export`, `export_validation`, `report`, `identification_report`, `compare_report`, `run_archive`, `stages`, `solver`
 - `figaroh.tools.robot`: `Robot`, `create_robot`, `load_robot`, `get_available_loaders`, `list_available_robots`
 - `figaroh.tools.regressor`: `RegressorConfig`, `RegressorBuilder`, `build_regressor_basic`, `eliminate_non_dynaffect`, `get_index_eliminate`, `build_regressor_reduced`, `build_total_regressor_current`, `build_total_regressor_wrench`
 - `figaroh.tools.qrdecomposition`: `QRDecomposer`, `QRResult`, `QR_pivoting`, `double_QR`, `get_baseParams`, `get_baseIndex`, `build_baseRegressor`, `cond_num`, `redistribute_min_norm`, `propagate_covariance_min_norm`
 - `figaroh.tools.solver`: `LinearSolver`, `solve_linear_system`
 - `figaroh.tools.urdf_exporter`: `export_urdf`, `frame_settings_doc`
 - `figaroh.tools.geometric_calibration_export`: `build_geometric_calibration`, `export_geometric_calibration_yaml`
+- `figaroh.tools.ur_kinematics_export`: `build_ur_kinematics`, `export_ur_kinematics_yaml`
 - `figaroh.tools.export_validation`: `PoseDelta`, `FkConsistencyResult`, `PoseError`, `URDFComparison`, `CalibrationExportResult`, `verify_calibration_export`
 - `figaroh.tools.run_archive`: `compute_run_dir`, `archive_run`
 - `figaroh.tools.stages`: `StageResult`, `record_stage`, `stages_as_dicts`

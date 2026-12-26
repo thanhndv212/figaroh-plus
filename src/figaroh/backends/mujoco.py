@@ -257,7 +257,14 @@ class MuJoCoBackend(DynamicsBackend):
             frame: Name of the body or site
 
         Returns:
-            J: Geometric Jacobian [6 x nv], stacked as [linear; angular]
+            J: Geometric Jacobian [6 x nv], stacked as [linear; angular],
+               velocities of the frame expressed in its own axes, as
+               ``PinocchioBackend.compute_jacobian`` returns them
+
+        Raises:
+            ValueError: If no body or site has this name. MuJoCo merges links
+                fixed to the world or to another link of a URDF into their
+                parent, so those names are missing.
         """
         self.data.qpos[:] = q
         mj.mj_forward(self.model, self.data)
@@ -274,22 +281,20 @@ class MuJoCoBackend(DynamicsBackend):
         else:
             use_site = False
 
-        # Allocate Jacobian
-        jacp = np.zeros(3 * self.model.nv)  # Linear part
-        jacr = np.zeros(3 * self.model.nv)  # Angular part
+        # MuJoCo requires buffers of shape (3, nv)
+        jacp = np.zeros((3, self.model.nv))  # Linear part
+        jacr = np.zeros((3, self.model.nv))  # Angular part
 
-        # Compute Jacobian
         if use_site:
             mj.mj_jacSite(self.model, self.data, jacp, jacr, body_id)
+            rotation = self.data.site_xmat[body_id].reshape(3, 3)
         else:
             mj.mj_jacBody(self.model, self.data, jacp, jacr, body_id)
+            rotation = self.data.xmat[body_id].reshape(3, 3)
 
-        # Reshape and stack
-        jacp = jacp.reshape(3, self.model.nv)
-        jacr = jacr.reshape(3, self.model.nv)
-        J = np.vstack([jacp, jacr])
-
-        return J
+        # MuJoCo gives the velocities in world axes; express them in the
+        # frame's own axes, the convention of DynamicsBackend (#312)
+        return np.vstack([rotation.T @ jacp, rotation.T @ jacr])
 
     def _get_pin_model(self):
         """

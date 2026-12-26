@@ -80,8 +80,9 @@ class BaseOptimalTrajectory:
             robot: Robot model wrapper.
             active_joints: Names of the joints the trajectory moves.
             config_file: Path to the YAML configuration.
-            rng: Random source for the initial waypoint and the waypoints:
-                ``None`` (NumPy's global state, as before), a seed or an
+            rng: Random source for the initial waypoint, the waypoints and
+                the trajectory the base parameters are chosen on: ``None``
+                (NumPy's global state, as before), a seed or an
                 ``np.random.Generator``; see :mod:`figaroh.tools.rng`. A
                 subclass that builds its own ``WaypointsGeneration`` should
                 pass ``rng=self.rng`` to it.
@@ -137,7 +138,11 @@ class BaseOptimalTrajectory:
 
         # Initialize specialized components
         self.base_computer = BaseParameterComputer(
-            self.robot, self.identif_config, self.active_joints, self.soft_lim_pool
+            self.robot,
+            self.identif_config,
+            self.active_joints,
+            self.soft_lim_pool,
+            rng=self.rng,
         )
         self.constraint_manager = TrajectoryConstraintManager(
             self.robot, self.CB, self.trajectory_config, self.identif_config
@@ -167,13 +172,9 @@ class BaseOptimalTrajectory:
         try:
             # Initialize
             self.WP.gen_rand_pool(self.soft_lim_pool)
-            wp_init = np.zeros(len(self.CB.act_idxq))
+            wp_init = self._draw_first_waypoint()
             vel_wp_init = np.zeros(len(self.CB.act_idxv))
             acc_wp_init = np.zeros(len(self.CB.act_idxv))
-
-            # Random initial position
-            for idx in range(len(self.CB.act_idxq)):
-                wp_init[idx] = self.rng.choice(self.WP.pool_q[:, idx], 1)[0]
 
             W_stack = None
 
@@ -285,6 +286,68 @@ class BaseOptimalTrajectory:
             wps[:, k] = wps[:, k - 1] + step
         return wps
 
+    def _waypoint_times(self) -> np.ndarray:
+        """Waypoint times of one segment, ``(n_wps, 1)``."""
+        return np.matrix(
+            [
+                self.trajectory_config["t_s"] * i_wp
+                for i_wp in range(self.trajectory_config["n_wps"])
+            ]
+        ).transpose()
+
+    def _sample_and_check(self, tps, wps, vel_wps, acc_wps):
+        """Sample the spline through the waypoints and check its constraints.
+
+        Returns:
+            ``(feasible, (t, p, v, a))``; feasible means within the position,
+            velocity and effort limits and clear of collisions.
+        """
+        t_i, p_i, v_i, a_i = self.CB.get_full_config(
+            self.trajectory_config["freq"], tps, wps, vel_wps, acc_wps
+        )
+        tau_i = calc_torque(p_i.shape[0], self.robot, p_i, v_i, a_i)
+        tau_i = np.reshape(tau_i, (v_i.shape[1], v_i.shape[0])).transpose()
+        feasible = not self.CB.check_cfg_constraints(
+            p_i, v_i, tau_i
+        ) and self.constraint_manager.trajectory_clear(tps, wps, vel_wps, acc_wps)
+        return feasible, (t_i, p_i, v_i, a_i)
+
+    def _draw_first_waypoint(self) -> np.ndarray:
+        """Draw a random first waypoint at which the robot can rest.
+
+        Every starting trajectory and every retry of the first segment goes
+        through this waypoint, so one in collision or beyond an effort limit
+        makes the whole run infeasible. It is redrawn, up to ``max_attempts``
+        times, until holding it satisfies the constraints.
+        """
+        n_wps = self.trajectory_config["n_wps"]
+        at_rest = np.zeros((len(self.CB.act_idxv), n_wps))
+        tps = self._waypoint_times()
+        max_attempts = self.trajectory_config["max_attempts"]
+
+        for count in range(1, max_attempts + 1):
+            wp_init = np.array(
+                [
+                    self.rng.choice(self.WP.pool_q[:, idx], 1)[0]
+                    for idx in range(len(self.CB.act_idxq))
+                ]
+            )
+            hold = np.tile(wp_init[:, None], (1, n_wps))
+            feasible, _ = self._sample_and_check(tps, hold, at_rest, at_rest)
+            if feasible:
+                if count > 1:
+                    self.logger.info(
+                        "Found a feasible first waypoint after %d draws", count
+                    )
+                return wp_init
+
+        self.logger.warning(
+            "Could not find a feasible first waypoint after %d draws; "
+            "continuing from the last one",
+            max_attempts,
+        )
+        return wp_init
+
     def _generate_feasible_initial_guess(self, wp_init, vel_wp_init, acc_wp_init):
         """Generate a feasible initial guess for optimization."""
         self.logger.info("Generating feasible initial trajectory...")
@@ -306,27 +369,11 @@ class BaseOptimalTrajectory:
                 )
                 wps = self._limit_waypoint_steps(wps)
 
-                # Generate time points
-                tps = np.matrix(
-                    [
-                        self.trajectory_config["t_s"] * i_wp
-                        for i_wp in range(self.trajectory_config["n_wps"])
-                    ]
-                ).transpose()
-
-                # Get full configuration
-                t_i, p_i, v_i, a_i = self.CB.get_full_config(
-                    self.trajectory_config["freq"], tps, wps, vel_wps, acc_wps
-                )
-
-                # Compute torques and check constraints
-                tau_i = calc_torque(p_i.shape[0], self.robot, p_i, v_i, a_i)
-                tau_i = np.reshape(tau_i, (v_i.shape[1], v_i.shape[0])).transpose()
-                is_constr_violated = self.CB.check_cfg_constraints(
-                    p_i, v_i, tau_i
-                ) or not self.constraint_manager.trajectory_clear(
+                tps = self._waypoint_times()
+                feasible, (t_i, p_i, v_i, a_i) = self._sample_and_check(
                     tps, wps, vel_wps, acc_wps
                 )
+                is_constr_violated = not feasible
 
             except Exception as e:
                 self.logger.warning(f"Error in attempt {count}: {e}")
