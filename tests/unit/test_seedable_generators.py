@@ -22,7 +22,7 @@ from figaroh.utils.cubic_spline import WaypointsGeneration
 @pytest.fixture(scope="module")
 def arm():
     model = pin.buildSampleModelManipulator()
-    return SimpleNamespace(model=model, q0=pin.neutral(model))
+    return SimpleNamespace(model=model, q0=pin.neutral(model), v0=np.zeros(model.nv))
 
 
 @pytest.fixture(scope="module")
@@ -152,3 +152,51 @@ def test_trajectory_shares_its_source_with_the_waypoints(arm, monkeypatch, seed)
         assert traj.rng is np.random
     else:
         assert isinstance(traj.rng, np.random.Generator)
+
+
+def _initialized(arm, monkeypatch, rng):
+    """Initialize a trajectory; return it with its base-parameter samples."""
+    monkeypatch.setattr(
+        base_optimal_trajectory,
+        "load_param",
+        lambda robot, config_file: ({"soft_lim": 0.0, "n_wps": 4}, {}),
+    )
+    monkeypatch.setattr(
+        base_optimal_trajectory, "TrajectoryConstraintManager", lambda *args: None
+    )
+    sampled = []
+    monkeypatch.setattr(
+        base_optimal_trajectory.BaseParameterComputer,
+        "_get_idx_from_random",
+        lambda self, q, v, a: (sampled.append(np.array(q)), ([], []))[1],
+    )
+    joints = list(arm.model.names[1:4])
+    traj = BaseOptimalTrajectory(arm, joints, config_file="unused.yaml", rng=rng)
+    traj.initialize()
+    return traj, sampled[0]
+
+
+def test_trajectory_seed_covers_the_base_parameter_samples(arm, monkeypatch):
+    # The base parameters are chosen on a random trajectory. It must follow
+    # rng= too: NumPy's global state is neither read nor moved.
+    samples = []
+    for seed, global_seed in ((0, 1), (0, 2), (3, 1)):
+        np.random.seed(global_seed)
+        samples.append(_initialized(arm, monkeypatch, seed)[1])
+        after = np.random.random()
+        np.random.seed(global_seed)
+        assert after == np.random.random()
+    np.testing.assert_array_equal(samples[0], samples[1])
+    assert not np.array_equal(samples[0], samples[2])
+
+
+def test_trajectory_default_still_follows_np_random_seed(arm, monkeypatch):
+    np.random.seed(5)
+    _, sampled = _initialized(arm, monkeypatch, None)
+    np.random.seed(5)
+    wp = WaypointsGeneration(arm, 100, list(arm.model.names[1:4]))
+    wp.gen_rand_pool(np.zeros((3, 3)))
+    expected = np.asarray(wp.gen_rand_wp()[0])
+    # The trajectory starts at the first waypoint.
+    idx = [arm.model.joints[i].idx_q for i in range(1, 4)]
+    np.testing.assert_allclose(sampled[0, idx], expected[:, 0], atol=1e-12)
