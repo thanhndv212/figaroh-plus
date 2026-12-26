@@ -139,6 +139,43 @@ the original URDF, not a modified URDF file).
     options:
       show_root_heading: false
 
+## UR Kinematics Export
+
+Writes a calibrated Universal Robots arm as the kinematics YAML file that the
+UR ROS 2 description and driver load (`kinematics_params_file`).
+
+```python
+from figaroh.tools.ur_kinematics_export import export_ur_kinematics_yaml
+
+export_ur_kinematics_yaml(
+    calib,
+    "calibrated_kinematics.yaml",
+    nominal_kinematics="my_robot_calibration.yaml",
+)
+print(calib.metrology_frames())  # base and tool frames, not in the file
+```
+
+- **Input file.** `nominal_kinematics` is the file the calibrated URDF was
+  generated from: the one `ur_calibration` extracts from your robot, or the
+  description's `config/<type>/default_kinematics.yaml`. A file that differs
+  from the calibrated model by more than 1e-9 m or rad is refused, because the
+  corrections would then apply to another arm.
+- **Values.** Each corrected group is the joint's complete origin, not a
+  difference. The other groups are copied.
+- **Hash.** The driver compares only `hash` with the connected robot. It is
+  copied from the input, so the driver can't tell that the file holds a further
+  calibration. The file's header comment says so. Start from the file extracted
+  from your robot: a default file carries another hash, and the driver warns.
+- **What it can't hold.** Joint compliance and corrections on joints outside the
+  arm raise an error. `drop_unsupported=True` leaves them out, and the file then
+  doesn't reproduce the fit.
+- **Controller.** The robot's controller keeps its own calibration. Motions it
+  computes itself, such as Cartesian moves, don't use this file.
+
+::: figaroh.tools.ur_kinematics_export
+    options:
+      show_root_heading: false
+
 ## Export Validation
 
 Use `URDFComparison` to visualize how much a model changed. To check whether
@@ -152,15 +189,17 @@ result = verify_calibration_export(
     calib,
     exported_urdf="calibrated.urdf",
     nominal_urdf="nominal.urdf",
-    pal_yaml="master_calibration.yaml",
+    pal_yaml="master_calibration.yaml",  # PAL robots
+    # ur_kinematics="calibrated_kinematics.yaml",  # Universal Robots
     configurations=q_held_out,
 )
 if not result.passed:
-    print(result.urdf, result.pal)
+    print(result.urdf, result.pal, result.ur)
 ```
 
-Pass either output or both. The PAL check applies the saved origin deltas
-to the nominal XML in memory. Both checks retain fitted metrology frames
+Pass at least one output. The PAL check applies the saved origin deltas
+to the nominal XML in memory, and the UR check writes the file's origins into
+it. All checks retain fitted metrology frames
 and compare full marker poses, including orientation for position-only fits.
 The default thresholds are 1e-9 m and 1e-9 rad. A deliberately filtered YAML
 can differ from the full fit. Use the unfiltered file for a round trip.
