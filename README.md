@@ -145,33 +145,26 @@ Every run can also write:
 - a JSON verdict with the scope, per-stage status and each check
   (`export_verification_report()`).
 
-## What's new in 1.4
+## What's new in 1.5
 
-1.4 is about calibrating from real recordings, where the load, the setup and
-the accuracy change between postures. Everything here is off by default, and a
-fit that uses none of it gives the same results as 1.3.2.
+1.5 brings the result of a calibration to a Universal Robots arm, and corrects
+the MuJoCo backend and trajectory design.
 
-- **Joint compliance with every method.** `include_non_geometric: true` now
-  works with `map`, `map_cv`, `excitation` and `cv_subset`, not only
-  `structural`. The other methods need `estimation.priors.compliance`, the size
-  you expect (#293).
-- **Known payloads.** `measurements.payloads` describes each load, and the CSV
-  column `payload` names the one of each posture. Changing the load separates a
-  joint's compliance from its offset (#294).
-- **Several sessions in one fit.** If the sensor or the marker was set up again
-  between recordings, `measurements.sessions.per_session` gives each session its
-  own `base` or `tool` frame and shares the joint parameters (#295).
-- **Wrong attitudes.** `parameters.outlier_threshold_rotation`, in radians, also
-  excludes samples whose position is right but whose attitude is not (#296).
-- **Noise per posture.** `estimation.noise_std: per_posture` reads a standard
-  deviation for every measured value from the CSV file. Reports now compare the
-  observed noise with the stated one (#297).
+- **Universal Robots export.** `export_ur_kinematics_yaml` writes a calibrated
+  arm as the kinematics file that the ROS 2 driver reads, and
+  `verify_calibration_export` checks that file against the fit. It was checked
+  against the manufacturer's description package, not on a robot yet (#298).
+- **MuJoCo Jacobian.** It works for robots with two or more joints and uses the
+  same axes as Pinocchio (#312).
+- **Calibration with `backend=`.** The kinematics functions return the same
+  values as without it. They could return zero poses before (#313).
+- **Trajectory design.** One `rng=` seed fixes every random draw (#266), and a
+  trajectory no longer starts from a posture the robot cannot hold (#327).
 
-The [estimation page](https://thanhndv212.github.io/figaroh-plus/concepts/calibration_estimation/)
-documents each setting.
-
-Upgrade notes: priors must be positive numbers, `session_id` is read as written
-(`01` stays `01`), and frame parameters are matched by their exact names.
+Upgrade notes: with `BaseOptimalTrajectory(rng=...)`, a given seed gives another
+trajectory than in 1.4. The
+[changelog](https://github.com/thanhndv212/figaroh-plus/blob/main/CHANGELOG.md)
+lists the other cases.
 
 `solve()` still prints and plots by default, with a `FutureWarning`: pass
 `report=`, `plotting=` or `enable_logging=` explicitly, because the default

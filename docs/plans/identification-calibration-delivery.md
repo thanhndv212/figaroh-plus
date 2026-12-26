@@ -210,9 +210,9 @@ authoritative; refresh this table when a tracker closes.
 | LC1 log-Cholesky production | ✅ **Cleared** (optional) | 2026-11-13 | Go gate #155 recorded go (closed 2026-11-05); #23, #24, #25 and the follow-up fix #234 are closed and on `devel`; examples #11 is closed. Released as 1.2.0 on 2026-11-13 (#240, examples tag `v1.2.0`). Tracker #20 closed 2026-11-13 |
 | S3, B1 | Blocked | — | S3 and B1 wait on S2 and M1 acceptance |
 | S4 composition (M2) | Blocked | — | W3 cleared; still waits on accepted M1 references |
-| Q1 correctness, Q2 fail loudly, Q3 tooling (row 2026-12-26) | Released in 1.3.0 (Q1.1 in 1.2.1) | 2026-12-13 | Core work done. Core [#266](https://github.com/thanhndv212/figaroh-plus/issues/266) (Q2.4) and [#267](https://github.com/thanhndv212/figaroh-plus/issues/267) (Q2.3) stay open until [examples #193](https://github.com/thanhndv212/figaroh-examples/issues/193) and [examples #194](https://github.com/thanhndv212/figaroh-examples/issues/194) merge, planned with 1.5.0. Core [#237](https://github.com/thanhndv212/figaroh-plus/issues/237) (Q2.6) stays open until [examples #182](https://github.com/thanhndv212/figaroh-examples/issues/182), a study without a version. Tracker [#279](https://github.com/thanhndv212/figaroh-plus/issues/279) closes when #193 and #194 merge |
+| Q1 correctness, Q2 fail loudly, Q3 tooling (row 2026-12-26) | Released in 1.3.0 (Q1.1 in 1.2.1) | 2026-12-13 | Core work done. Core [#266](https://github.com/thanhndv212/figaroh-plus/issues/266) (Q2.4) and [#267](https://github.com/thanhndv212/figaroh-plus/issues/267) (Q2.3) closed on 2026-12-26 with [examples #193](https://github.com/thanhndv212/figaroh-examples/issues/193) and [examples #194](https://github.com/thanhndv212/figaroh-examples/issues/194), and tracker [#279](https://github.com/thanhndv212/figaroh-plus/issues/279) with them. Core [#237](https://github.com/thanhndv212/figaroh-plus/issues/237) (Q2.6) stays open until [examples #182](https://github.com/thanhndv212/figaroh-examples/issues/182), a study without a version |
 | Q4 structure/performance, Q5 removals | Planned (2026-11-12) | — | Q4.1–Q4.2 in 1.7.0 with F5, Q4.3–Q4.4 in 1.9.0; Q5 waits on Q4 (2.0.0) |
-| F1–F6 field requests (row 2026-12-24) | F1 released in 1.3.2; F2 released in 1.4.0 ([tracker #317](https://github.com/thanhndv212/figaroh-plus/issues/317)); F3 to F6 planned for 1.5.0 to 1.8.0 | — | #293–#304 in posted order, with #300 first; see [F1–F6](#field-request-packages-f1f6) |
+| F1–F6 field requests (row 2026-12-24) | F1 released in 1.3.2; F2 released in 1.4.0 ([tracker #317](https://github.com/thanhndv212/figaroh-plus/issues/317)); F3 merged, releasing in 1.5.0 ([tracker #329](https://github.com/thanhndv212/figaroh-plus/issues/329)); F4 to F6 planned for 1.6.0 to 1.8.0 | — | #293–#304 in posted order, with #300 first; see [F1–F6](#field-request-packages-f1f6) |
 
 **Gate summary:** M0's delivery roster (W1, W2, W4) and M1.1 (D1, D2, C1)
 are cleared. **The calibration workstream is complete through M1.4** (C2, C3,
@@ -564,9 +564,9 @@ These replace the release parts of decisions 3 and 5 above.
    Enforcing or rejecting the choice can break callers, so B1 joins the major
    release.
 5. **Left over from 1.3.0.** [examples #193](https://github.com/thanhndv212/figaroh-examples/issues/193)
-   and [examples #194](https://github.com/thanhndv212/figaroh-examples/issues/194) are small script changes
-   planned with 1.5.0; #194 must merge before 2.0.0 turns printing and plotting
-   off by default. [examples #182](https://github.com/thanhndv212/figaroh-examples/issues/182) is a study
+   and [examples #194](https://github.com/thanhndv212/figaroh-examples/issues/194) were small script changes;
+   both merged on 2026-12-26, before 2.0.0 turns printing and plotting off by
+   default. [examples #182](https://github.com/thanhndv212/figaroh-examples/issues/182) is a study
    and gets no version.
 
 ### Pairing check
