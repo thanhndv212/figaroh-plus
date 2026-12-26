@@ -2655,7 +2655,7 @@ so it stays next to the code it tracks. This page embeds it directly so the
 same content is browsable as part of the docs site, without a second copy
 to keep in sync.</p>
 <h2 id="figaroh-roadmap">FIGAROH Roadmap<a class="headerlink" href="#figaroh-roadmap" title="Permanent link">&para;</a></h2>
-<p><strong>Evidence refresh: 2026-10-12; delivery status refreshed 2026-10-29; code-quality packages Q1–Q5, the core/examples pairing rule and the release order (log-Cholesky first) added 2026-11-12; field requests F1–F6 added 2026-12-24. Priority changes below are a tracker scope approved; execution details under review, revision 4.</strong></p>
+<p><strong>Evidence refresh: 2026-10-12; delivery status refreshed 2026-10-29; code-quality packages Q1–Q5, the core/examples pairing rule and the release order (log-Cholesky first) added 2026-11-12; field requests F1–F6 added 2026-12-24; versions 1.5.0 to 2.0.0 assigned 2026-12-26. Priority changes below are a tracker scope approved; execution details under review, revision 4.</strong></p>
 <p>Review the <a href="../plans/">detailed delivery plan</a>
 before implementation. The user requested calibration improvements in parallel
 with dynamic identification, with TIAGo mocap as the first calibration reference
@@ -2785,8 +2785,9 @@ applies to all packages from this date.</p>
 (#293–#304). By maintainer decision their posting order is their priority
 order. They are planned as packages F1–F6: the integration API crash (#300)
 ships first as 1.3.2, and calibration from real measurements (#293–#297)
-becomes 1.4.0, which moves Q4 behind it. Decisions, order and the pairing
-check are in the
+becomes 1.4.0, which moves Q4 behind it. On 2026-12-26 the remaining work got
+version numbers (1.5.0 to 2.0.0, see the <a href="#release-plan">release plan</a>), with
+closed loops (#299) in 1.6.0. Decisions, order and the pairing check are in the
 <a href="../plans/#field-request-packages-f1f6">delivery plan</a>.</p>
 <p><strong>M0 gate review (accepted 2026-10-12, <a href="https://github.com/thanhndv212/figaroh-plus/issues/181">tracker #181</a> §9).</strong>
 Existing core gates retained (blocking <code>Lint</code>, Core CI and Documentation green);
@@ -2892,17 +2893,17 @@ scope, dependencies and closure policy are in the
 <tr>
 <td>M0 code quality and reliability (2026-11-12 review)</td>
 <td>Q1 correctness fixes, Q2 fail loudly, Q3 tooling; then Q4 structure and performance; Q5 breaking removals</td>
-<td>In progress: Q1.1 released in 1.2.1 (2026-11-15); Q1.2–Q1.4, Q2 and Q3 in 1.3.0 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/279">tracker #279</a>); Q4 after 1.4.0 (moved 2026-12-24)</td>
+<td>In progress: Q1.1 released in 1.2.1 (2026-11-15); Q1.2–Q1.4, Q2 and Q3 released in 1.3.0 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/279">tracker #279</a>); Q4.1–Q4.2 in 1.7.0, Q4.3–Q4.4 in 1.9.0, Q5 in 2.0.0</td>
 </tr>
 <tr>
 <td>M2 follow-up</td>
 <td>S2 uncertainty, S3 experiment-design improvements, S4 selective composition; W3 is prerequisite groundwork</td>
-<td>✅ W3 groundwork done; S2 in progress; S3, S4 blocked (except S3 bug #90, ready)</td>
+<td>✅ W3 groundwork done; S2 in progress, S3 waits on S2 (both 1.9.0); S4 in 1.8.0</td>
 </tr>
 <tr>
 <td>M3 backend parity</td>
 <td>B1 capabilities and measured parity; broader ports need separately reviewed packages</td>
-<td>Planned; M1 accepted, not started</td>
+<td>Planned for 2.0.0; M1 accepted, not started</td>
 </tr>
 <tr>
 <td>Optional nonlinear research</td>
@@ -3094,40 +3095,56 @@ feature in the minor release after its go decision and never holds a release.</p
 <td>1.4.0</td>
 <td>Calibration from real measurements: compliance, payloads, sessions, attitude outliers, noise per posture (M2)</td>
 <td>F2 (#293–#297)</td>
-<td>Release prep 2026-12-25 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/317">tracker #317</a>); pin <code>&gt;=1.4,&lt;1.5</code>; <a href="https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/calibration-measurement-extensions.md">design record</a> accepted 2026-12-24</td>
+<td>Released 2026-12-26 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/317">tracker #317</a>); examples tag <code>v1.4.0</code>, pin <code>&gt;=1.4,&lt;1.5</code>; <a href="https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/calibration-measurement-extensions.md">design record</a> accepted 2026-12-24</td>
 </tr>
 <tr>
-<td>Backlog, in this order</td>
-<td>UR kinematics export; script API and result file; load identification; then structure and performance without breaking callers</td>
-<td>F3 (#298); F5 (#302, #301) with Q4.1–Q4.2 and S4; F6 (#303, #304); Q4.3–Q4.4</td>
-<td>A version is assigned when the release before it is accepted</td>
+<td>1.5.0</td>
+<td>UR kinematics export; MuJoCo backend fixes</td>
+<td>F3 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/298">#298</a>); bugs <a href="https://github.com/thanhndv212/figaroh-plus/issues/312">#312</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/313">#313</a> and <a href="https://github.com/thanhndv212/figaroh-plus/issues/327">#327</a>; examples follow-ups of 1.3.0: <a href="https://github.com/thanhndv212/figaroh-examples/issues/193">examples #193</a> (closes core #266) and <a href="https://github.com/thanhndv212/figaroh-examples/issues/194">examples #194</a> (closes core #267)</td>
+<td>Release prep 2026-12-26 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/329">tracker #329</a>); pin <code>&gt;=1.5,&lt;1.6</code></td>
 </tr>
 <tr>
-<td>1.5 and later</td>
-<td>M2 composable calibration and identification</td>
-<td>S2, S3, S4</td>
-<td>Later</td>
+<td>1.6.0</td>
+<td>Calibration of robots with closed loops</td>
+<td>F4 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/299">#299</a>)</td>
+<td>Planned; needs its go decision. The design record and prototype start alongside 1.5.0</td>
 </tr>
 <tr>
-<td>None yet</td>
-<td>Calibration of robots with closed loops (research)</td>
-<td>F4 (#299)</td>
-<td>Record and prototype, then a go decision</td>
+<td>1.7.0</td>
+<td>One result file and script API</td>
+<td>F5 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/302">#302</a>, then <a href="https://github.com/thanhndv212/figaroh-plus/issues/301">#301</a>) with Q4.1 and Q4.2</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>1.8.0</td>
+<td>Load identification (M2)</td>
+<td>F6 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/303">#303</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/304">#304</a>) with S4</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>1.9.0</td>
+<td>Diagnostics, experiment design, structure and performance (M0, M2)</td>
+<td>S2, S3, Q4.3, Q4.4</td>
+<td>Planned; S3 waits on S2</td>
 </tr>
 <tr>
 <td>2.0.0</td>
-<td>Removal of deprecated features</td>
-<td>Q5</td>
-<td>Later; needs one released minor carrying the deprecation warnings</td>
+<td>Removal of deprecated features; backend selection and parity (M3)</td>
+<td>Q5, B1</td>
+<td>Planned; waits on Q4 and <a href="https://github.com/thanhndv212/figaroh-examples/issues/194">examples #194</a>. The deprecation warnings have been out since 1.3.0</td>
 </tr>
 <tr>
-<td>1.x or 2.0</td>
-<td>M3 backend parity</td>
-<td>B1</td>
-<td>Later; 2.0 only if the backend API breaks</td>
+<td>No version</td>
+<td>Studies, which hold no release</td>
+<td>D8 (#157–#161); <a href="https://github.com/thanhndv212/figaroh-examples/issues/182">examples #182</a>, a plausible TIAGo physical fit (closes core #237)</td>
+<td>Open</td>
 </tr>
 </tbody>
 </table>
+<p>Numbers after 1.5.0 give the planned order, not dates. If closed loops get a
+no-go or are not ready when 1.7.0's content is, that content ships as 1.6.0
+and the later releases move with it. #312 and #313 wait for 1.5.0 instead of a
+patch release because no library workflow or example uses the affected calls.</p>
 <p>Each release is tracked by a core release issue. It lists the packages in scope
 and what is excluded, freezes <code>devel</code>, and records the release-candidate
 evidence on one core/examples pair: core tests, hosted CI on both Pinocchio
@@ -3215,6 +3232,16 @@ no example records that instead.</p>
 <td>Packaging, test and CI configuration; contributor workflow (Q3.1–Q3.4)</td>
 <td>M0 / Q3</td>
 <td>Clean install; coverage reported on hosted CI; documentation statements match metadata; changelog entries no longer conflict between PRs</td>
+</tr>
+<tr>
+<td>MuJoCo backend bugs #312, #313</td>
+<td>M3 correctness, 1.5.0</td>
+<td>Regression tests on a robot with two or more joints; same poses and Jacobians as Pinocchio in the same frame</td>
+</tr>
+<tr>
+<td>Trajectory design from an infeasible first posture, #327</td>
+<td>1.5.0</td>
+<td>An infeasible first draw is replaced; seeds that already worked keep their trajectory</td>
 </tr>
 <tr>
 <td>Field requests #293–#304 (F1–F6)</td>

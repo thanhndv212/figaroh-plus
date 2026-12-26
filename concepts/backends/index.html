@@ -2482,7 +2482,8 @@ active:</p>
 <li><code>compute_coriolis_matrix(q, v)</code> — <code>C(q, v̇)</code></li>
 <li><code>compute_gravity_vector(q)</code> — <code>g(q)</code></li>
 <li><code>compute_forward_kinematics(q)</code> — per-frame position/orientation</li>
-<li><code>compute_jacobian(q, frame)</code> — stacked <code>[linear; angular]</code> geometric Jacobian</li>
+<li><code>compute_jacobian(q, frame)</code> — stacked <code>[linear; angular]</code> geometric
+  Jacobian, expressed in the frame's own axes (Pinocchio's <code>LOCAL</code>)</li>
 <li><code>compute_regressor(q, v, a)</code> — the linear-in-parameters regressor <code>W</code> such
   that <code>τ = W(q, v̇, a) · θ</code>; this is the core computation identification
   builds on</li>

@@ -2489,6 +2489,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#decisions-2026-12-26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions (2026-12-26)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pairing-check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3043,6 +3054,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#decisions-2026-12-26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions (2026-12-26)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pairing-check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3359,7 +3381,7 @@ approval. Current issue/PR status must be checked when work starts.</p>
 </tr>
 <tr>
 <td>Export and export verification</td>
-<td><code>tools/{urdf_exporter,export_validation,geometric_calibration_export}.py</code></td>
+<td><code>tools/{urdf_exporter,export_validation,geometric_calibration_export,ur_kinematics_export}.py</code></td>
 <td>Reuse handlers/checks; complete missing inertial semantics</td>
 </tr>
 <tr>
@@ -3479,7 +3501,7 @@ samples and geometric pose/contact observations as separate payloads.</p>
     F1 --&gt; F5
     F2 -. "released first (1.4.0)" .-&gt; Q4
     Q4 -. "Q4.2 designed together" .-&gt; F5
-    F2 -.-&gt; F3 -.-&gt; F5 -.-&gt; F6
+    F2 -.-&gt; F3 -.-&gt; F4 -.-&gt; F5 -.-&gt; F6
     F6 -. possible second consumer .-&gt; S4
 
     classDef cleared fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
@@ -3644,20 +3666,20 @@ authoritative; refresh this table when a tracker closes.</p>
 <td>W3 cleared; still waits on accepted M1 references</td>
 </tr>
 <tr>
-<td>Q1 correctness, Q2 fail loudly, Q3 tooling (row 2026-12-12)</td>
-<td>Releasing in 1.3.0</td>
-<td>Q1: <a href="https://github.com/thanhndv212/figaroh-plus/issues/245">#245</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/253">#253</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/247">#247</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/249">#249</a>; Q2.1 <a href="https://github.com/thanhndv212/figaroh-plus/issues/264">#264</a>; Q3: <a href="https://github.com/thanhndv212/figaroh-plus/issues/258">#258</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/259">#259</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/254">#254</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/274">#274</a></td>
-<td>Q1.1 released in 1.2.1 (2026-11-15, tracker #251); the other Q1 items, Q2.1 and Q3 are merged into <code>devel</code> for 1.3.0. Open: Q2.2 <a href="https://github.com/thanhndv212/figaroh-plus/issues/262">#262</a>, Q2.3 <a href="https://github.com/thanhndv212/figaroh-plus/issues/267">#267</a> and Q2.4 <a href="https://github.com/thanhndv212/figaroh-plus/issues/266">#266</a> are merged in core and close when <a href="https://github.com/thanhndv212/figaroh-examples/issues/190">examples #190</a>, <a href="https://github.com/thanhndv212/figaroh-examples/issues/194">examples #194</a> and <a href="https://github.com/thanhndv212/figaroh-examples/issues/193">examples #193</a> merge, which needs a released 1.3.0 for the examples pin; Q2.5 <a href="https://github.com/thanhndv212/figaroh-plus/issues/269">#269</a> closed (decision 5 below); Q2.6 <a href="https://github.com/thanhndv212/figaroh-plus/issues/237">#237</a> merged in core and closes with <a href="https://github.com/thanhndv212/figaroh-examples/issues/182">examples #182</a>, which also needs the 1.3 pin. 1.3.0 release tracker: <a href="https://github.com/thanhndv212/figaroh-plus/issues/279">#279</a>. Q4 starts after 1.3.0; Q5 after a released minor with Q2.5's warnings</td>
+<td>Q1 correctness, Q2 fail loudly, Q3 tooling (row 2026-12-26)</td>
+<td>Released in 1.3.0 (Q1.1 in 1.2.1)</td>
+<td>2026-12-13</td>
+<td>Core work done. Core <a href="https://github.com/thanhndv212/figaroh-plus/issues/266">#266</a> (Q2.4) and <a href="https://github.com/thanhndv212/figaroh-plus/issues/267">#267</a> (Q2.3) closed on 2026-12-26 with <a href="https://github.com/thanhndv212/figaroh-examples/issues/193">examples #193</a> and <a href="https://github.com/thanhndv212/figaroh-examples/issues/194">examples #194</a>, and tracker <a href="https://github.com/thanhndv212/figaroh-plus/issues/279">#279</a> with them. Core <a href="https://github.com/thanhndv212/figaroh-plus/issues/237">#237</a> (Q2.6) stays open until <a href="https://github.com/thanhndv212/figaroh-examples/issues/182">examples #182</a>, a study without a version</td>
 </tr>
 <tr>
 <td>Q4 structure/performance, Q5 removals</td>
 <td>Planned (2026-11-12)</td>
 <td>—</td>
-<td>Q4 moved behind F2 on 2026-12-24 (was 1.4.0); Q5 waits on Q4 (2.0.0)</td>
+<td>Q4.1–Q4.2 in 1.7.0 with F5, Q4.3–Q4.4 in 1.9.0; Q5 waits on Q4 (2.0.0)</td>
 </tr>
 <tr>
 <td>F1–F6 field requests (row 2026-12-24)</td>
-<td>F1 released in 1.3.2; F2 merged, releasing in 1.4.0 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/317">tracker #317</a>); rest backlog</td>
+<td>F1 released in 1.3.2; F2 released in 1.4.0 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/317">tracker #317</a>); F3 merged, releasing in 1.5.0 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/329">tracker #329</a>); F4 to F6 planned for 1.6.0 to 1.8.0</td>
 <td>—</td>
 <td>#293–#304 in posted order, with #300 first; see <a href="#field-request-packages-f1f6">F1–F6</a></td>
 </tr>
@@ -4316,25 +4338,25 @@ Q1.2 are plan references, not issue numbers.</p>
 <td>Q4.1</td>
 <td>Remove unreferenced private code; move example-only validators, decorators and logging setup out of <code>utils/error_handling.py</code></td>
 <td>examples receives those helpers (11 files import the module)</td>
-<td>after 1.4.0</td>
+<td>1.7.0</td>
 </tr>
 <tr>
 <td>Q4.2</td>
 <td>Typed result and configuration objects, old dictionary keys kept as a deprecated view. Needs an ADR and is designed with S4, not separately</td>
 <td>one identification and one calibration reference migrate as the two consumers</td>
-<td>after 1.4.0</td>
+<td>1.7.0</td>
 </tr>
 <tr>
 <td>Q4.3</td>
 <td>Move reporting, plotting and the physical-consistency step out of <code>BaseIdentification</code> and <code>BaseCalibration</code> with numerical parity</td>
 <td>robot subclasses in <code>examples/&lt;robot&gt;/utils/</code> keep working; reference numbers unchanged</td>
-<td>after 1.4.0</td>
+<td>1.9.0</td>
 </tr>
 <tr>
 <td>Q4.4</td>
 <td>Vectorized decimation, regressor built for active joints only, no explicit normal-equation inverse</td>
 <td>None expected: results must be identical</td>
-<td>after 1.4.0</td>
+<td>1.9.0</td>
 </tr>
 <tr>
 <td><strong>Q5 — Breaking removals</strong></td>
@@ -4367,8 +4389,8 @@ workflows and export invariants). Each package clears under the
    affected; the rule goes into CONTRIBUTING and AGENTS.</li>
 <li><strong>Release order.</strong> The log-Cholesky work (LC1) is released first as 1.2.0.
    Q1.2–Q1.4, Q2 and Q3 follow in 1.3.0, Q4 in 1.4.0 and Q5 in 2.0.0; M2
-   packages move to 1.4 and later. <em>(Q4's place changed on 2026-12-24; see
-   <a href="#decisions-2026-12-24">F1–F6</a>.)</em></li>
+   packages move to 1.4 and later. <em>(Q4's place changed on 2026-12-24 and
+   2026-12-26; see <a href="#decisions-2026-12-26">F1–F6</a>.)</em></li>
 <li><strong>Hotfix.</strong> Q1.1 ships as a patch release from <code>main</code>. Because 1.2.0 is
    released first, the patch is 1.2.1.</li>
 <li><strong>Raising where the code used to fall back</strong> (Q1.3, Q2.1): raise where the
@@ -4423,23 +4445,23 @@ exists yet, and nothing in this section authorizes a merge.</p>
 <td><strong>F3 — UR kinematics export</strong> (M1.3 follow-up)</td>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/298">#298</a></td>
 <td>M</td>
-<td>Backlog</td>
-<td>Core writer or examples-only is decided on the issue; paired UR10 example</td>
+<td>1.5.0</td>
+<td>Core writer (<code>tools/ur_kinematics_export.py</code>), decided 2026-12-26; paired UR10 example</td>
 </tr>
 <tr>
 <td>4</td>
 <td><strong>F4 — Closed kinematic loops</strong> (research)</td>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/299">#299</a></td>
 <td>XL</td>
-<td>None until its go decision</td>
-<td>Record and prototype first; does not hold F5 or F6</td>
+<td>1.6.0, after its go decision</td>
+<td>Record and prototype start alongside 1.5.0; a no-go or a delay does not hold F5 or F6</td>
 </tr>
 <tr>
 <td>5</td>
 <td><strong>F5 — Script API and result file</strong> (M2)</td>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/302">#302</a>, then <a href="https://github.com/thanhndv212/figaroh-plus/issues/301">#301</a></td>
 <td>L</td>
-<td>Backlog</td>
+<td>1.7.0</td>
 <td>Designed with Q4.2 and S4 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/52">#52</a>); Q4.1 fits here too</td>
 </tr>
 <tr>
@@ -4447,13 +4469,13 @@ exists yet, and nothing in this section authorizes a merge.</p>
 <td><strong>F6 — Load identification</strong> (M2)</td>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/303">#303</a> payload, <a href="https://github.com/thanhndv212/figaroh-plus/issues/304">#304</a> force/torque sensor</td>
 <td>L each</td>
-<td>Backlog</td>
+<td>1.8.0</td>
 <td>Share one single-body regressor; possible second consumer for <a href="https://github.com/thanhndv212/figaroh-plus/issues/67">#67</a></td>
 </tr>
 </tbody>
 </table>
-<p>Sizes are relative estimates, not dates. Backlog packages keep this order and
-get a version when the release before them is accepted.</p>
+<p>Sizes are relative estimates, not dates. Versions were assigned on 2026-12-26
+and give the planned order.</p>
 <h4 id="decisions-2026-12-24">Decisions (2026-12-24)<a class="headerlink" href="#decisions-2026-12-24" title="Permanent link">&para;</a></h4>
 <ol>
 <li><strong>Order.</strong> Maintainer decision: posting order is priority order.</li>
@@ -4472,6 +4494,31 @@ get a version when the release before them is accepted.</p>
    prototype on a six-leg platform. Production work needs a go decision:
    agreement with the direct leg-length formula, singularities detected, and
    the same result on the oldest and newest supported Pinocchio.</li>
+</ol>
+<h4 id="decisions-2026-12-26">Decisions (2026-12-26)<a class="headerlink" href="#decisions-2026-12-26" title="Permanent link">&para;</a></h4>
+<p>These replace the release parts of decisions 3 and 5 above.</p>
+<ol>
+<li><strong>Closed loops get a version.</strong> Maintainer decision: F4 is planned for 1.6.0,
+   right after F3, which is also its posted place. Its design record and
+   prototype start alongside 1.5.0, because nothing blocks them. The go decision
+   and its criteria stay. If it is a no-go or late, F5 ships as 1.6.0 and the
+   later releases move with it.</li>
+<li><strong>Versions for the rest.</strong> 1.5.0 is F3; 1.7.0 is F5 with Q4.1 and Q4.2; 1.8.0
+   is F6 with S4; 1.9.0 is S2, S3, Q4.3 and Q4.4; 2.0.0 is Q5 and B1. The
+   contracts of S4 are still designed with Q4.2, in 1.7.0.</li>
+<li><strong>Backend bugs.</strong> <a href="https://github.com/thanhndv212/figaroh-plus/issues/312">#312</a>
+   and <a href="https://github.com/thanhndv212/figaroh-plus/issues/313">#313</a> are fixed in 1.5.0, not in
+   a patch release: no library workflow or example uses the affected calls.
+   <a href="https://github.com/thanhndv212/figaroh-plus/issues/327">#327</a>, trajectory design starting from a posture in
+   collision, was found with examples #193 and is also fixed in 1.5.0.</li>
+<li><strong>Backends in 2.0.0.</strong> <code>from_urdf(backend=...)</code> accepts a name and ignores it.
+   Enforcing or rejecting the choice can break callers, so B1 joins the major
+   release.</li>
+<li><strong>Left over from 1.3.0.</strong> <a href="https://github.com/thanhndv212/figaroh-examples/issues/193">examples #193</a>
+   and <a href="https://github.com/thanhndv212/figaroh-examples/issues/194">examples #194</a> were small script changes;
+   both merged on 2026-12-26, before 2.0.0 turns printing and plotting off by
+   default. <a href="https://github.com/thanhndv212/figaroh-examples/issues/182">examples #182</a> is a study
+   and gets no version.</li>
 </ol>
 <h4 id="pairing-check">Pairing check<a class="headerlink" href="#pairing-check" title="Permanent link">&para;</a></h4>
 <p>Searched in <code>figaroh-examples</code> <code>ff617a0</code>; each issue repeats the check before

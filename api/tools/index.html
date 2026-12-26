@@ -4027,6 +4027,50 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ur-kinematics-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UR Kinematics Export
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.ur_kinematics_export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ur_kinematics_export
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.ur_kinematics_export.build_ur_kinematics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        build_ur_kinematics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.ur_kinematics_export.export_ur_kinematics_yaml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        export_ur_kinematics_yaml
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#export-validation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6530,6 +6574,50 @@
     <span class="md-ellipsis">
       
         export_geometric_calibration_yaml
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ur-kinematics-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UR Kinematics Export
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.ur_kinematics_export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ur_kinematics_export
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.ur_kinematics_export.build_ur_kinematics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        build_ur_kinematics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.ur_kinematics_export.export_ur_kinematics_yaml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        export_ur_kinematics_yaml
       
     </span>
   </a>
@@ -24789,6 +24877,709 @@ provenance.</p>
 
     </div>
 
+</div><h2 id="ur-kinematics-export">UR Kinematics Export<a class="headerlink" href="#ur-kinematics-export" title="Permanent link">&para;</a></h2>
+<p>Writes a calibrated Universal Robots arm as the kinematics YAML file that the
+UR ROS 2 description and driver load (<code>kinematics_params_file</code>).</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.tools.ur_kinematics_export</span><span class="w"> </span><span class="kn">import</span> <span class="n">export_ur_kinematics_yaml</span>
+
+<span class="n">export_ur_kinematics_yaml</span><span class="p">(</span>
+    <span class="n">calib</span><span class="p">,</span>
+    <span class="s2">"calibrated_kinematics.yaml"</span><span class="p">,</span>
+    <span class="n">nominal_kinematics</span><span class="o">=</span><span class="s2">"my_robot_calibration.yaml"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">calib</span><span class="o">.</span><span class="n">metrology_frames</span><span class="p">())</span>  <span class="c1"># base and tool frames, not in the file</span>
+</code></pre></div>
+<ul>
+<li><strong>Input file.</strong> <code>nominal_kinematics</code> is the file the calibrated URDF was
+  generated from: the one <code>ur_calibration</code> extracts from your robot, or the
+  description's <code>config/&lt;type&gt;/default_kinematics.yaml</code>. A file that differs
+  from the calibrated model by more than 1e-9 m or rad is refused, because the
+  corrections would then apply to another arm.</li>
+<li><strong>Values.</strong> Each corrected group is the joint's complete origin, not a
+  difference. The other groups are copied.</li>
+<li><strong>Hash.</strong> The driver compares only <code>hash</code> with the connected robot. It is
+  copied from the input, so the driver can't tell that the file holds a further
+  calibration. The file's header comment says so. Start from the file extracted
+  from your robot: a default file carries another hash, and the driver warns.</li>
+<li><strong>What it can't hold.</strong> Joint compliance and corrections on joints outside the
+  arm raise an error. <code>drop_unsupported=True</code> leaves them out, and the file then
+  doesn't reproduce the fit.</li>
+<li><strong>Controller.</strong> The robot's controller keeps its own calibration. Motions it
+  computes itself, such as Cartesian moves, don't use this file.</li>
+</ul>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<a id="figaroh.tools.ur_kinematics_export"></a>
+    <div class="doc doc-contents first">
+
+        <p>Kinematics file of the Universal Robots ROS driver.</p>
+<p>Writes a solved <code>BaseCalibration</code> in the layout of the UR description's
+<code>default_kinematics.yaml</code> and of the file <code>ur_calibration</code> extracts from
+a robot (figaroh-plus#298)::</p>
+<div class="highlight"><pre><span></span><code>kinematics:
+  shoulder: {x, y, z, roll, pitch, yaw}
+  upper_arm, forearm, wrist_1, wrist_2, wrist_3: ...
+  hash: calib_...
+</code></pre></div>
+<p>Each group is the complete <code>&lt;origin&gt;</code> of one joint, not a correction, so
+the file replaces the input one. Pass it to the UR description as
+<code>kinematics_params</code>, or to the driver's launch file as
+<code>kinematics_params_file</code>.</p>
+<p>The driver compares only <code>hash</code> with the robot's, and warns when it
+differs. The hash is therefore copied from the input file, and the driver
+can't tell that the file holds a further calibration: a header comment says
+so. The robot's controller keeps its own calibration; Cartesian commands
+that it resolves itself don't use this file.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="figaroh.tools.ur_kinematics_export.build_ur_kinematics" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">build_ur_kinematics</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="n">nominal_kinematics</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">tf_prefix</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">drop_unsupported</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">allow_failed_fit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
+
+<a href="#figaroh.tools.ur_kinematics_export.build_ur_kinematics" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The content of a UR kinematics file for a solved <code>BaseCalibration</code>.</p>
+<p>Each corrected group is the joint's complete origin. The groups of joints
+without a correction, <code>hash</code> and any other entry are copied from the
+input file.</p>
+<p>The base and measurement frames of the fit aren't part of the robot and
+aren't in the file. Read them with
+:meth:<code>~figaroh.calibration.base_calibration.BaseCalibration.metrology_frames</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>calibrator</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A solved <code>BaseCalibration</code> of an arm with the joints of
+the UR description.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>nominal_kinematics</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The kinematics file the calibrated URDF was
+generated from: the one extracted from the robot, or the
+description's <code>config/&lt;type&gt;/default_kinematics.yaml</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>tf_prefix</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Prefix of the joint names, as given to the UR description.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>drop_unsupported</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Leave out the fitted corrections that the file
+can't hold (compliance, joints outside the arm) instead of
+raising. The file then doesn't reproduce the fit.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>allow_failed_fit</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Export although the <code>fit</code> stage <code>failed</code>, for
+diagnosis only (<code>BaseCalibration.require_exportable</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="dict">dict</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>{"kinematics": {"shoulder": {"x": ...}, ..., "hash": ...}}</code></p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="FileNotFoundError">FileNotFoundError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>nominal_kinematics</code> doesn't exist.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The input file is incomplete, it doesn't describe the
+calibrated model, or the fit corrected a joint outside the arm.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CalibrationError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The fit failed, or it has parameters other than
+joint corrections (<code>BaseCalibration.joint_corrections</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/figaroh/tools/ur_kinematics_export.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">158</span>
+<span class="normal">159</span>
+<span class="normal">160</span>
+<span class="normal">161</span>
+<span class="normal">162</span>
+<span class="normal">163</span>
+<span class="normal">164</span>
+<span class="normal">165</span>
+<span class="normal">166</span>
+<span class="normal">167</span>
+<span class="normal">168</span>
+<span class="normal">169</span>
+<span class="normal">170</span>
+<span class="normal">171</span>
+<span class="normal">172</span>
+<span class="normal">173</span>
+<span class="normal">174</span>
+<span class="normal">175</span>
+<span class="normal">176</span>
+<span class="normal">177</span>
+<span class="normal">178</span>
+<span class="normal">179</span>
+<span class="normal">180</span>
+<span class="normal">181</span>
+<span class="normal">182</span>
+<span class="normal">183</span>
+<span class="normal">184</span>
+<span class="normal">185</span>
+<span class="normal">186</span>
+<span class="normal">187</span>
+<span class="normal">188</span>
+<span class="normal">189</span>
+<span class="normal">190</span>
+<span class="normal">191</span>
+<span class="normal">192</span>
+<span class="normal">193</span>
+<span class="normal">194</span>
+<span class="normal">195</span>
+<span class="normal">196</span>
+<span class="normal">197</span>
+<span class="normal">198</span>
+<span class="normal">199</span>
+<span class="normal">200</span>
+<span class="normal">201</span>
+<span class="normal">202</span>
+<span class="normal">203</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span>
+<span class="normal">210</span>
+<span class="normal">211</span>
+<span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span>
+<span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span>
+<span class="normal">228</span>
+<span class="normal">229</span>
+<span class="normal">230</span>
+<span class="normal">231</span>
+<span class="normal">232</span>
+<span class="normal">233</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_ur_kinematics</span><span class="p">(</span>
+    <span class="n">calibrator</span><span class="p">,</span>
+    <span class="n">nominal_kinematics</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">tf_prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">drop_unsupported</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">allow_failed_fit</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The content of a UR kinematics file for a solved ``BaseCalibration``.</span>
+
+<span class="sd">    Each corrected group is the joint's complete origin. The groups of joints</span>
+<span class="sd">    without a correction, ``hash`` and any other entry are copied from the</span>
+<span class="sd">    input file.</span>
+
+<span class="sd">    The base and measurement frames of the fit aren't part of the robot and</span>
+<span class="sd">    aren't in the file. Read them with</span>
+<span class="sd">    :meth:`~figaroh.calibration.base_calibration.BaseCalibration.metrology_frames`.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        calibrator: A solved ``BaseCalibration`` of an arm with the joints of</span>
+<span class="sd">            the UR description.</span>
+<span class="sd">        nominal_kinematics: The kinematics file the calibrated URDF was</span>
+<span class="sd">            generated from: the one extracted from the robot, or the</span>
+<span class="sd">            description's ``config/&lt;type&gt;/default_kinematics.yaml``.</span>
+<span class="sd">        tf_prefix: Prefix of the joint names, as given to the UR description.</span>
+<span class="sd">        drop_unsupported: Leave out the fitted corrections that the file</span>
+<span class="sd">            can't hold (compliance, joints outside the arm) instead of</span>
+<span class="sd">            raising. The file then doesn't reproduce the fit.</span>
+<span class="sd">        allow_failed_fit: Export although the ``fit`` stage ``failed``, for</span>
+<span class="sd">            diagnosis only (``BaseCalibration.require_exportable``).</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``{"kinematics": {"shoulder": {"x": ...}, ..., "hash": ...}}``</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        FileNotFoundError: ``nominal_kinematics`` doesn't exist.</span>
+<span class="sd">        ValueError: The input file is incomplete, it doesn't describe the</span>
+<span class="sd">            calibrated model, or the fit corrected a joint outside the arm.</span>
+<span class="sd">        CalibrationError: The fit failed, or it has parameters other than</span>
+<span class="sd">            joint corrections (``BaseCalibration.joint_corrections``).</span>
+<span class="sd">    """</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">_read_ur_kinematics</span><span class="p">(</span><span class="n">nominal_kinematics</span><span class="p">)</span>
+    <span class="n">corrections</span> <span class="o">=</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">joint_corrections</span><span class="p">(</span>
+        <span class="n">drop_unsupported</span><span class="o">=</span><span class="n">drop_unsupported</span><span class="p">,</span> <span class="n">allow_failed_fit</span><span class="o">=</span><span class="n">allow_failed_fit</span>
+    <span class="p">)</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">model</span>
+    <span class="n">_check_ur_model</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="s2">"kinematics"</span><span class="p">],</span> <span class="n">tf_prefix</span><span class="p">,</span> <span class="n">nominal_kinematics</span><span class="p">)</span>
+
+    <span class="n">arm</span> <span class="o">=</span> <span class="p">{</span><span class="n">tf_prefix</span> <span class="o">+</span> <span class="n">joint</span> <span class="k">for</span> <span class="n">joint</span> <span class="ow">in</span> <span class="n">_UR_JOINTS</span><span class="o">.</span><span class="n">values</span><span class="p">()}</span>
+    <span class="n">outside</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">corrections</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">and</span> <span class="n">_parse_param_name</span><span class="p">(</span><span class="n">n</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">arm</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="n">outside</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">drop_unsupported</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">outside</span><span class="p">)</span><span class="si">}</span><span class="s2"> correction(s) on joints a UR kinematics file "</span>
+            <span class="sa">f</span><span class="s2">"doesn't have: </span><span class="si">{</span><span class="n">outside</span><span class="p">[:</span><span class="mi">6</span><span class="p">]</span><span class="si">}</span><span class="s2">. Pass drop_unsupported=True to "</span>
+            <span class="sa">f</span><span class="s2">"export the arm's corrections only."</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">outside</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Not in the UR kinematics file: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">outside</span><span class="p">)</span>
+        <span class="n">corrections</span> <span class="o">=</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">corrections</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">outside</span><span class="p">}</span>
+
+    <span class="n">corrected</span><span class="p">,</span> <span class="n">changed</span> <span class="o">=</span> <span class="n">_corrected_model</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">corrections</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">joint</span> <span class="ow">in</span> <span class="n">_UR_JOINTS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">joint</span> <span class="o">=</span> <span class="n">tf_prefix</span> <span class="o">+</span> <span class="n">joint</span>
+        <span class="k">if</span> <span class="n">joint</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">changed</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">group</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"kinematics"</span><span class="p">][</span><span class="n">name</span><span class="p">]</span>
+        <span class="n">origin</span> <span class="o">=</span> <span class="n">_urdf_origin</span><span class="p">(</span><span class="n">corrected</span><span class="p">,</span> <span class="n">joint</span><span class="p">)</span>
+        <span class="c1"># of the equal rpy triplets, the one next to the input's</span>
+        <span class="n">rpy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">group</span><span class="p">[</span><span class="n">f</span><span class="p">]</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">_FIELDS</span><span class="p">[</span><span class="mi">3</span><span class="p">:]],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">rpy</span> <span class="o">=</span> <span class="n">rpy</span> <span class="o">+</span> <span class="n">_rpy_delta</span><span class="p">(</span><span class="n">rpy</span><span class="p">,</span> <span class="n">origin</span><span class="o">.</span><span class="n">rotation</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">_FIELDS</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">r_</span><span class="p">[</span><span class="n">origin</span><span class="o">.</span><span class="n">translation</span><span class="p">,</span> <span class="n">rpy</span><span class="p">]):</span>
+            <span class="n">group</span><span class="p">[</span><span class="n">field</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">data</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="figaroh.tools.ur_kinematics_export.export_ur_kinematics_yaml" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">export_ur_kinematics_yaml</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="n">output_path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">nominal_kinematics</span><span class="p">,</span> <span class="n">tf_prefix</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">drop_unsupported</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">header_comment</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">allow_failed_fit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
+
+<a href="#figaroh.tools.ur_kinematics_export.export_ur_kinematics_yaml" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>:func:<code>build_ur_kinematics</code> + write as YAML for the UR ROS driver.</p>
+<p>Check the written file with
+:func:<code>~figaroh.tools.export_validation.verify_calibration_export</code>
+(<code>ur_kinematics=</code>).</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>calibrator</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>See :func:<code>build_ur_kinematics</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>output_path</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Destination YAML file. It can't be the input file.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>nominal_kinematics</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>See :func:<code>build_ur_kinematics</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>tf_prefix</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>See :func:<code>build_ur_kinematics</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>drop_unsupported</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>See :func:<code>build_ur_kinematics</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>header_comment</code>
+            </td>
+            <td>
+                  <code><span title="typing.Optional">Optional</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Optional text for the header, e.g. the data file.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>allow_failed_fit</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>See :func:<code>build_ur_kinematics</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>output_path</code> as a string.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/figaroh/tools/ur_kinematics_export.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">236</span>
+<span class="normal">237</span>
+<span class="normal">238</span>
+<span class="normal">239</span>
+<span class="normal">240</span>
+<span class="normal">241</span>
+<span class="normal">242</span>
+<span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span>
+<span class="normal">246</span>
+<span class="normal">247</span>
+<span class="normal">248</span>
+<span class="normal">249</span>
+<span class="normal">250</span>
+<span class="normal">251</span>
+<span class="normal">252</span>
+<span class="normal">253</span>
+<span class="normal">254</span>
+<span class="normal">255</span>
+<span class="normal">256</span>
+<span class="normal">257</span>
+<span class="normal">258</span>
+<span class="normal">259</span>
+<span class="normal">260</span>
+<span class="normal">261</span>
+<span class="normal">262</span>
+<span class="normal">263</span>
+<span class="normal">264</span>
+<span class="normal">265</span>
+<span class="normal">266</span>
+<span class="normal">267</span>
+<span class="normal">268</span>
+<span class="normal">269</span>
+<span class="normal">270</span>
+<span class="normal">271</span>
+<span class="normal">272</span>
+<span class="normal">273</span>
+<span class="normal">274</span>
+<span class="normal">275</span>
+<span class="normal">276</span>
+<span class="normal">277</span>
+<span class="normal">278</span>
+<span class="normal">279</span>
+<span class="normal">280</span>
+<span class="normal">281</span>
+<span class="normal">282</span>
+<span class="normal">283</span>
+<span class="normal">284</span>
+<span class="normal">285</span>
+<span class="normal">286</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">export_ur_kinematics_yaml</span><span class="p">(</span>
+    <span class="n">calibrator</span><span class="p">,</span>
+    <span class="n">output_path</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">nominal_kinematics</span><span class="p">,</span>
+    <span class="n">tf_prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">drop_unsupported</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">header_comment</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">allow_failed_fit</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">""":func:`build_ur_kinematics` + write as YAML for the UR ROS driver.</span>
+
+<span class="sd">    Check the written file with</span>
+<span class="sd">    :func:`~figaroh.tools.export_validation.verify_calibration_export`</span>
+<span class="sd">    (``ur_kinematics=``).</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        calibrator: See :func:`build_ur_kinematics`.</span>
+<span class="sd">        output_path: Destination YAML file. It can't be the input file.</span>
+<span class="sd">        nominal_kinematics: See :func:`build_ur_kinematics`.</span>
+<span class="sd">        tf_prefix: See :func:`build_ur_kinematics`.</span>
+<span class="sd">        drop_unsupported: See :func:`build_ur_kinematics`.</span>
+<span class="sd">        header_comment: Optional text for the header, e.g. the data file.</span>
+<span class="sd">        allow_failed_fit: See :func:`build_ur_kinematics`.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``output_path`` as a string.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span> <span class="ow">and</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">samefile</span><span class="p">(</span>
+        <span class="n">output_path</span><span class="p">,</span> <span class="n">nominal_kinematics</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Refusing to overwrite the input file </span><span class="si">{</span><span class="n">output_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">build_ur_kinematics</span><span class="p">(</span>
+        <span class="n">calibrator</span><span class="p">,</span>
+        <span class="n">nominal_kinematics</span><span class="p">,</span>
+        <span class="n">tf_prefix</span><span class="o">=</span><span class="n">tf_prefix</span><span class="p">,</span>
+        <span class="n">drop_unsupported</span><span class="o">=</span><span class="n">drop_unsupported</span><span class="p">,</span>
+        <span class="n">allow_failed_fit</span><span class="o">=</span><span class="n">allow_failed_fit</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">header</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="s2">"Further calibration by FIGAROH, not the kinematics stored in the robot."</span><span class="p">,</span>
+        <span class="sa">f</span><span class="s2">"Input: </span><span class="si">{</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">nominal_kinematics</span><span class="p">)</span><span class="si">}</span><span class="s2">. Its hash is copied, because"</span><span class="p">,</span>
+        <span class="s2">"the UR driver compares it with the robot's. The driver doesn't compare the"</span><span class="p">,</span>
+        <span class="s2">"values, so it can't report that they differ from the robot's."</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">(</span><span class="n">header_comment</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(),</span>
+    <span class="p">]</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">output_path</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">writelines</span><span class="p">(</span><span class="sa">f</span><span class="s2">"# </span><span class="si">{</span><span class="n">line</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">header</span><span class="p">)</span>
+        <span class="n">yaml</span><span class="o">.</span><span class="n">safe_dump</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">default_flow_style</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"UR kinematics written to </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
 </div><h2 id="export-validation">Export Validation<a class="headerlink" href="#export-validation" title="Permanent link">&para;</a></h2>
 <p>Use <code>URDFComparison</code> to visualize how much a model changed. To check whether
 saved files reproduce a solved geometric calibration, compare each with the
@@ -24799,14 +25590,16 @@ fit at the same postures.</p>
     <span class="n">calib</span><span class="p">,</span>
     <span class="n">exported_urdf</span><span class="o">=</span><span class="s2">"calibrated.urdf"</span><span class="p">,</span>
     <span class="n">nominal_urdf</span><span class="o">=</span><span class="s2">"nominal.urdf"</span><span class="p">,</span>
-    <span class="n">pal_yaml</span><span class="o">=</span><span class="s2">"master_calibration.yaml"</span><span class="p">,</span>
+    <span class="n">pal_yaml</span><span class="o">=</span><span class="s2">"master_calibration.yaml"</span><span class="p">,</span>  <span class="c1"># PAL robots</span>
+    <span class="c1"># ur_kinematics="calibrated_kinematics.yaml",  # Universal Robots</span>
     <span class="n">configurations</span><span class="o">=</span><span class="n">q_held_out</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="k">if</span> <span class="ow">not</span> <span class="n">result</span><span class="o">.</span><span class="n">passed</span><span class="p">:</span>
-    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">urdf</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">pal</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">urdf</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">pal</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">ur</span><span class="p">)</span>
 </code></pre></div>
-<p>Pass either output or both. The PAL check applies the saved origin deltas
-to the nominal XML in memory. Both checks retain fitted metrology frames
+<p>Pass at least one output. The PAL check applies the saved origin deltas
+to the nominal XML in memory, and the UR check writes the file's origins into
+it. All checks retain fitted metrology frames
 and compare full marker poses, including orientation for position-only fits.
 The default thresholds are 1e-9 m and 1e-9 rad. A deliberately filtered YAML
 can differ from the full fit. Use the unfiltered file for a round trip.</p>
@@ -26909,7 +27702,7 @@ error plots, replay, and opacity controls.</p>
 
 
 <h2 id="figaroh.tools.export_validation.CalibrationExportResult" class="doc doc-heading">
-              <code class="highlight language-python"><span class="n">CalibrationExportResult</span><span class="p">(</span><span class="n">passed</span><span class="p">,</span> <span class="n">n_samples</span><span class="p">,</span> <span class="n">urdf</span><span class="p">,</span> <span class="n">pal</span><span class="p">)</span></code>
+              <code class="highlight language-python"><span class="n">CalibrationExportResult</span><span class="p">(</span><span class="n">passed</span><span class="p">,</span> <span class="n">n_samples</span><span class="p">,</span> <span class="n">urdf</span><span class="p">,</span> <span class="n">pal</span><span class="p">,</span> <span class="n">ur</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
   <span class="doc doc-labels">
       <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
@@ -26958,16 +27751,17 @@ error plots, replay, and opacity controls.</p>
 
 
 <h2 id="figaroh.tools.export_validation.verify_calibration_export" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">verify_calibration_export</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">exported_urdf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">nominal_urdf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pal_yaml</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">configurations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_samples</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">atol_position</span><span class="o">=</span><span class="mf">1e-09</span><span class="p">,</span> <span class="n">atol_orientation</span><span class="o">=</span><span class="mf">1e-09</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="n">verify_calibration_export</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">exported_urdf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">nominal_urdf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pal_yaml</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ur_kinematics</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ur_tf_prefix</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">configurations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_samples</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span> <span class="n">atol_position</span><span class="o">=</span><span class="mf">1e-09</span><span class="p">,</span> <span class="n">atol_orientation</span><span class="o">=</span><span class="mf">1e-09</span><span class="p">)</span></code>
 
 <a href="#figaroh.tools.export_validation.verify_calibration_export" class="headerlink" title="Permanent link">&para;</a></h2>
 
 
     <div class="doc doc-contents ">
 
-        <p>Compare saved URDF and/or PAL files independently against fitted FK.</p>
+        <p>Compare saved URDF, PAL and/or UR files independently against fitted FK.</p>
 <p>Pass a solved geometric calibration and at least one artifact. PAL YAML
-requires the original nominal URDF. Each model sees the same finite
+and a UR kinematics file (<code>ur_kinematics</code>, with the <code>tf_prefix</code> of its
+joints) require the original nominal URDF. Each model sees the same finite
 (n_samples, nq) configurations, or seeded samples within joint limits.
 Only fitted metrology frames are reapplied to the exported models.</p>
 <p>Compare full marker poses, including unmeasured orientation. Each result
@@ -26980,35 +27774,7 @@ on malformed inputs. A numerical mismatch returns a failed result.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/export_validation.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 964</span>
-<span class="normal"> 965</span>
-<span class="normal"> 966</span>
-<span class="normal"> 967</span>
-<span class="normal"> 968</span>
-<span class="normal"> 969</span>
-<span class="normal"> 970</span>
-<span class="normal"> 971</span>
-<span class="normal"> 972</span>
-<span class="normal"> 973</span>
-<span class="normal"> 974</span>
-<span class="normal"> 975</span>
-<span class="normal"> 976</span>
-<span class="normal"> 977</span>
-<span class="normal"> 978</span>
-<span class="normal"> 979</span>
-<span class="normal"> 980</span>
-<span class="normal"> 981</span>
-<span class="normal"> 982</span>
-<span class="normal"> 983</span>
-<span class="normal"> 984</span>
-<span class="normal"> 985</span>
-<span class="normal"> 986</span>
-<span class="normal"> 987</span>
-<span class="normal"> 988</span>
-<span class="normal"> 989</span>
-<span class="normal"> 990</span>
-<span class="normal"> 991</span>
-<span class="normal"> 992</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 992</span>
 <span class="normal"> 993</span>
 <span class="normal"> 994</span>
 <span class="normal"> 995</span>
@@ -27070,22 +27836,63 @@ on malformed inputs. A numerical mismatch returns a failed result.</p>
 <span class="normal">1051</span>
 <span class="normal">1052</span>
 <span class="normal">1053</span>
-<span class="normal">1054</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">verify_calibration_export</span><span class="p">(</span>
+<span class="normal">1054</span>
+<span class="normal">1055</span>
+<span class="normal">1056</span>
+<span class="normal">1057</span>
+<span class="normal">1058</span>
+<span class="normal">1059</span>
+<span class="normal">1060</span>
+<span class="normal">1061</span>
+<span class="normal">1062</span>
+<span class="normal">1063</span>
+<span class="normal">1064</span>
+<span class="normal">1065</span>
+<span class="normal">1066</span>
+<span class="normal">1067</span>
+<span class="normal">1068</span>
+<span class="normal">1069</span>
+<span class="normal">1070</span>
+<span class="normal">1071</span>
+<span class="normal">1072</span>
+<span class="normal">1073</span>
+<span class="normal">1074</span>
+<span class="normal">1075</span>
+<span class="normal">1076</span>
+<span class="normal">1077</span>
+<span class="normal">1078</span>
+<span class="normal">1079</span>
+<span class="normal">1080</span>
+<span class="normal">1081</span>
+<span class="normal">1082</span>
+<span class="normal">1083</span>
+<span class="normal">1084</span>
+<span class="normal">1085</span>
+<span class="normal">1086</span>
+<span class="normal">1087</span>
+<span class="normal">1088</span>
+<span class="normal">1089</span>
+<span class="normal">1090</span>
+<span class="normal">1091</span>
+<span class="normal">1092</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">verify_calibration_export</span><span class="p">(</span>
     <span class="n">calibrator</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">exported_urdf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">nominal_urdf</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">pal_yaml</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">ur_kinematics</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">ur_tf_prefix</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span>
     <span class="n">configurations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">n_samples</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
     <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">,</span>
     <span class="n">atol_position</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
     <span class="n">atol_orientation</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CalibrationExportResult</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Compare saved URDF and/or PAL files independently against fitted FK.</span>
+<span class="w">    </span><span class="sd">"""Compare saved URDF, PAL and/or UR files independently against fitted FK.</span>
 
 <span class="sd">    Pass a solved geometric calibration and at least one artifact. PAL YAML</span>
-<span class="sd">    requires the original nominal URDF. Each model sees the same finite</span>
+<span class="sd">    and a UR kinematics file (``ur_kinematics``, with the ``tf_prefix`` of its</span>
+<span class="sd">    joints) require the original nominal URDF. Each model sees the same finite</span>
 <span class="sd">    (n_samples, nq) configurations, or seeded samples within joint limits.</span>
 <span class="sd">    Only fitted metrology frames are reapplied to the exported models.</span>
 
@@ -27100,12 +27907,16 @@ on malformed inputs. A numerical mismatch returns a failed result.</p>
     <span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.tools.stages</span><span class="w"> </span><span class="kn">import</span> <span class="n">record_stage</span>
 
     <span class="n">calibrator</span><span class="o">.</span><span class="n">require_exportable</span><span class="p">()</span>
-    <span class="n">artifacts</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="n">exported_urdf</span><span class="p">,</span> <span class="n">pal_yaml</span><span class="p">)</span> <span class="k">if</span> <span class="n">p</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="n">artifacts</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="n">exported_urdf</span><span class="p">,</span> <span class="n">pal_yaml</span><span class="p">,</span> <span class="n">ur_kinematics</span><span class="p">)</span> <span class="k">if</span> <span class="n">p</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="p">]</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">artifacts</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Provide exported_urdf or pal_yaml"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Provide exported_urdf, pal_yaml or ur_kinematics"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">pal_yaml</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">nominal_urdf</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"PAL verification requires nominal_urdf"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">ur_kinematics</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">nominal_urdf</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"UR verification requires nominal_urdf"</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">tol</span> <span class="ow">in</span> <span class="p">(</span><span class="n">atol_position</span><span class="p">,</span> <span class="n">atol_orientation</span><span class="p">):</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">tol</span><span class="p">)</span> <span class="ow">or</span> <span class="n">tol</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Tolerances must be finite and non-negative"</span><span class="p">)</span>
@@ -27136,6 +27947,9 @@ on malformed inputs. A numerical mismatch returns a failed result.</p>
         <span class="k">if</span> <span class="n">pal_yaml</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">corrected</span> <span class="o">=</span> <span class="n">_load_pal_model</span><span class="p">(</span><span class="n">nominal_urdf</span><span class="p">,</span> <span class="n">pal_yaml</span><span class="p">)</span>
             <span class="n">checks</span><span class="p">[</span><span class="s2">"pal"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_compare_fit</span><span class="p">(</span><span class="n">corrected</span><span class="p">,</span> <span class="n">calibrator</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">frames</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">ur_kinematics</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">corrected</span> <span class="o">=</span> <span class="n">_load_ur_model</span><span class="p">(</span><span class="n">nominal_urdf</span><span class="p">,</span> <span class="n">ur_kinematics</span><span class="p">,</span> <span class="n">ur_tf_prefix</span><span class="p">)</span>
+            <span class="n">checks</span><span class="p">[</span><span class="s2">"ur"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_compare_fit</span><span class="p">(</span><span class="n">corrected</span><span class="p">,</span> <span class="n">calibrator</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">frames</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
         <span class="n">record_stage</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="s2">"export"</span><span class="p">,</span> <span class="s2">"failed"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">),</span> <span class="n">artifacts</span><span class="o">=</span><span class="n">artifacts</span><span class="p">)</span>
         <span class="k">raise</span>
@@ -27159,7 +27973,7 @@ on malformed inputs. A numerical mismatch returns a failed result.</p>
         <span class="n">artifacts</span><span class="o">=</span><span class="n">artifacts</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="k">return</span> <span class="n">CalibrationExportResult</span><span class="p">(</span>
-        <span class="ow">not</span> <span class="n">failed</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">),</span> <span class="n">checks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"urdf"</span><span class="p">),</span> <span class="n">checks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pal"</span><span class="p">)</span>
+        <span class="ow">not</span> <span class="n">failed</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">),</span> <span class="n">checks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"urdf"</span><span class="p">),</span> <span class="n">checks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pal"</span><span class="p">),</span> <span class="n">checks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ur"</span><span class="p">)</span>
     <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>

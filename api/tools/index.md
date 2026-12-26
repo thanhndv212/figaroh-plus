@@ -6575,6 +6575,235 @@ def export_geometric_calibration_yaml(
     return output_path
 ```
 
+## UR Kinematics Export
+
+Writes a calibrated Universal Robots arm as the kinematics YAML file that the UR ROS 2 description and driver load (`kinematics_params_file`).
+
+```
+from figaroh.tools.ur_kinematics_export import export_ur_kinematics_yaml
+
+export_ur_kinematics_yaml(
+    calib,
+    "calibrated_kinematics.yaml",
+    nominal_kinematics="my_robot_calibration.yaml",
+)
+print(calib.metrology_frames())  # base and tool frames, not in the file
+```
+
+- **Input file.** `nominal_kinematics` is the file the calibrated URDF was generated from: the one `ur_calibration` extracts from your robot, or the description's `config/<type>/default_kinematics.yaml`. A file that differs from the calibrated model by more than 1e-9 m or rad is refused, because the corrections would then apply to another arm.
+- **Values.** Each corrected group is the joint's complete origin, not a difference. The other groups are copied.
+- **Hash.** The driver compares only `hash` with the connected robot. It is copied from the input, so the driver can't tell that the file holds a further calibration. The file's header comment says so. Start from the file extracted from your robot: a default file carries another hash, and the driver warns.
+- **What it can't hold.** Joint compliance and corrections on joints outside the arm raise an error. `drop_unsupported=True` leaves them out, and the file then doesn't reproduce the fit.
+- **Controller.** The robot's controller keeps its own calibration. Motions it computes itself, such as Cartesian moves, don't use this file.
+
+Kinematics file of the Universal Robots ROS driver.
+
+Writes a solved `BaseCalibration` in the layout of the UR description's `default_kinematics.yaml` and of the file `ur_calibration` extracts from a robot (figaroh-plus#298)::
+
+```
+kinematics:
+  shoulder: {x, y, z, roll, pitch, yaw}
+  upper_arm, forearm, wrist_1, wrist_2, wrist_3: ...
+  hash: calib_...
+```
+
+Each group is the complete `<origin>` of one joint, not a correction, so the file replaces the input one. Pass it to the UR description as `kinematics_params`, or to the driver's launch file as `kinematics_params_file`.
+
+The driver compares only `hash` with the robot's, and warns when it differs. The hash is therefore copied from the input file, and the driver can't tell that the file holds a further calibration: a header comment says so. The robot's controller keeps its own calibration; Cartesian commands that it resolves itself don't use this file.
+
+## `build_ur_kinematics(calibrator, nominal_kinematics, *, tf_prefix='', drop_unsupported=False, allow_failed_fit=False)`
+
+The content of a UR kinematics file for a solved `BaseCalibration`.
+
+Each corrected group is the joint's complete origin. The groups of joints without a correction, `hash` and any other entry are copied from the input file.
+
+The base and measurement frames of the fit aren't part of the robot and aren't in the file. Read them with :meth:`~figaroh.calibration.base_calibration.BaseCalibration.metrology_frames`.
+
+Parameters:
+
+| Name                 | Type   | Description                                                                                                                                                 | Default    |
+| -------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `calibrator`         |        | A solved BaseCalibration of an arm with the joints of the UR description.                                                                                   | *required* |
+| `nominal_kinematics` |        | The kinematics file the calibrated URDF was generated from: the one extracted from the robot, or the description's config/<type>/default_kinematics.yaml.   | *required* |
+| `tf_prefix`          | `str`  | Prefix of the joint names, as given to the UR description.                                                                                                  | `''`       |
+| `drop_unsupported`   | `bool` | Leave out the fitted corrections that the file can't hold (compliance, joints outside the arm) instead of raising. The file then doesn't reproduce the fit. | `False`    |
+| `allow_failed_fit`   | `bool` | Export although the fit stage failed, for diagnosis only (BaseCalibration.require_exportable).                                                              | `False`    |
+
+Returns:
+
+| Type   | Description                                                |
+| ------ | ---------------------------------------------------------- |
+| `dict` | {"kinematics": {"shoulder": {"x": ...}, ..., "hash": ...}} |
+
+Raises:
+
+| Type                | Description                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `FileNotFoundError` | nominal_kinematics doesn't exist.                                                                                     |
+| `ValueError`        | The input file is incomplete, it doesn't describe the calibrated model, or the fit corrected a joint outside the arm. |
+| `CalibrationError`  | The fit failed, or it has parameters other than joint corrections (BaseCalibration.joint_corrections).                |
+
+Source code in `src/figaroh/tools/ur_kinematics_export.py`
+
+```
+def build_ur_kinematics(
+    calibrator,
+    nominal_kinematics,
+    *,
+    tf_prefix: str = "",
+    drop_unsupported: bool = False,
+    allow_failed_fit: bool = False,
+) -> dict:
+    """The content of a UR kinematics file for a solved ``BaseCalibration``.
+
+    Each corrected group is the joint's complete origin. The groups of joints
+    without a correction, ``hash`` and any other entry are copied from the
+    input file.
+
+    The base and measurement frames of the fit aren't part of the robot and
+    aren't in the file. Read them with
+    :meth:`~figaroh.calibration.base_calibration.BaseCalibration.metrology_frames`.
+
+    Args:
+        calibrator: A solved ``BaseCalibration`` of an arm with the joints of
+            the UR description.
+        nominal_kinematics: The kinematics file the calibrated URDF was
+            generated from: the one extracted from the robot, or the
+            description's ``config/<type>/default_kinematics.yaml``.
+        tf_prefix: Prefix of the joint names, as given to the UR description.
+        drop_unsupported: Leave out the fitted corrections that the file
+            can't hold (compliance, joints outside the arm) instead of
+            raising. The file then doesn't reproduce the fit.
+        allow_failed_fit: Export although the ``fit`` stage ``failed``, for
+            diagnosis only (``BaseCalibration.require_exportable``).
+
+    Returns:
+        ``{"kinematics": {"shoulder": {"x": ...}, ..., "hash": ...}}``
+
+    Raises:
+        FileNotFoundError: ``nominal_kinematics`` doesn't exist.
+        ValueError: The input file is incomplete, it doesn't describe the
+            calibrated model, or the fit corrected a joint outside the arm.
+        CalibrationError: The fit failed, or it has parameters other than
+            joint corrections (``BaseCalibration.joint_corrections``).
+    """
+    data = _read_ur_kinematics(nominal_kinematics)
+    corrections = calibrator.joint_corrections(
+        drop_unsupported=drop_unsupported, allow_failed_fit=allow_failed_fit
+    )
+    model = calibrator.model
+    _check_ur_model(model, data["kinematics"], tf_prefix, nominal_kinematics)
+
+    arm = {tf_prefix + joint for joint in _UR_JOINTS.values()}
+    outside = [
+        n for n, v in corrections.items() if v and _parse_param_name(n)[1] not in arm
+    ]
+    if outside and not drop_unsupported:
+        raise ValueError(
+            f"{len(outside)} correction(s) on joints a UR kinematics file "
+            f"doesn't have: {outside[:6]}. Pass drop_unsupported=True to "
+            f"export the arm's corrections only."
+        )
+    if outside:
+        logger.warning("Not in the UR kinematics file: %s", outside)
+        corrections = {n: v for n, v in corrections.items() if n not in outside}
+
+    corrected, changed = _corrected_model(model, corrections)
+    data = copy.deepcopy(data)
+    for name, joint in _UR_JOINTS.items():
+        joint = tf_prefix + joint
+        if joint not in changed:
+            continue
+        group = data["kinematics"][name]
+        origin = _urdf_origin(corrected, joint)
+        # of the equal rpy triplets, the one next to the input's
+        rpy = np.array([group[f] for f in _FIELDS[3:]], dtype=float)
+        rpy = rpy + _rpy_delta(rpy, origin.rotation)
+        for field, value in zip(_FIELDS, np.r_[origin.translation, rpy]):
+            group[field] = float(value)
+    return data
+```
+
+## `export_ur_kinematics_yaml(calibrator, output_path, *, nominal_kinematics, tf_prefix='', drop_unsupported=False, header_comment=None, allow_failed_fit=False)`
+
+:func:`build_ur_kinematics` + write as YAML for the UR ROS driver.
+
+Check the written file with :func:`~figaroh.tools.export_validation.verify_calibration_export` (`ur_kinematics=`).
+
+Parameters:
+
+| Name                 | Type            | Description                                        | Default    |
+| -------------------- | --------------- | -------------------------------------------------- | ---------- |
+| `calibrator`         |                 | See :func:build_ur_kinematics.                     | *required* |
+| `output_path`        |                 | Destination YAML file. It can't be the input file. | *required* |
+| `nominal_kinematics` |                 | See :func:build_ur_kinematics.                     | *required* |
+| `tf_prefix`          | `str`           | See :func:build_ur_kinematics.                     | `''`       |
+| `drop_unsupported`   | `bool`          | See :func:build_ur_kinematics.                     | `False`    |
+| `header_comment`     | `Optional[str]` | Optional text for the header, e.g. the data file.  | `None`     |
+| `allow_failed_fit`   | `bool`          | See :func:build_ur_kinematics.                     | `False`    |
+
+Returns:
+
+| Type  | Description              |
+| ----- | ------------------------ |
+| `str` | output_path as a string. |
+
+Source code in `src/figaroh/tools/ur_kinematics_export.py`
+
+```
+def export_ur_kinematics_yaml(
+    calibrator,
+    output_path,
+    *,
+    nominal_kinematics,
+    tf_prefix: str = "",
+    drop_unsupported: bool = False,
+    header_comment: Optional[str] = None,
+    allow_failed_fit: bool = False,
+) -> str:
+    """:func:`build_ur_kinematics` + write as YAML for the UR ROS driver.
+
+    Check the written file with
+    :func:`~figaroh.tools.export_validation.verify_calibration_export`
+    (``ur_kinematics=``).
+
+    Args:
+        calibrator: See :func:`build_ur_kinematics`.
+        output_path: Destination YAML file. It can't be the input file.
+        nominal_kinematics: See :func:`build_ur_kinematics`.
+        tf_prefix: See :func:`build_ur_kinematics`.
+        drop_unsupported: See :func:`build_ur_kinematics`.
+        header_comment: Optional text for the header, e.g. the data file.
+        allow_failed_fit: See :func:`build_ur_kinematics`.
+
+    Returns:
+        ``output_path`` as a string.
+    """
+    if os.path.exists(output_path) and os.path.samefile(
+        output_path, nominal_kinematics
+    ):
+        raise ValueError(f"Refusing to overwrite the input file {output_path}")
+    data = build_ur_kinematics(
+        calibrator,
+        nominal_kinematics,
+        tf_prefix=tf_prefix,
+        drop_unsupported=drop_unsupported,
+        allow_failed_fit=allow_failed_fit,
+    )
+    header = [
+        "Further calibration by FIGAROH, not the kinematics stored in the robot.",
+        f"Input: {os.path.basename(nominal_kinematics)}. Its hash is copied, because",
+        "the UR driver compares it with the robot's. The driver doesn't compare the",
+        "values, so it can't report that they differ from the robot's.",
+        *(header_comment or "").splitlines(),
+    ]
+    with open(output_path, "w") as f:
+        f.writelines(f"# {line}\n" for line in header)
+        yaml.safe_dump(data, f, sort_keys=False, default_flow_style=False)
+    logger.info("UR kinematics written to %s", output_path)
+    return str(output_path)
+```
+
 ## Export Validation
 
 Use `URDFComparison` to visualize how much a model changed. To check whether saved files reproduce a solved geometric calibration, compare each with the fit at the same postures.
@@ -6586,14 +6815,15 @@ result = verify_calibration_export(
     calib,
     exported_urdf="calibrated.urdf",
     nominal_urdf="nominal.urdf",
-    pal_yaml="master_calibration.yaml",
+    pal_yaml="master_calibration.yaml",  # PAL robots
+    # ur_kinematics="calibrated_kinematics.yaml",  # Universal Robots
     configurations=q_held_out,
 )
 if not result.passed:
-    print(result.urdf, result.pal)
+    print(result.urdf, result.pal, result.ur)
 ```
 
-Pass either output or both. The PAL check applies the saved origin deltas to the nominal XML in memory. Both checks retain fitted metrology frames and compare full marker poses, including orientation for position-only fits. The default thresholds are 1e-9 m and 1e-9 rad. A deliberately filtered YAML can differ from the full fit. Use the unfiltered file for a round trip.
+Pass at least one output. The PAL check applies the saved origin deltas to the nominal XML in memory, and the UR check writes the file's origins into it. All checks retain fitted metrology frames and compare full marker poses, including orientation for position-only fits. The default thresholds are 1e-9 m and 1e-9 rad. A deliberately filtered YAML can differ from the full fit. Use the unfiltered file for a round trip.
 
 Omit `configurations` for seeded samples. The sampler leaves joints with multiple configuration coordinates at neutral. Supply valid postures for those joints. Verification replaces the calibration's export stage record. Passing establishes agreement with the fit on the sampled poses. Hardware accuracy requires independent measurements.
 
@@ -7362,15 +7592,15 @@ def show_interactive_validation(
         pass
 ```
 
-## `CalibrationExportResult(passed, n_samples, urdf, pal)`
+## `CalibrationExportResult(passed, n_samples, urdf, pal, ur=None)`
 
 Maximum and RMS errors against the fit for each requested artifact.
 
-## `verify_calibration_export(calibrator, *, exported_urdf=None, nominal_urdf=None, pal_yaml=None, configurations=None, n_samples=100, seed=42, atol_position=1e-09, atol_orientation=1e-09)`
+## `verify_calibration_export(calibrator, *, exported_urdf=None, nominal_urdf=None, pal_yaml=None, ur_kinematics=None, ur_tf_prefix='', configurations=None, n_samples=100, seed=42, atol_position=1e-09, atol_orientation=1e-09)`
 
-Compare saved URDF and/or PAL files independently against fitted FK.
+Compare saved URDF, PAL and/or UR files independently against fitted FK.
 
-Pass a solved geometric calibration and at least one artifact. PAL YAML requires the original nominal URDF. Each model sees the same finite (n_samples, nq) configurations, or seeded samples within joint limits. Only fitted metrology frames are reapplied to the exported models.
+Pass a solved geometric calibration and at least one artifact. PAL YAML and a UR kinematics file (`ur_kinematics`, with the `tf_prefix` of its joints) require the original nominal URDF. Each model sees the same finite (n_samples, nq) configurations, or seeded samples within joint limits. Only fitted metrology frames are reapplied to the exported models.
 
 Compare full marker poses, including unmeasured orientation. Each result contains one delta per configuration and marker, in that order. With frames per session, configurations take the fitted sessions in turn. Maxima must satisfy both tolerances (metres and radians). A filtered export is still checked against the entire fit. Records the export stage and raises on malformed inputs. A numerical mismatch returns a failed result.
 
@@ -7383,16 +7613,19 @@ def verify_calibration_export(
     exported_urdf=None,
     nominal_urdf=None,
     pal_yaml=None,
+    ur_kinematics=None,
+    ur_tf_prefix="",
     configurations=None,
     n_samples=100,
     seed=42,
     atol_position=1e-9,
     atol_orientation=1e-9,
 ) -> CalibrationExportResult:
-    """Compare saved URDF and/or PAL files independently against fitted FK.
+    """Compare saved URDF, PAL and/or UR files independently against fitted FK.
 
     Pass a solved geometric calibration and at least one artifact. PAL YAML
-    requires the original nominal URDF. Each model sees the same finite
+    and a UR kinematics file (``ur_kinematics``, with the ``tf_prefix`` of its
+    joints) require the original nominal URDF. Each model sees the same finite
     (n_samples, nq) configurations, or seeded samples within joint limits.
     Only fitted metrology frames are reapplied to the exported models.
 
@@ -7407,12 +7640,16 @@ def verify_calibration_export(
     from figaroh.tools.stages import record_stage
 
     calibrator.require_exportable()
-    artifacts = [str(p) for p in (exported_urdf, pal_yaml) if p is not None]
+    artifacts = [
+        str(p) for p in (exported_urdf, pal_yaml, ur_kinematics) if p is not None
+    ]
     try:
         if not artifacts:
-            raise ValueError("Provide exported_urdf or pal_yaml")
+            raise ValueError("Provide exported_urdf, pal_yaml or ur_kinematics")
         if pal_yaml is not None and nominal_urdf is None:
             raise ValueError("PAL verification requires nominal_urdf")
+        if ur_kinematics is not None and nominal_urdf is None:
+            raise ValueError("UR verification requires nominal_urdf")
         for tol in (atol_position, atol_orientation):
             if not np.isfinite(tol) or tol < 0:
                 raise ValueError("Tolerances must be finite and non-negative")
@@ -7443,6 +7680,9 @@ def verify_calibration_export(
         if pal_yaml is not None:
             corrected = _load_pal_model(nominal_urdf, pal_yaml)
             checks["pal"] = _compare_fit(corrected, calibrator, reference, frames, q)
+        if ur_kinematics is not None:
+            corrected = _load_ur_model(nominal_urdf, ur_kinematics, ur_tf_prefix)
+            checks["ur"] = _compare_fit(corrected, calibrator, reference, frames, q)
     except Exception as exc:
         record_stage(calibrator, "export", "failed", str(exc), artifacts=artifacts)
         raise
@@ -7466,6 +7706,6 @@ def verify_calibration_export(
         artifacts=artifacts,
     )
     return CalibrationExportResult(
-        not failed, len(q), checks.get("urdf"), checks.get("pal")
+        not failed, len(q), checks.get("urdf"), checks.get("pal"), checks.get("ur")
     )
 ```

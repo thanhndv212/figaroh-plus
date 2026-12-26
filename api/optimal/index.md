@@ -1374,12 +1374,12 @@ Initialize the optimal trajectory generator.
 
 Parameters:
 
-| Name            | Type           | Description                                                                                                                                                                                                                                        | Default                      |
-| --------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `robot`         |                | Robot model wrapper.                                                                                                                                                                                                                               | *required*                   |
-| `active_joints` | `List[str]`    | Names of the joints the trajectory moves.                                                                                                                                                                                                          | *required*                   |
-| `config_file`   | `str`          | Path to the YAML configuration.                                                                                                                                                                                                                    | `'config/robot_config.yaml'` |
-| `rng`           | `RandomSource` | Random source for the initial waypoint and the waypoints: None (NumPy's global state, as before), a seed or an np.random.Generator; see :mod:figaroh.tools.rng. A subclass that builds its own WaypointsGeneration should pass rng=self.rng to it. | `None`                       |
+| Name            | Type           | Description                                                                                                                                                                                                                                                                                          | Default                      |
+| --------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `robot`         |                | Robot model wrapper.                                                                                                                                                                                                                                                                                 | *required*                   |
+| `active_joints` | `List[str]`    | Names of the joints the trajectory moves.                                                                                                                                                                                                                                                            | *required*                   |
+| `config_file`   | `str`          | Path to the YAML configuration.                                                                                                                                                                                                                                                                      | `'config/robot_config.yaml'` |
+| `rng`           | `RandomSource` | Random source for the initial waypoint, the waypoints and the trajectory the base parameters are chosen on: None (NumPy's global state, as before), a seed or an np.random.Generator; see :mod:figaroh.tools.rng. A subclass that builds its own WaypointsGeneration should pass rng=self.rng to it. | `None`                       |
 
 Source code in `src/figaroh/optimal/base_optimal_trajectory.py`
 
@@ -1397,8 +1397,9 @@ def __init__(
         robot: Robot model wrapper.
         active_joints: Names of the joints the trajectory moves.
         config_file: Path to the YAML configuration.
-        rng: Random source for the initial waypoint and the waypoints:
-            ``None`` (NumPy's global state, as before), a seed or an
+        rng: Random source for the initial waypoint, the waypoints and
+            the trajectory the base parameters are chosen on: ``None``
+            (NumPy's global state, as before), a seed or an
             ``np.random.Generator``; see :mod:`figaroh.tools.rng`. A
             subclass that builds its own ``WaypointsGeneration`` should
             pass ``rng=self.rng`` to it.
@@ -1462,7 +1463,11 @@ def initialize(self):
 
     # Initialize specialized components
     self.base_computer = BaseParameterComputer(
-        self.robot, self.identif_config, self.active_joints, self.soft_lim_pool
+        self.robot,
+        self.identif_config,
+        self.active_joints,
+        self.soft_lim_pool,
+        rng=self.rng,
     )
     self.constraint_manager = TrajectoryConstraintManager(
         self.robot, self.CB, self.trajectory_config, self.identif_config
@@ -1512,13 +1517,9 @@ def solve(self, stack_reps: int = 2) -> Dict[str, Any]:
     try:
         # Initialize
         self.WP.gen_rand_pool(self.soft_lim_pool)
-        wp_init = np.zeros(len(self.CB.act_idxq))
+        wp_init = self._draw_first_waypoint()
         vel_wp_init = np.zeros(len(self.CB.act_idxv))
         acc_wp_init = np.zeros(len(self.CB.act_idxv))
-
-        # Random initial position
-        for idx in range(len(self.CB.act_idxq)):
-            wp_init[idx] = self.rng.choice(self.WP.pool_q[:, idx], 1)[0]
 
         W_stack = None
 
@@ -3909,12 +3910,12 @@ Initialize the optimal trajectory generator.
 
 Parameters:
 
-| Name            | Type           | Description                                                                                                                                                                                                                                        | Default                      |
-| --------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `robot`         |                | Robot model wrapper.                                                                                                                                                                                                                               | *required*                   |
-| `active_joints` | `List[str]`    | Names of the joints the trajectory moves.                                                                                                                                                                                                          | *required*                   |
-| `config_file`   | `str`          | Path to the YAML configuration.                                                                                                                                                                                                                    | `'config/robot_config.yaml'` |
-| `rng`           | `RandomSource` | Random source for the initial waypoint and the waypoints: None (NumPy's global state, as before), a seed or an np.random.Generator; see :mod:figaroh.tools.rng. A subclass that builds its own WaypointsGeneration should pass rng=self.rng to it. | `None`                       |
+| Name            | Type           | Description                                                                                                                                                                                                                                                                                          | Default                      |
+| --------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `robot`         |                | Robot model wrapper.                                                                                                                                                                                                                                                                                 | *required*                   |
+| `active_joints` | `List[str]`    | Names of the joints the trajectory moves.                                                                                                                                                                                                                                                            | *required*                   |
+| `config_file`   | `str`          | Path to the YAML configuration.                                                                                                                                                                                                                                                                      | `'config/robot_config.yaml'` |
+| `rng`           | `RandomSource` | Random source for the initial waypoint, the waypoints and the trajectory the base parameters are chosen on: None (NumPy's global state, as before), a seed or an np.random.Generator; see :mod:figaroh.tools.rng. A subclass that builds its own WaypointsGeneration should pass rng=self.rng to it. | `None`                       |
 
 Source code in `src/figaroh/optimal/base_optimal_trajectory.py`
 
@@ -3932,8 +3933,9 @@ def __init__(
         robot: Robot model wrapper.
         active_joints: Names of the joints the trajectory moves.
         config_file: Path to the YAML configuration.
-        rng: Random source for the initial waypoint and the waypoints:
-            ``None`` (NumPy's global state, as before), a seed or an
+        rng: Random source for the initial waypoint, the waypoints and
+            the trajectory the base parameters are chosen on: ``None``
+            (NumPy's global state, as before), a seed or an
             ``np.random.Generator``; see :mod:`figaroh.tools.rng`. A
             subclass that builds its own ``WaypointsGeneration`` should
             pass ``rng=self.rng`` to it.
@@ -3997,7 +3999,11 @@ def initialize(self):
 
     # Initialize specialized components
     self.base_computer = BaseParameterComputer(
-        self.robot, self.identif_config, self.active_joints, self.soft_lim_pool
+        self.robot,
+        self.identif_config,
+        self.active_joints,
+        self.soft_lim_pool,
+        rng=self.rng,
     )
     self.constraint_manager = TrajectoryConstraintManager(
         self.robot, self.CB, self.trajectory_config, self.identif_config
@@ -4047,13 +4053,9 @@ def solve(self, stack_reps: int = 2) -> Dict[str, Any]:
     try:
         # Initialize
         self.WP.gen_rand_pool(self.soft_lim_pool)
-        wp_init = np.zeros(len(self.CB.act_idxq))
+        wp_init = self._draw_first_waypoint()
         vel_wp_init = np.zeros(len(self.CB.act_idxv))
         acc_wp_init = np.zeros(len(self.CB.act_idxv))
-
-        # Random initial position
-        for idx in range(len(self.CB.act_idxq)):
-            wp_init[idx] = self.rng.choice(self.WP.pool_q[:, idx], 1)[0]
 
         W_stack = None
 

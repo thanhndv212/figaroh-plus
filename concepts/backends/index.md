@@ -28,7 +28,7 @@ Every backend implements the same set of rigid-body dynamics primitives, so iden
 - `compute_coriolis_matrix(q, v)` — `C(q, v̇)`
 - `compute_gravity_vector(q)` — `g(q)`
 - `compute_forward_kinematics(q)` — per-frame position/orientation
-- `compute_jacobian(q, frame)` — stacked `[linear; angular]` geometric Jacobian
+- `compute_jacobian(q, frame)` — stacked `[linear; angular]` geometric Jacobian, expressed in the frame's own axes (Pinocchio's `LOCAL`)
 - `compute_regressor(q, v, a)` — the linear-in-parameters regressor `W` such that `τ = W(q, v̇, a) · θ`; this is the core computation identification builds on
 - `compute_inverse_dynamics(q, v, a)` / `compute_forward_dynamics(q, v, τ)` — RNEA / ABA
 - `nq`, `nv`, `model_format` properties
