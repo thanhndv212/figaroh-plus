@@ -80,8 +80,9 @@ class BaseOptimalTrajectory:
             robot: Robot model wrapper.
             active_joints: Names of the joints the trajectory moves.
             config_file: Path to the YAML configuration.
-            rng: Random source for the initial waypoint and the waypoints:
-                ``None`` (NumPy's global state, as before), a seed or an
+            rng: Random source for the initial waypoint, the waypoints and
+                the trajectory the base parameters are chosen on: ``None``
+                (NumPy's global state, as before), a seed or an
                 ``np.random.Generator``; see :mod:`figaroh.tools.rng`. A
                 subclass that builds its own ``WaypointsGeneration`` should
                 pass ``rng=self.rng`` to it.
@@ -137,7 +138,11 @@ class BaseOptimalTrajectory:
 
         # Initialize specialized components
         self.base_computer = BaseParameterComputer(
-            self.robot, self.identif_config, self.active_joints, self.soft_lim_pool
+            self.robot,
+            self.identif_config,
+            self.active_joints,
+            self.soft_lim_pool,
+            rng=self.rng,
         )
         self.constraint_manager = TrajectoryConstraintManager(
             self.robot, self.CB, self.trajectory_config, self.identif_config

@@ -30,6 +30,7 @@ from figaroh.tools.regressor import (
     build_regressor_reduced,
     get_index_eliminate,
 )
+from figaroh.tools.rng import resolve_rng
 from figaroh.identification.parameter import (
     add_standard_additional_parameters,
     add_custom_parameters,
@@ -41,15 +42,26 @@ logger.addHandler(logging.NullHandler())
 
 
 class BaseParameterComputer:
-    """Handles base parameter computation and indexing."""
+    """Handles base parameter computation and indexing.
 
-    def __init__(self, robot, identif_config, active_joints, soft_lim_pool):
+    Args:
+        robot: Robot model wrapper.
+        identif_config: Identification settings.
+        active_joints: Names of the joints the trajectory moves.
+        soft_lim_pool: Soft limits, ``(3, n_active_joints)``.
+        rng: Random source for the trajectory the base parameters are chosen
+            on: ``None`` (NumPy's global state, as before), a seed or an
+            ``np.random.Generator``; see :mod:`figaroh.tools.rng`.
+    """
+
+    def __init__(self, robot, identif_config, active_joints, soft_lim_pool, rng=None):
         self.robot = robot
         self.model = self.robot.model
         self.standard_parameter = None
         self.identif_config = identif_config
         self.active_joints = active_joints
         self.soft_lim_pool = soft_lim_pool
+        self.rng = resolve_rng(rng)
 
     def compute_base_indices(self) -> Tuple[np.ndarray, np.ndarray]:
         """Compute base parameter indices from random trajectory."""
@@ -60,7 +72,9 @@ class BaseParameterComputer:
             n_wps_r = 100
             freq_r = 100
             CB_r = CubicSpline(self.robot, n_wps_r, self.active_joints)
-            WP_r = WaypointsGeneration(self.robot, n_wps_r, self.active_joints)
+            WP_r = WaypointsGeneration(
+                self.robot, n_wps_r, self.active_joints, rng=self.rng
+            )
             WP_r.gen_rand_pool(self.soft_lim_pool)
 
             # Generate waypoints and trajectory
