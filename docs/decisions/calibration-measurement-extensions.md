@@ -108,7 +108,8 @@ TIAGo Pro `diagnostics.py` compliance fit, which uses `structural`. In addition:
 - The last of the five to merge adds one simulated case combining two
   sessions, two payloads, compliance and unequal noise.
 
-#293 to #297 are implemented. For #294 the MuJoCo backend is refused. For #295
+#293 to #297 are implemented. For #294 the MuJoCo backend was refused until
+#313, which made poses and gravity torques independent of the backend. For #295
 the frames of a validation session outside the fit are an unweighted
 least-squares fit on its stated postures, with the joint parameters and shared
 frames held at their fitted values. For #296 a round that
