@@ -558,6 +558,8 @@ These replace the release parts of decisions 3 and 5 above.
 3. **Backend bugs.** [#312](https://github.com/thanhndv212/figaroh-plus/issues/312)
    and [#313](https://github.com/thanhndv212/figaroh-plus/issues/313) are fixed in 1.5.0, not in
    a patch release: no library workflow or example uses the affected calls.
+   [#327](https://github.com/thanhndv212/figaroh-plus/issues/327), trajectory design starting from a posture in
+   collision, was found with examples #193 and is also fixed in 1.5.0.
 4. **Backends in 2.0.0.** `from_urdf(backend=...)` accepts a name and ignores it.
    Enforcing or rejecting the choice can break callers, so B1 joins the major
    release.
