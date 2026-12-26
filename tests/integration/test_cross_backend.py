@@ -138,7 +138,7 @@ class TestCrossBackendDynamics:
                 assert key in fk_mj[name], f"{name} missing {key}"
 
     def test_jacobian_consistency(self, backends, random_state):
-        """Jacobian shapes match across backends."""
+        """Jacobians match across backends."""
         pin_backend, mj_backend = backends
         q, _, _, _ = random_state
 
@@ -148,6 +148,7 @@ class TestCrossBackendDynamics:
 
         assert J_pin.shape == J_mj.shape
         assert J_pin.shape == (6, pin_backend.nv)
+        np.testing.assert_allclose(J_mj, J_pin, atol=1e-10)
 
 
 # ============================================================================
