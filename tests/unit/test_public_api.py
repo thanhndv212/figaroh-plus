@@ -43,6 +43,7 @@ EXPECTED = {
         "robotipopt",
         "urdf_exporter",
         "geometric_calibration_export",
+        "ur_kinematics_export",
         "export_validation",
         "report",
         "identification_report",
