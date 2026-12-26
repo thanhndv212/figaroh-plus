@@ -15,6 +15,66 @@ pull request collects them below this line with `towncrier build`; see
 
 <!-- towncrier release notes start -->
 
+## [1.5.0] - 2026-12-26
+
+Universal Robots export and backend fixes (package F3, #298; release tracker
+#329). A calibrated Universal Robots arm can be written as the kinematics file
+its ROS 2 driver reads. The MuJoCo Jacobian, the calibration functions called
+with `backend=` and the start of a designed trajectory are corrected.
+
+Upgrading from 1.4.0: calibration and identification results do not change
+unless a script passes `backend=`. These cases give other numbers:
+
+- With `BaseOptimalTrajectory(rng=...)`, a given seed designs another
+  trajectory. Scripts that call `np.random.seed` keep theirs, unless it
+  started from a posture the robot cannot hold.
+- `MuJoCoBackend.compute_jacobian` returns velocities in the frame's own axes.
+- Poses and regressors computed with `backend=` were wrong and are corrected.
+  In `calc_updated_fkm` and `get_rel_kinreg` the argument has no effect now.
+
+Known limitations: the Universal Robots export was checked against the
+manufacturer's description package on a recorded UR10 calibration, not on a
+robot or with a running driver. The driver compares only the `hash`, which is
+copied from the original file, so it cannot tell the calibrated file from the
+factory one; keep both. MuJoCo merges fixed links into their parent, so the
+Jacobian of such a link is refused with an error.
+
+### Added
+
+- `export_ur_kinematics_yaml()` writes a calibrated Universal Robots arm as the
+  kinematics file that the UR ROS 2 description and driver load. It takes the
+  original file as input, writes the complete corrected origin of each joint and
+  copies the `hash` unchanged. Compliance and corrections outside the arm are
+  refused unless `drop_unsupported=True`, and an input file that doesn't match
+  the calibrated model is refused. `verify_calibration_export()` checks the file
+  with `ur_kinematics=` (#298, plan item F3).
+
+### Fixed
+
+- `BaseOptimalTrajectory(rng=...)` now also seeds the random trajectory that
+  the base parameters are chosen on. It was still drawn from NumPy's global
+  state, so a seeded run was not fully reproducible. A given seed therefore
+  yields different waypoints than in 1.4.0; `rng=None` after `np.random.seed`
+  gives the same numbers as before (#266, plan item Q2.4).
+- `MuJoCoBackend.compute_jacobian` works on robots with two or more joints; it
+  raised a `TypeError` before. It also returns the velocities in the frame's own
+  axes, as `PinocchioBackend` does, instead of in world axes. This changes the
+  values it gave for one-joint robots. No library workflow or example uses it
+  (#312).
+- The calibration kinematics functions return the same values with `backend=` as
+  without it. `calc_updated_fkm`, `get_rel_kinreg` and
+  `calculate_kinematics_model` read the poses of a Pinocchio `data` object that
+  the backend had not updated, and gave zero poses or a wrong regressor without
+  an error. Poses, regressors and gravity torques now always come from the
+  `model` passed in, which holds the calibration parameters; a backend only
+  computes Jacobians. Known payloads therefore also work with a MuJoCo backend.
+  No library workflow or example passes `backend=` to these functions (#313).
+- `BaseOptimalTrajectory.solve()` redraws a random first waypoint at which the
+  robot cannot rest, because of a collision or a position or effort limit. It
+  kept the first draw before, so such a run solved no segment, whatever
+  `segment_attempts` was. Seeds whose first draw was already feasible give the
+  same trajectory as before (#327).
+
 ## [1.4.0] - 2026-12-25
 
 Calibration from real measurements (package F2, #293 to #297; release tracker
