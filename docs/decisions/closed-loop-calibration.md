@@ -144,6 +144,12 @@ measurement. This leaves out two arms holding one object, which #299 mentions:
 all joints are measured, so the loop error is itself the measurement and needs
 its own noise model. Eye-hand calibration with loops is refused until tested.
 
+### Maintainer decisions (2026-12-27)
+
+1. **Two arms holding one object** are left out of 1.6.0.
+2. **`structural` with loops** is a free fit of the parameters identifiable at
+   the measured postures, as in point 10.
+
 ## Alternatives and consequences
 
 - *Loop errors and passive joints as extra residuals and unknowns.* Rejected
