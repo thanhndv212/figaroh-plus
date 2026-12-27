@@ -1,6 +1,7 @@
 # Decision: Geometric calibration of robots with closed kinematic loops
 
-- Status: Proposed
+- Status: Accepted (2026-12-27, by maintainer approval of
+  [PR #333](https://github.com/thanhndv212/figaroh-plus/pull/333)); no go decision yet
 - Date: 2026-12-27
 - Issue: [#299](https://github.com/thanhndv212/figaroh-plus/issues/299)
   (package F4 of the
@@ -11,7 +12,7 @@
   [data-result-contract.md](data-result-contract.md).
 - Research: [published methods and software](../development/research/closed-loop-calibration/README.md).
 
-Accepting this record settles the design that the prototype tests. It is not
+Acceptance settles the design that the prototype tests. It is not
 the go decision for production code, which has its own criteria
 ([below](#go-decision)).
 
