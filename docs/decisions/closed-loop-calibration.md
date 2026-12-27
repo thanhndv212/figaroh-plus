@@ -1,7 +1,9 @@
 # Decision: Geometric calibration of robots with closed kinematic loops
 
 - Status: Accepted (2026-12-27, by maintainer approval of
-  [PR #333](https://github.com/thanhndv212/figaroh-plus/pull/333)); no go decision yet
+  [PR #333](https://github.com/thanhndv212/figaroh-plus/pull/333)). The
+  prototype meets the go criteria ([results](#prototype)); the go decision is
+  the maintainer's and is not made yet
 - Date: 2026-12-27
 - Issue: [#299](https://github.com/thanhndv212/figaroh-plus/issues/299)
   (package F4 of the
@@ -82,6 +84,54 @@ depends on a passive joint. Everything in it is invented: dimensions, 5 mm lead,
 Newton passes through such angles as a rigid loop closes, so the solver needs
 its own series near zero.
 
+### Prototype
+
+[`closed_loop_calibrator.py`](../development/spikes/closed_loop_calibrator.py) is
+one `BaseCalibration` subclass, with no library changes.
+[`closed_loop_prototype.py`](../development/spikes/closed_loop_prototype.py) runs
+it on four invented mechanisms: a six-leg platform with ball joints, one with
+offset universal joints and turning rods, a four-bar, and a serial chain with a
+loop inside it. A fifth, the universal platform with intersecting axes, is only
+for the direct formula. The simulated errors have a standard deviation of 2 mm
+and 2 mrad, the pose noise is 0.1 mm and 0.3 mrad, and the joint noise 0.05 mm or
+0.05 mrad. There are 40 postures to fit and 30 held out.
+
+| Criterion ([below](#go-decision)) | Result |
+|---|---|
+| 1. Direct formula | Met. All 42 parameters are recovered on both platforms within 1e-14, by an exact-Jacobian fit and by the library's `solve()`. The direct formula agrees within 6e-15 with ball joints and with intersecting axes. The four-bar has 14 identifiable parameters of 24 candidates and the serial chain 25 of 54, recovered within 1e-13. |
+| 2. Reports by row | Met with the thresholds of point 9. On each mechanism, 8 singular, 8 non-closing and 8 other-assembly postures were mixed with 40 regular ones. All were reported and no regular one was, with 2 and with 5 mm errors. With 10 mm errors, one other-assembly posture of the serial chain was missed. |
+| 3. Three versions | Met. 3.7.0, 4.1.0 and 4.2.0 differ by at most 8e-14 without noise and 3e-7 with it, and give the same reports. |
+| 4. Noise | Met. Results are in the next table. |
+| 5. One code path | Met. The calibrator has no code for any one mechanism. |
+| 6. Loops during the fit | Met, after revising points 9 and 10. All of 5 simulated robots per mechanism were recovered with errors of 2, 5 and 10 mm. At 20 mm, 4 of 5 were on the serial chain and 5 of 5 elsewhere. |
+
+| Mechanism | Held-out position error, before → after | Std of normalised errors (draws) | Same, joint noise ignored |
+|---|---|---|---|
+| Ball platform | 9.55 → 0.142 mm | 0.967 (60) | 1.199 |
+| Universal platform | 9.47 → 0.142 mm | 0.968 (60) | 1.196 |
+| Four-bar | 3.36 → 0.027 mm | 1.030 (200) | 1.020 |
+| Serial chain with a loop | 18.91 → 0.073 mm | 1.009 (200) | 1.070 |
+
+The errors after are for one draw of the `structural` fit, against the noise-free
+pose. They were lower than before in every draw. `map` and `excitation` give
+similar values. On the platforms, ignoring the joint noise makes the reported
+uncertainties about 20% too small, so point 12 is needed for the criterion there.
+
+What the prototype taught us:
+
+- **Regular postures must be well away from singular ones.** With some at a tenth
+  of the reference singular value, even the noise-free fit of the serial chain
+  went to a wrong minimum.
+- **Some trial steps cannot close a loop** although the start and the solution
+  do. Rejecting the step is enough: up to 16 steps were rejected in fits that
+  then recovered the parameters.
+- **A free fit can stop in a wrong minimum** (one serial chain at 5 mm). Starting
+  it from a fit held near the nominal model avoided this.
+- **Some nominal models cannot reach the measured joint values at all** with
+  errors of 10 mm or more. Such robots were replaced in the test, and counted.
+- **Passive-joint offsets give derivative columns of rounding noise.** The
+  selection normalises columns, so it took them for real parameters.
+
 ## Decision
 
 The solver knows joints, frames, loops and measurements, never a kind of robot.
@@ -130,8 +180,9 @@ for them.
    chains.
 6. **Loop frames have parameters.** Where a leg meets the platform is not a
    joint placement. Each loop adds position errors, and rotation errors for a
-   rigid connection, at both frames: `loop_a_px_<loop>`, `loop_b_px_<loop>` and
-   so on, matched by exact name. They use the existing `translation` and `rotation` prior groups.
+   rigid connection, at both frames: `d_px_loop_a_<loop>`, `d_px_loop_b_<loop>`
+   and so on, matched by exact name. The existing `translation` and `rotation`
+   prior groups already understand these names.
    `closed_loops.parameters` may list the candidates by name; the default is all
    of them. The 42 parameters of #299 are such a list: they assume ideal
    universal joints. With every joint placement and loop frame as candidates,
@@ -161,14 +212,30 @@ for them.
    change sign twice between two steps, so the smallest singular value of the
    Jacobian, scaled for units, is checked along the whole path and the steps
    shorten when it falls. The user removes
-   them with `del_list`; they are never dropped silently. If a loop stops
-   closing during the fit, the fit fails and names the rows. The report gives
+   them with `del_list`; they are never dropped silently. The report gives
    the worst loop error, the smallest singular-value ratio and the condition
    number of the estimated parameters.
+
+   *Thresholds, from the prototype.* A posture is nearly singular when the
+   smallest singular value on its path is below 0.2 of the reference posture's.
+   Regular postures stayed above 0.33 and singular ones below 0.031. A measured
+   pose is in another assembly, or wrong, when it is more than 5 times further
+   from the model than the expected errors explain. If the median posture is
+   itself further than expected, the limit grows with it. Other assemblies were
+   at 8 times or more, and regular postures at 1.5 or less with errors of the
+   expected size.
+
+   *During the fit*, a trial step that cannot close a loop is rejected and a
+   shorter one is tried. The fit fails, naming the rows, only if a loop does not
+   close at the start or at the solution. The number of rejected steps is
+   reported.
 10. **Estimation methods.** `excitation`, `map`, `map_cv` and `cv_subset` work
     through `measurement_jacobian()`. With loops, `structural` means a free fit
     of the parameters that are identifiable at the measured postures, not at
-    random ones. Corrections spread over the joints by
+    random ones. It starts from a fit held near the nominal model by the
+    priors. With loops, `dependency_tol` defaults to 1e-4 instead of 1e-7, which
+    kept a combination on the serial chain that noise leaves uncertain by 0.35 rad,
+    and columns below 1e-9 of the largest are treated as zero. Corrections spread over the joints by
     `redistribute_parameters()` and URDF export are refused, since a URDF cannot
     describe the loop. The result is a parameter file.
 11. **A distance between two points is an optional residual.** Where a measured
@@ -284,6 +351,11 @@ Proposed as separate pull requests:
 3. parameters, selection and `structural`;
 4. report, parameter file and user documentation.
 
+The prototype had to work around the library in three places, which production
+must open up: `create_param_list()` takes its candidates from the open chain, the
+validation metrics call the open-chain forward kinematics directly, and `solve()`
+cannot be given an exact Jacobian. Open chains must not change in any of them.
+
 The acceptance criteria are those of #299. Open-chain results must be
 numerically unchanged at every step.
 
@@ -294,10 +366,10 @@ chain. No example is affected, so no paired issue is needed.
 
 ### Not verified yet
 
-- Noise in a real fit (the check above is a first-order calculation), and
-  starting errors larger than about 6 mm.
-- The screw coupling of point 13 inside the solver: the check uses Pinocchio's
-  helical joint, which describes the same motion but cannot come from a URDF.
-- Trees with loops inside them, and delta robots.
 - Any real mechanism or data set.
-- The FIGAROH calibration classes: the check above does not use them.
+- Delta robots.
+- A cut tree loaded from URDF: the prototype builds its models in code.
+- Several markers, a partly measured pose, and a separate validation data file.
+- The gain per measured joint of point 13.
+- An installation of FIGAROH with Pinocchio 4.2.0: `ndcurves` had no build for it
+  on 2026-12-27, so that version was tested with a placeholder for `ndcurves`.
