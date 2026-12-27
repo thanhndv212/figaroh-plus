@@ -59,7 +59,34 @@ Without the call, 4.1.0 returns wrong values (up to 0.83 off) without an error,
 and the matrix still has the expected rank of 18. A rank check, like the one in
 #299, does not detect this.
 
+### Rigid loops and coupled joints
+
+[`closed_loop_universal_legs.py`](../development/spikes/closed_loop_universal_legs.py)
+checks the harder loop type: legs with a universal joint at both ends, driven by
+a screw whose rod turns. It needs rigid (6D) loops and a joint whose reading
+depends on a passive joint. Everything in it is invented: dimensions, 5 mm lead,
+10 mm joint offsets and noise. Results are the same on 3.7.0, 4.1.0 and 4.2.0.
+
+| Question | Result |
+|---|---|
+| Must the rod's rotation be in the model? | Yes. With it there are 36 loop equations for 36 passive velocities. Without it the platform cannot move at all. |
+| Do rigid loops work? | Yes. Derivatives agree with finite differences within 1e-9, and all 42 parameters are recovered without noise. |
+| Does the rotation matter? | The rods turn by -37 to 61 degrees, which is 1.4 mm of length. If only the motor is read and this is ignored, 0.20 mm of error remains on held-out postures. Modelled, none does. |
+| Can offset joint axes be ignored? | No. Treating 10 mm offsets as zero leaves 0.57 mm, and moves parameters by up to 12 mm. |
+| Does noise on the measured joints matter? | Only when the pose is measured about as well. With 0.1 mm and 0.5 mrad of pose noise, propagating 5 µm of leg noise changes nothing, and 50 µm improves held-out error by 1%. With a pose ten times more accurate, the gain is 20%. |
+| Can the pose measurement find screw lead errors? | Not well when it is noisy. All 48 parameters (with one gain per leg) are identifiable, but at 0.1 mm and 0.5 mrad a gain is known to 0.04%, or 0.12 mm over 300 mm. |
+
+`pin.Jlog3` returned NaN for one rotation of 2.3e-8 rad, on all three versions.
+Newton passes through such angles as a rigid loop closes, so the solver needs
+its own series near zero.
+
 ## Decision
+
+The solver knows joints, frames, loops and measurements, never a kind of robot.
+A leg, a delta's rods, a parallelogram and an ankle linkage in a humanoid are
+all described by the same configuration. Six-leg platforms come first because
+they have an independent formula to check against, not because the design is
+for them.
 
 1. **Solve the passive joints at each posture.** For given parameters, Newton's
    method moves the passive joints until every loop closes. The measured pose
@@ -110,10 +137,16 @@ and the matrix still has the expected rank of 18. A rank check, like the one in
 7. **Every mechanism must be solvable, not only consistent.** The number of
    constrained axes must equal the number of passive velocities, with full rank
    at the reference posture. Anything else is refused with the two numbers:
-   - too few equations: a passive joint can move freely, such as a leg spinning
-     about its own axis. The user fixes it in the model;
+   - too few equations: a passive joint can move freely, such as a leg between
+     two ball joints spinning about its own axis. The user fixes it in the model.
+     A rod between two universal joints is different: its spin is needed and is
+     closed by a rigid loop;
    - too many: the measured joints are redundant, or an axis is constrained that
      should not be.
+
+   Refusing redundant sensors is a limit of the first version, not of the file
+   format: the measured joints and the constrained axes are listed separately,
+   so a later version can accept more equations than unknowns.
 8. **The reference posture selects the assembly.** It is required, and must
    nearly close. When data are loaded, each posture is reached from it by
    following a path of the measured joints in small steps. The result is stored
@@ -122,7 +155,10 @@ and the matrix still has the expected rank of 18. A rank check, like the one in
    other row.
 9. **Problems are reported by data row.** A posture that does not close, a
    change of sign of `det(dr/dq_p)` along the path (another assembly), and a
-   nearly singular posture are errors that name the CSV rows. The user removes
+   nearly singular posture are errors that name the CSV rows. A determinant can
+   change sign twice between two steps, so the smallest singular value of the
+   Jacobian, scaled for units, is checked along the whole path and the steps
+   shorten when it falls. The user removes
    them with `del_list`; they are never dropped silently. If a loop stops
    closing during the fit, the fit fails and names the rows. The report gives
    the worst loop error, the smallest singular-value ratio and the condition
@@ -133,10 +169,31 @@ and the matrix still has the expected rank of 18. A rank check, like the one in
     random ones. Corrections spread over the joints by
     `redistribute_parameters()` and URDF export are refused, since a URDF cannot
     describe the loop. The result is a parameter file.
-11. **Direct leg lengths are a test, not a second method.** The formula
-    `length = |T p - b| - offset` checks the general solver on the platform. It
-    minimises leg-length error rather than pose error, so with noise the two fits
-    weight the data differently and are not expected to be equal.
+11. **A distance between two points is an optional residual.** Where a measured
+    or known length joins two ball centres, `length = |p_a - p_b| - offset` needs
+    no loop solve. It covers platform legs and, with a constant length, delta
+    rods. It checks the general solver, can start the fit, and can be chosen as
+    the residual when the full pose is measured. It minimises length error rather
+    than pose error, so with noise the two fits are not expected to be equal.
+    With offset joint axes it is only a starting point.
+12. **Noise of the measured joints can be propagated.** Given a standard
+    deviation for them, each posture's pose covariance gains `J_m S_m J_m^T`,
+    where `J_m` is the closed-loop derivative of the pose by the measured
+    joints. The default is no joint noise, as today. This matters when the pose
+    is measured about as well as the joints.
+13. **A measured joint may have a small transmission model.** All parts are
+    optional, and apply to any measured joint:
+    - *coupling:* a known signed ratio to another joint,
+      `q = reading + k * q_other`, inside the loop solver. A screw whose rod
+      turns has `k = lead / 2 pi`. It adds no parameter;
+    - *correction:* the user may supply corrected readings, for example from a
+      table of lead errors. The library does not fit periodic errors;
+    - *gain:* one optional factor per joint, off by default.
+
+    When a joint has a sensor on the motor and one on the output, the output
+    sensor is the measured joint and needs no coupling. The other is not a second
+    measurement in the fit; the difference between them shows transmission
+    errors directly.
 
 **Unsupported, refused with a message:** joint compliance and payloads with
 loops, redundant measured joints, and a loop without an external pose
@@ -153,15 +210,26 @@ its own noise model. Eye-hand calibration with loops is refused until tested.
 ## Alternatives and consequences
 
 - *Loop errors and passive joints as extra residuals and unknowns.* Rejected
-  for now. The platform would have 18 more unknowns per posture, and a weight
-  between loop error and measurement noise that nobody can measure.
+  for now, for simplicity. The platform would have 18 to 36 more unknowns per
+  posture, and the identifiability tools expect one dense Jacobian. A penalty
+  would also need a weight that nobody can measure; an exact equality
+  constraint would not.
   Cross-validation would also need the passive joints of postures it did not
   fit. It does handle redundant measurements and two arms, so it is the option
   to reopen for those.
 - *Pinocchio's constraint classes.* Rejected: the supported versions need
   different calls, and a missing one gives wrong numbers without an error.
-- *Reading loops from MJCF or SDF.* Deferred: Pinocchio 4 only. It can later
-  fill the same description.
+- *Reading loops from MJCF or SDF.* Deferred. Pinocchio reads SDF loops since
+  3.0.0 and MJCF `connect` since 3.3.0, but the constraint types differ between
+  versions and URDF has no loops. It can later fill the same description.
+- *Pinocchio 4.2.0's constant-length constraint.* Not used: it suits rods, but
+  the older supported versions do not have it.
+- *Another engine.* Rejected: Drake, MuJoCo, RBDL and others were compared, and
+  none was found to give exact closure, choice of assembly, derivatives of the
+  closed posture by geometry, and identifiability together. MuJoCo's loop
+  constraints are soft. Drake is useful as an independent check. The solver
+  needs only frame placements, joint Jacobians and placement Jacobians, so the
+  engine can still be replaced.
 - *Always a 3D point or a 6D constraint*, as in #299. Rejected: a planar loop
   cannot then be calibrated once it has out-of-plane errors.
 - *Starting each posture from the previous one.* Rejected: the assembly found
@@ -178,20 +246,29 @@ only if they move the measured pose.
 
 ### Go decision
 
-The prototype runs on the six-leg platform and the four-bar, through a
-calibrator subclass and without changes to the library. Production work starts
-only if all of these hold, on Pinocchio 3.7.0 and 4.1.0:
+The prototype runs on the six-leg platform, with ball joints and with offset
+universal joints and turning rods, on the four-bar, and on a serial chain with
+a loop inside it, as in a humanoid's leg, through one calibrator subclass and without changes to the library. Production work starts only if all
+of these hold, on Pinocchio 3.7.0, 4.1.0 and 4.2.0:
 
-1. **Direct formula:** without noise, the 42 parameters are recovered and agree
-   with the direct leg-length formula to solver tolerance.
+1. **Direct formula:** without noise, the 42 parameters are recovered on both
+   platforms, and agree with the direct leg-length formula to solver tolerance
+   where joint axes intersect.
 2. **Singular and other-assembly postures:** inserted ones are all reported by
    row, and no regular posture is. The prototype proposes the threshold.
-3. **Same result on both versions**, to solver tolerance.
-4. **Noise:** errors on held-out postures are lower after calibration than
+3. **Same result on all three versions**, to solver tolerance.
+4. **Noise,** on the pose and on the legs: errors on held-out postures are lower after calibration than
    before, and normalised parameter errors over repeated draws have a standard
    deviation between 0.9 and 1.1, as required for #297.
-5. **Loops during the fit:** they keep closing from nominal errors of realistic
+5. **One code path:** the platforms, the four-bar and a serial chain with a loop
+   inside it differ only in their model and configuration. No code depends on
+   the mechanism.
+6. **Loops during the fit:** they keep closing from nominal errors of realistic
    size. If not, the rule in point 9 must be revised before the go decision.
+
+All of these use invented mechanisms, so anyone can repeat them. Private data can
+be used to try the calibrator, but no criterion depends on it, and neither the
+data nor what it describes goes into this repository.
 
 A no-go, or a prototype that is late, does not hold the next release: 1.7.0's
 content then ships as 1.6.0.
@@ -215,6 +292,10 @@ chain. No example is affected, so no paired issue is needed.
 
 ### Not verified yet
 
-- Rigid (6D) connections, noise, and starting errors larger than about 6 mm.
+- Noise in a real fit (the check above is a first-order calculation), and
+  starting errors larger than about 6 mm.
+- The screw coupling of point 13 inside the solver: the check uses Pinocchio's
+  helical joint, which describes the same motion but cannot come from a URDF.
+- Trees with loops inside them, and delta robots.
 - Any real mechanism or data set.
 - The FIGAROH calibration classes: the check above does not use them.
