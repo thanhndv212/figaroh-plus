@@ -1,0 +1,214 @@
+# Decision: Geometric calibration of robots with closed kinematic loops
+
+- Status: Proposed
+- Date: 2026-12-27
+- Issue: [#299](https://github.com/thanhndv212/figaroh-plus/issues/299)
+  (package F4 of the
+  [delivery plan](../plans/identification-calibration-delivery.md#field-request-packages-f1f6),
+  planned for 1.6.0).
+- Supersedes / superseded by: None. Extends
+  [calibration-estimation-methods.md](calibration-estimation-methods.md) and
+  [data-result-contract.md](data-result-contract.md).
+
+Accepting this record settles the design that the prototype tests. It is not
+the go decision for production code, which has its own criteria
+([below](#go-decision)).
+
+## Context
+
+Calibration handles one open chain from `base_frame` to `tool_frame`, with
+every joint angle known. A platform on legs, a four-bar linkage or an arm with
+a parallelogram has passive joints that nobody measures, and geometric errors
+on several branches.
+
+What the code does today (`devel` `0b65a3b`):
+
+- `calib_config["actJoint_idx"]` has two meanings: the joints read from the
+  data file (`load_data`) and the joints whose placement errors are estimated
+  (`calc_updated_fkm`). With loops these are different sets.
+- `load_data` stores a full configuration per posture in `q_measured`. Joints
+  that are not active keep their value from `q0`.
+- `configure()` selects parameters from `measurement_jacobian()` at the
+  measured postures. The default is a finite difference of the measured pose,
+  so it does not assume an open chain.
+- `structural` instead calls `calculate_base_kinematics_regressor()`, which
+  uses the regressor of one open chain, at random joint configurations when
+  asked. Random values do not close a loop.
+
+## Evidence
+
+[`closed_loop_formulation.py`](../development/spikes/closed_loop_formulation.py)
+checks the formulation on two invented mechanisms: a platform on six legs and
+a planar four-bar. It is separate from the library and is not the prototype.
+Results are the same on Pinocchio 3.7.0 and 4.1.0, except where stated.
+
+| Question | Result |
+|---|---|
+| Can the passive joints be solved at each posture? | Yes. The platform has 18 passive velocities and 18 independent loop equations. |
+| Is the derivative through the loops right? | It agrees with finite differences within 5e-10, and took about 0.02 s instead of 0.6 s for 24 postures and 42 parameters. |
+| Are the parameters recovered (platform, no noise)? | All 42, within 1e-14 m. The fit agrees with the direct leg-length formula within 1e-12 m. |
+| Do free base and marker frames add information? | No: rank 42 of 54, as #299 reports. |
+| Does the motion range matter? | At a third of the range the condition number rises from about 640 to 6100. |
+| Is a planar loop closed by a 3D point constraint? | Not with real errors: 1 mm along the joint axes makes it impossible to close. With only x and y constrained it closes. |
+| Is one Newton solve from a reference posture enough? | No. Over a full crank turn of the four-bar, 31 of 181 postures ended in the other assembly and 41 did not converge in 30 iterations. Following a path of 20 steps, all 181 were right. |
+| Can a singular posture be seen? | Yes. For a parallelogram, the ratio of the smallest to the largest singular value falls from 0.35 at 1 rad to 0 when flat. |
+
+One result differs between versions. On 4.1.0, `getConstraintsJacobian()` needs
+a call to `RigidConstraintModel.calc()` first, and 3.7.0 has no such method.
+Without the call, 4.1.0 returns wrong values (up to 0.83 off) without an error,
+and the matrix still has the expected rank of 18. A rank check, like the one in
+#299, does not detect this.
+
+## Decision
+
+1. **Solve the passive joints at each posture.** For given parameters, Newton's
+   method moves the passive joints until every loop closes. The measured pose
+   then follows from the usual forward kinematics. The estimated parameters stay
+   the same kind as for an open chain, and the loop error is never traded against
+   measurement error.
+2. **Derivatives from the implicit function theorem.** With loop error
+   `r(q_p, x) = 0`, the passive joints move by `dq_p/dx = -(dr/dq_p)^-1 dr/dx`.
+   This gives `measurement_jacobian()`, used for selection and uncertainty.
+3. **Loops are built from frames.** Loop errors and derivatives use frame
+   placements, frame Jacobians and `computeFrameKinematicRegressor`. These
+   behave the same in every tested version. `RigidConstraintModel` and the
+   constraint classes of Pinocchio 4 are not used in the library; the tests
+   compare against `RigidConstraintModel`, calling `calc()` where it exists.
+4. **A loop is two frames and the axes it constrains.** The robot stays a tree
+   (URDF), cut once per loop. The axes are expressed in `frame_a`. The user
+   states them, because a planar linkage must not constrain its out-of-plane
+   direction.
+
+   ```yaml
+   tasks:
+     calibration:
+       joints:
+         active_joints: [crank]        # the measured joints
+       kinematics:
+         closed_loops:
+           reference_posture: {crank: 1.0, coupler: -0.55, rocker: 1.30}
+           loops:
+             - {name: bar, frame_a: rocker_tip, frame_b: coupler_tip, axes: [x, y]}
+   ```
+
+   `axes` accepts `x, y, z` and, for a rigid connection, `rx, ry, rz`. Key names
+   can still change in the prototype. Without `closed_loops`, nothing changes.
+5. **Measured and estimated joints are separated.** With loops,
+   `active_joints` names the measured joints and is required; an unknown name is
+   an error. Errors are estimated on every joint of the chain and of the loops,
+   except a floating platform joint, which has no fixed geometry. A new
+   internal list holds them, so `actJoint_idx` keeps its present meaning for open
+   chains.
+6. **Loop frames have parameters.** Where a leg meets the platform is not a
+   joint placement. Each loop adds position errors, and rotation errors for a
+   rigid connection, at both frames: `loop_a_px_<loop>`, `loop_b_px_<loop>` and
+   so on, matched by exact name. They use the existing `translation` and `rotation` prior groups.
+   `closed_loops.parameters` may list the candidates by name; the default is all
+   of them. The 42 parameters of #299 are such a list: they assume ideal
+   universal joints. With every joint placement and loop frame as candidates,
+   the same platform has 48 identifiable parameters.
+7. **Every mechanism must be solvable, not only consistent.** The number of
+   constrained axes must equal the number of passive velocities, with full rank
+   at the reference posture. Anything else is refused with the two numbers:
+   - too few equations: a passive joint can move freely, such as a leg spinning
+     about its own axis. The user fixes it in the model;
+   - too many: the measured joints are redundant, or an axis is constrained that
+     should not be.
+8. **The reference posture selects the assembly.** It is required, and must
+   nearly close. When data are loaded, each posture is reached from it by
+   following a path of the measured joints in small steps. The result is stored
+   in `q_measured` and is the start for every later solve. It does not depend on
+   the order of the postures, and cross-validation folds slice it like any
+   other row.
+9. **Problems are reported by data row.** A posture that does not close, a
+   change of sign of `det(dr/dq_p)` along the path (another assembly), and a
+   nearly singular posture are errors that name the CSV rows. The user removes
+   them with `del_list`; they are never dropped silently. If a loop stops
+   closing during the fit, the fit fails and names the rows. The report gives
+   the worst loop error, the smallest singular-value ratio and the condition
+   number of the estimated parameters.
+10. **Estimation methods.** `excitation`, `map`, `map_cv` and `cv_subset` work
+    through `measurement_jacobian()`. With loops, `structural` means a free fit
+    of the parameters that are identifiable at the measured postures, not at
+    random ones. Corrections spread over the joints by
+    `redistribute_parameters()` and URDF export are refused, since a URDF cannot
+    describe the loop. The result is a parameter file.
+11. **Direct leg lengths are a test, not a second method.** The formula
+    `length = |T p - b| - offset` checks the general solver on the platform. It
+    minimises leg-length error rather than pose error, so with noise the two fits
+    weight the data differently and are not expected to be equal.
+
+**Unsupported, refused with a message:** joint compliance and payloads with
+loops, redundant measured joints, and a loop without an external pose
+measurement. This leaves out two arms holding one object, which #299 mentions:
+all joints are measured, so the loop error is itself the measurement and needs
+its own noise model. Eye-hand calibration with loops is refused until tested.
+
+## Alternatives and consequences
+
+- *Loop errors and passive joints as extra residuals and unknowns.* Rejected
+  for now. The platform would have 18 more unknowns per posture, and a weight
+  between loop error and measurement noise that nobody can measure.
+  Cross-validation would also need the passive joints of postures it did not
+  fit. It does handle redundant measurements and two arms, so it is the option
+  to reopen for those.
+- *Pinocchio's constraint classes.* Rejected: the supported versions need
+  different calls, and a missing one gives wrong numbers without an error.
+- *Reading loops from MJCF or SDF.* Deferred: Pinocchio 4 only. It can later
+  fill the same description.
+- *Always a 3D point or a 6D constraint*, as in #299. Rejected: a planar loop
+  cannot then be calibrated once it has out-of-plane errors.
+- *Starting each posture from the previous one.* Rejected: the assembly found
+  would depend on the order of the rows and on which are left out of a fold.
+- *Only the direct leg-length formula.* Rejected: it covers platforms with
+  measured legs and nothing else.
+
+**Cost.** Each evaluation solves a small nonlinear system per posture. The
+user must give a cut tree, a reference posture and the constrained axes. A
+planar loop hides its out-of-plane errors: they are not constrained, and appear
+only if they move the measured pose.
+
+## Validation and implementation
+
+### Go decision
+
+The prototype runs on the six-leg platform and the four-bar, through a
+calibrator subclass and without changes to the library. Production work starts
+only if all of these hold, on Pinocchio 3.7.0 and 4.1.0:
+
+1. **Direct formula:** without noise, the 42 parameters are recovered and agree
+   with the direct leg-length formula to solver tolerance.
+2. **Singular and other-assembly postures:** inserted ones are all reported by
+   row, and no regular posture is. The prototype proposes the threshold.
+3. **Same result on both versions**, to solver tolerance.
+4. **Noise:** errors on held-out postures are lower after calibration than
+   before, and normalised parameter errors over repeated draws have a standard
+   deviation between 0.9 and 1.1, as required for #297.
+5. **Loops during the fit:** they keep closing from nominal errors of realistic
+   size. If not, the rule in point 9 must be revised before the go decision.
+
+A no-go, or a prototype that is late, does not hold the next release: 1.7.0's
+content then ships as 1.6.0.
+
+### Production
+
+Proposed as separate pull requests:
+
+1. loop solver and derivatives, with tests, unused by calibration;
+2. configuration, data loading and row errors;
+3. parameters, selection and `structural`;
+4. report, parameter file and user documentation.
+
+The acceptance criteria are those of #299. Open-chain results must be
+numerically unchanged at every step.
+
+**Pairing check:** `figaroh-examples` `a91a6e3` was searched for loops,
+parallelograms, four-bars, Stewart platforms, passive joints and constraint
+models. Only gripper `mimic` joints were found, and they are not on a calibrated
+chain. No example is affected, so no paired issue is needed.
+
+### Not verified yet
+
+- Rigid (6D) connections, noise, and starting errors larger than about 6 mm.
+- Any real mechanism or data set.
+- The FIGAROH calibration classes: the check above does not use them.
