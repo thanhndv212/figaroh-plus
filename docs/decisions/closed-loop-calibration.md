@@ -9,6 +9,7 @@
 - Supersedes / superseded by: None. Extends
   [calibration-estimation-methods.md](calibration-estimation-methods.md) and
   [data-result-contract.md](data-result-contract.md).
+- Research: [published methods and software](../development/research/closed-loop-calibration/README.md).
 
 Accepting this record settles the design that the prototype tests. It is not
 the go decision for production code, which has its own criteria
