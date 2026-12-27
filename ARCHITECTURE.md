@@ -120,6 +120,10 @@ Important contracts:
 
 ## Calibration and experiment design
 
+The internal `calibration/_loop_solver.py` solves passive joints on a cut
+Pinocchio tree and differentiates closed frame poses with respect to placements
+and readings. The calibration workflow does not yet call it.
+
 Calibration fits geometric parameters through the workflow and helpers in
 `calibration/`. Model edits still use Pinocchio types. A held-out measurement
 comparison assesses fit quality; an exported-model FK consistency check assesses

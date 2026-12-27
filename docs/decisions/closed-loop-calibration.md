@@ -1,9 +1,9 @@
 # Decision: Geometric calibration of robots with closed kinematic loops
 
 - Status: Accepted (2026-12-27, by maintainer approval of
-  [PR #333](https://github.com/thanhndv212/figaroh-plus/pull/333)). The
-  prototype meets the go criteria ([results](#prototype)); the go decision is
-  the maintainer's and is not made yet
+  [PR #333](https://github.com/thanhndv212/figaroh-plus/pull/333)). The maintainer approved production
+  on 2026-12-27 after reviewing the [prototype results](#prototype)
+  ([PR #334](https://github.com/thanhndv212/figaroh-plus/pull/334)).
 - Date: 2026-12-27
 - Issue: [#299](https://github.com/thanhndv212/figaroh-plus/issues/299)
   (package F4 of the
@@ -344,7 +344,7 @@ content then ships as 1.6.0.
 
 ### Production
 
-Proposed as separate pull requests:
+Production proceeds in four separate pull requests.
 
 1. loop solver and derivatives, with tests, unused by calibration;
 2. configuration, data loading and row errors;
