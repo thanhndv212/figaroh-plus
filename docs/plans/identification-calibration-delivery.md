@@ -517,7 +517,7 @@ exists yet, and nothing in this section authorizes a merge.
 | 1 | **F1 — Integration API crash** (M0) | [#300](https://github.com/thanhndv212/figaroh-plus/issues/300) | S | 1.3.2, hotfix from `main` | Ahead of its posted place: a bug, and the blocker of #301 |
 | 2 | **F2 — Calibration from real measurements** (M2) | [#293](https://github.com/thanhndv212/figaroh-plus/issues/293) compliance with every method (M), [#294](https://github.com/thanhndv212/figaroh-plus/issues/294) payload per posture (M), [#295](https://github.com/thanhndv212/figaroh-plus/issues/295) sessions (L), [#296](https://github.com/thanhndv212/figaroh-plus/issues/296) attitude outliers (S), [#297](https://github.com/thanhndv212/figaroh-plus/issues/297) noise per posture (M–L) | L | 1.4.0 | Follows the [design record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/calibration-measurement-extensions.md), accepted 2026-12-24 |
 | 3 | **F3 — UR kinematics export** (M1.3 follow-up) | [#298](https://github.com/thanhndv212/figaroh-plus/issues/298) | M | 1.5.0 | Core writer (`tools/ur_kinematics_export.py`), decided 2026-12-26; paired UR10 example |
-| 4 | **F4 — Closed kinematic loops** (research) | [#299](https://github.com/thanhndv212/figaroh-plus/issues/299) | XL | 1.6.0, after its go decision | Record and prototype start alongside 1.5.0; a no-go or a delay does not hold F5 or F6 |
+| 4 | **F4 — Closed kinematic loops** (research) | [#299](https://github.com/thanhndv212/figaroh-plus/issues/299) | XL | 1.6.0, after its go decision | [Design record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/closed-loop-calibration.md) proposed 2026-12-27, with the go criteria; the prototype follows. A no-go or a delay does not hold F5 or F6 |
 | 5 | **F5 — Script API and result file** (M2) | [#302](https://github.com/thanhndv212/figaroh-plus/issues/302), then [#301](https://github.com/thanhndv212/figaroh-plus/issues/301) | L | 1.7.0 | Designed with Q4.2 and S4 ([#52](https://github.com/thanhndv212/figaroh-plus/issues/52)); Q4.1 fits here too |
 | 6 | **F6 — Load identification** (M2) | [#303](https://github.com/thanhndv212/figaroh-plus/issues/303) payload, [#304](https://github.com/thanhndv212/figaroh-plus/issues/304) force/torque sensor | L each | 1.8.0 | Share one single-body regressor; possible second consumer for [#67](https://github.com/thanhndv212/figaroh-plus/issues/67) |
 
@@ -579,6 +579,7 @@ it becomes Ready.
 | F1 | No script or configuration. `skills/figaroh-setup-identification/SKILL.md` describes the CSV layout |
 | F2 | TIAGo Pro `diagnostics.py` enables `include_non_geometric` (a `structural` compliance fit) and is the first consumer of #293; every configuration leaves it off. TALOS table contact uses `nuisance_param_names`, `per_sample_attributes` and sessions; UR10 hand-eye uses `noise_rotation`; many configurations set `outlier_threshold`. Default results must not change; rerun these at V2 |
 | F3 | No kinematics-file code yet; the UR10 example is the consumer |
+| F4 | None (searched again in `a91a6e3`): only gripper `mimic` joints, not on a calibrated chain |
 | F5 | Reference runs and their tests read `archive_run` output, including `parameters.csv` |
 | F6 | Not examined yet; several TIAGo, TALOS and UR10 files mention wrenches or payloads |
 
