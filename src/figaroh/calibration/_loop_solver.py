@@ -73,8 +73,16 @@ class LoopSolver:
         ):
             raise LoopError("expected distinct measured joint ids")
         joints = [model.joints[j] for j in measured]
-        if any(j.nv != 1 or j.nq != 1 for j in joints):
-            raise LoopError("measured joints must have one degree of freedom")
+        for i, j in zip(measured, joints):
+            if j.nv != 1:
+                raise LoopError(
+                    f"measured joint {model.names[i]} must have one degree of freedom"
+                )
+            if j.nq != 1:
+                raise LoopError(
+                    f"measured joint {model.names[i]} is continuous, which is not "
+                    "supported: make it revolute"
+                )
         self.iq = np.array([j.idx_q for j in joints], dtype=int)
         iv = np.array([j.idx_v for j in joints], dtype=int)
         passive = np.setdiff1d(np.arange(model.nv), iv)
@@ -96,7 +104,10 @@ class LoopSolver:
                 )
             o = model.joints[other]
             if o.idx_v not in passive or o.nq != 1 or o.nv != 1:
-                raise LoopError("a joint is coupled to one passive one-DoF joint")
+                raise LoopError(
+                    "a joint is coupled to one passive one-DoF joint, which must "
+                    "not be continuous"
+                )
             k = list(measured).index(j)
             self.C[k, o.idx_q] = ratio
             self.S[iv[k], list(passive).index(o.idx_v)] = ratio
@@ -177,7 +188,12 @@ class LoopSolver:
         return q if size < CLOSED else None
 
     def set_reference(self, q):
-        """Check that the mechanism is solvable, and close the reference."""
+        """Check that the mechanism is solvable, and close the reference.
+
+        Call it again after changing the placements in the model: the stored
+        posture, its smallest singular value and its assembly belong to the
+        geometry at the time of the call.
+        """
         self.reference = None
         q = self._configuration(q)
         n = len(self.passive)

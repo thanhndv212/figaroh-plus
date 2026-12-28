@@ -19,7 +19,7 @@ import numpy as np
 import pinocchio as pin
 import pytest
 
-from figaroh.calibration._loop_solver import LoopError, LoopSolver
+from figaroh.calibration._loop_solver import LoopError, LoopSolver, log3_derivative
 
 
 def offset(x):
@@ -178,3 +178,68 @@ def test_multiple_loops_on_one_serial_chain():
     np.testing.assert_allclose(
         q, [0.4, 0.8, -0.8, 0.8, 1.3, -1.3, 1.3], atol=1e-10, rtol=0
     )
+
+
+@pytest.mark.parametrize("guard", ["gap", "assembly", "drop"])
+def test_each_step_check_works_alone(monkeypatch, guard):
+    """The checks overlap on real mechanisms, so the others are made to pass."""
+    solver = linkage()
+    solver.set_reference([1.0, -1.0, 1.0])
+    usable, start = (1.0, True), solver.reference
+    if guard == "gap":  # a closed posture far from the predicted one
+        monkeypatch.setattr(solver, "close", lambda q: q + [0.0, 0.1, 0.1])
+        answer = usable
+    elif guard == "assembly":  # the determinant changed sign
+        answer = (1.0, False)
+    else:  # above the singularity limit, but less than half of the step before
+        answer = (0.45, True)
+    monkeypatch.setattr(solver, "quality", lambda q: usable if q is start else answer)
+    q, _, problem = solver.follow([1.1])
+    assert q is None and "do not close beyond 0%" in problem
+
+
+def test_quality_does_not_depend_on_the_size():
+    """Slider-crank with lengths and angles in both equations and joints."""
+
+    def quality(k):
+        m = pin.Model()
+        m.addJoint(0, pin.JointModelRZ(), offset(0), "crank")
+        m.addJoint(1, pin.JointModelRZ(), offset(0.1 * k), "coupler")
+        m.addJoint(0, pin.JointModelPX(), offset(0), "slider")
+        m.addJoint(3, pin.JointModelRZ(), offset(0), "wrist")
+        a, b = frame(m, "a", 4), frame(m, "b", 2, 0.3 * k)
+        solver = LoopSolver(m, [("pin", a, b, [0, 1, 5])], [1])
+
+        def posture(crank):
+            bar = -np.arcsin(np.sin(crank) / 3)
+            x = k * (0.1 * np.cos(crank) + 0.3 * np.cos(bar))
+            return np.array([crank, bar - crank, x, bar])
+
+        solver.set_reference(posture(0.3))
+        return solver.quality(posture(1.4))[0]
+
+    assert abs(quality(1.0) - 1.0) > 1e-3
+    np.testing.assert_allclose([quality(0.01), quality(100.0)], quality(1.0))
+
+
+def test_log_derivative_near_zero():
+    # pin.Jlog3 returns NaN for this rotation of 2.3e-8 rad
+    R = np.array(
+        [
+            [1.0000000000000002, 1.6570085602954967e-08, -5.179307770565562e-09],
+            [-1.6570085975078292e-08, 0.9999999999999999, -1.5336454544337347e-08],
+            [5.179308266774483e-09, 1.5336454321807866e-08, 1.0000000000000004],
+        ]
+    )
+    np.testing.assert_allclose(log3_derivative(R), np.eye(3), atol=1e-7)
+
+
+def test_continuous_joints_are_refused_by_name():
+    m = pin.Model()
+    m.addJoint(0, pin.JointModelRUBZ(), offset(0), "crank")
+    m.addJoint(0, pin.JointModelRZ(), offset(0), "follower")
+    loop = ("drive", frame(m, "a", 1), frame(m, "b", 2), [5])
+    with pytest.raises(LoopError, match="crank is continuous.*revolute"):
+        LoopSolver(m, [loop], [1])
+    with pytest.raises(LoopError, match="not be continuous"):
+        LoopSolver(m, [loop], [2], {2: (1, 0.1)})
