@@ -1,6 +1,6 @@
 # FIGAROH Roadmap
 
-**Status refreshed: 2026-12-29** · latest release 1.5.0; next 1.6.0 (closed loops).
+**Status refreshed: 2026-12-29** · latest release 1.5.0; 1.6.0 (closed loops) in release prep.
 Scope: revision 4 (approved 2026-10-02), with packages Q1–Q5 added 2026-11-12 and
 field requests F1–F6 added 2026-12-24. Dated sections below keep their date.
 
@@ -144,8 +144,8 @@ applies to all packages from this date.
 order, as packages F1–F6. F1, the integration API crash (#300), shipped in
 1.3.2; F2, calibration from real measurements (#293–#297), in 1.4.0; and F3, the
 UR kinematics export (#298), in 1.5.0. F4, closed loops (#299,
-[tracker #337](https://github.com/thanhndv212/figaroh-plus/issues/337)), is in progress: steps 1 and 2
-of 4 are on `devel`. On 2026-12-26 the remaining work got
+[tracker #337](https://github.com/thanhndv212/figaroh-plus/issues/337)), is complete
+and ships in 1.6.0. On 2026-12-26 the remaining work got
 version numbers (1.5.0 to 2.0.0, see the [release plan](#release-plan)), with
 closed loops (#299) in 1.6.0. Decisions, order and the pairing check are in the
 [delivery plan](docs/source/further_reading/plans.md#field-request-packages-f1f6).
@@ -203,7 +203,7 @@ scope, dependencies and closure policy are in the
 | M1.3 export | D6 inertial export; C3 geometric export | ✅ **C3, D6** both cleared |
 | M1.4 integrated workflows | W3 minimum contracts, S1 minimum reports, D7 dynamic reference, C4 calibration reference, U1 verified onboarding | ✅ **W3, S1, C4, D7, U1** |
 | M0 code quality and reliability (2026-11-12 review) | Q1 correctness fixes, Q2 fail loudly, Q3 tooling; then Q4 structure and performance; Q5 breaking removals | ✅ **Q1–Q3** released in 1.2.1 and 1.3.0 ([tracker #279](https://github.com/thanhndv212/figaroh-plus/issues/279)), except #237, open until examples #182. Not started: Q4.1–Q4.2 in 1.7.0, Q4.3–Q4.4 in 1.9.0, Q5 in 2.0.0 |
-| Field requests (2026-12-24) | F1 integration API crash, F2 calibration from real measurements, F3 UR kinematics export, F4 closed loops, F5 script API and result file, F6 load identification | ✅ **F1–F3** released in 1.3.2, 1.4.0 and 1.5.0; F4 in progress for 1.6.0 (step 4 of 4); F5 in 1.7.0, F6 in 1.8.0 |
+| Field requests (2026-12-24) | F1 integration API crash, F2 calibration from real measurements, F3 UR kinematics export, F4 closed loops, F5 script API and result file, F6 load identification | ✅ **F1–F3** released in 1.3.2, 1.4.0 and 1.5.0; F4 complete, releasing in 1.6.0; F5 in 1.7.0, F6 in 1.8.0 |
 | M2 follow-up | S2 uncertainty, S3 experiment-design improvements, S4 selective composition; W3 is prerequisite groundwork | ✅ W3 groundwork done; S2 partly done (#107), S3 waits on S2 (both 1.9.0); S4 in 1.8.0 |
 | M3 backend parity | B1 capabilities and measured parity; broader ports need separately reviewed packages | Planned for 2.0.0; M1 accepted, not started |
 | Optional nonlinear research | D5 and linked production #23–#25 when that path is approved; excluded from baseline M1 closure | D5 cleared; LC1 released in 1.2.0 (2026-11-13), tracker #20 closed |
@@ -278,16 +278,14 @@ feature in the minor release after its go decision and never holds a release.
 | 1.3.2 | Hotfix: identification from CSV files through the integration API | F1 ([#300](https://github.com/thanhndv212/figaroh-plus/issues/300)) | Released 2026-12-25 from `main` ([tracker #307](https://github.com/thanhndv212/figaroh-plus/issues/307)); examples tag `v1.3.2` (README row only), pin `>=1.3,<1.4` unchanged |
 | 1.4.0 | Calibration from real measurements: compliance, payloads, sessions, attitude outliers, noise per posture (M2) | F2 (#293–#297) | Released 2026-12-26 ([tracker #317](https://github.com/thanhndv212/figaroh-plus/issues/317)); examples tag `v1.4.0`, pin `>=1.4,<1.5`; [design record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/calibration-measurement-extensions.md) accepted 2026-12-24 |
 | 1.5.0 | UR kinematics export; MuJoCo backend fixes | F3 ([#298](https://github.com/thanhndv212/figaroh-plus/issues/298)); bugs [#312](https://github.com/thanhndv212/figaroh-plus/issues/312), [#313](https://github.com/thanhndv212/figaroh-plus/issues/313) and [#327](https://github.com/thanhndv212/figaroh-plus/issues/327); examples follow-ups of 1.3.0: [examples #193](https://github.com/thanhndv212/figaroh-examples/issues/193) (closes core #266) and [examples #194](https://github.com/thanhndv212/figaroh-examples/issues/194) (closes core #267) | Released 2026-12-26 ([tracker #329](https://github.com/thanhndv212/figaroh-plus/issues/329)); examples tag `v1.5.0`, pin `>=1.5,<1.6` |
-| 1.6.0 | Calibration of robots with closed loops | F4 ([#299](https://github.com/thanhndv212/figaroh-plus/issues/299)) | In progress: step 4 of 4 ([tracker #337](https://github.com/thanhndv212/figaroh-plus/issues/337)); [design record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/closed-loop-calibration.md) accepted 2026-12-27; production approved 2026-12-27 |
+| 1.6.0 | Calibration of robots with closed loops | F4 ([#299](https://github.com/thanhndv212/figaroh-plus/issues/299)) | Release prep 2026-12-29 ([tracker #355](https://github.com/thanhndv212/figaroh-plus/issues/355)); pin `>=1.6,<1.7`; package [tracker #337](https://github.com/thanhndv212/figaroh-plus/issues/337); [design record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/closed-loop-calibration.md) accepted 2026-12-27; production approved 2026-12-27 |
 | 1.7.0 | One result file and script API | F5 ([#302](https://github.com/thanhndv212/figaroh-plus/issues/302), then [#301](https://github.com/thanhndv212/figaroh-plus/issues/301)) with Q4.1 and Q4.2 | Planned |
 | 1.8.0 | Load identification (M2) | F6 ([#303](https://github.com/thanhndv212/figaroh-plus/issues/303), [#304](https://github.com/thanhndv212/figaroh-plus/issues/304)) with S4 | Planned |
 | 1.9.0 | Diagnostics, experiment design, structure and performance (M0, M2) | S2, S3, Q4.3, Q4.4 | Planned; S3 waits on S2 |
 | 2.0.0 | Removal of deprecated features; backend selection and parity (M3) | Q5, B1 | Planned; Q5 waits on Q4. The deprecation warnings have been out since 1.3.0 |
 | No version | Studies, which hold no release | D8 (#157–#161); [examples #182](https://github.com/thanhndv212/figaroh-examples/issues/182), a plausible TIAGo physical fit (closes core #237) | Open |
 
-Numbers after 1.5.0 give the planned order, not dates. Closed loops have a go
-decision; if they are not ready when 1.7.0's content is, that content ships as
-1.6.0 and the later releases move with it.
+Numbers after 1.6.0 give the planned order, not dates.
 
 Each release is tracked by a core release issue. It lists the packages in scope
 and what is excluded, freezes `devel`, and records the release-candidate
@@ -327,7 +325,7 @@ no example records that instead.
 | ✅ Packaging, test and CI configuration; contributor workflow (Q3.1–Q3.4) | M0 / Q3 | **Released in 1.3.0.** Original gate: clean install; coverage reported on hosted CI; documentation statements match metadata; changelog entries no longer conflict between PRs |
 | ✅ MuJoCo backend bugs #312, #313 | M3 correctness, 1.5.0 | **Released in 1.5.0.** Original gate: regression tests on a robot with two or more joints; same poses and Jacobians as Pinocchio in the same frame |
 | ✅ Trajectory design from an infeasible first posture, #327 | 1.5.0 | **Released in 1.5.0.** Original gate: an infeasible first draw is replaced; seeds that already worked keep their trajectory |
-| Field requests #293–#304 (F1–F6) | M0 (F1), M2 (others) | **F1–F3 released** (#293–#298, #300); #299 in progress; #301–#304 open. Acceptance criteria are on each issue; default results numerically unchanged; pairing check repeated before Ready |
+| Field requests #293–#304 (F1–F6) | M0 (F1), M2 (others) | **F1–F3 released** (#293–#298, #300); #299 merged, in 1.6.0; #301–#304 open. Acceptance criteria are on each issue; default results numerically unchanged; pairing check repeated before Ready |
 | Typed results, class splits, performance (Q4.1–Q4.4) | M0 / Q4, with S4 | ADR for typed contracts; numerical parity on both reference workflows; old keys remain as a deprecated view |
 | Backend selection in `RobotIdentificationSystem` | M3 correctness | `from_urdf(backend=...)` currently stores a name while loading the usual Robot; selection must change the executing backend or reject unsupported choices |
 | Optional backend/solver coverage | M0/M3 | Record tested dependency versions and skips; CI covers Python 3.10, 3.12 and 3.14; broaden OS coverage |

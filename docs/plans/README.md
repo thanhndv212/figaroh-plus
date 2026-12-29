@@ -8,7 +8,7 @@ belongs in GitHub issues and design contracts in `docs/decisions/`.
 
 | Plan | Version | Status |
 | --- | --- | --- |
-| [Identification and calibration delivery](identification-calibration-delivery.md) | 2026-12-29 | Active. M1 accepted, 1.5.0 released; closed loops (F4) in progress for 1.6.0 |
+| [Identification and calibration delivery](identification-calibration-delivery.md) | 2026-12-29 | Active. M1 accepted, 1.5.0 released; closed loops (F4) merged, 1.6.0 in release prep |
 | [Calibration studies](calibration-studies-plan.md) | 2026-12-29 | Done; package C5 accepted 2026-10-26 (tracker core #167) |
 | [Archived roadmap v2](archive/roadmap-v2.md) | 2026-09-28 | Historical; dates/completion claims are not current commitments |
 
