@@ -29,6 +29,7 @@ from abc import ABC
 from yaml.loader import SafeLoader
 
 # FIGAROH imports
+from figaroh.calibration.closed_loops import require_open_chain
 from figaroh.calibration.calibration_tools import (
     load_data,
     unified_to_legacy_config,
@@ -318,6 +319,7 @@ class BaseOptimalCalibration(ABC):
             self.calib_config = unified_to_legacy_config(
                 self.robot, unified_calib_config
             )
+            require_open_chain(self.calib_config, "optimal calibration")
 
         except FileNotFoundError:
             raise CalibrationError(f"Configuration file not found: {config_file}")

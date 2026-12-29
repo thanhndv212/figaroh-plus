@@ -187,6 +187,7 @@ files = [
     "src/figaroh/backends/base.py",
     "src/figaroh/backends/pinocchio.py",
     "src/figaroh/calibration/calibration_tools.py",
+    "src/figaroh/calibration/_loop_solver.py",
     "src/figaroh/calibration/config.py",
     "src/figaroh/calibration/data_loader.py",
     "src/figaroh/calibration/parameter.py",

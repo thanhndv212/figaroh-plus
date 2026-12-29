@@ -69,6 +69,7 @@ use Pinocchio 4.1.0 / ndcurves 2.3.0. CI writes `ci-constraints.txt` and
 sets `PIP_CONSTRAINT` before creating `figaroh-dev`, preventing an initial
 unconstrained install followed by incompatible native-package downgrades.
 Native imports, exact robotics versions and `pip check` are required.
+Pull requests that only add or edit Markdown skip these jobs (`ci/docs_only.sh`).
 See the [support decision](../decisions/pinocchio-version-support.md).
 Package
 metadata currently installs `picos`, so a no-PICOS install matrix needs a separate

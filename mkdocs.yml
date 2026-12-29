@@ -139,6 +139,7 @@ nav:
       - Architecture: concepts/architecture.md
       - Configuration system: concepts/configuration.md
       - Calibration estimation methods: concepts/calibration_estimation.md
+      - Robots with closed loops: concepts/closed_loops.md
       - Backends: concepts/backends.md
       - Integration API: concepts/integration.md
   - Reference:

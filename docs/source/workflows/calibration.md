@@ -211,6 +211,10 @@ Start from the block above and change, in order:
 
     If you know that some postures are measured better than others, set `estimation.noise_std: per_posture` and add a column `std_<name>` for each measured column. See [Noise per posture](../concepts/calibration_estimation.md#noise-per-posture).
 
+=== "closed loops"
+
+    If the mechanism has loops with passive joints, such as a parallelogram, describe them in `kinematics.closed_loops`. See [Robots with closed loops](../concepts/closed_loops.md).
+
 === "eye_hand"
 
     Set `eye_hand.enabled: true` with `camera_frame` and `reference_frame` when the sensor is a camera with an unknown 6-DOF mount. Use it with `map` and designed poses.
@@ -310,7 +314,7 @@ The UR10 config has no validation file, so its prediction verdict reads `not_eva
 <div data-fg-path="own" markdown>
 <span class="fg-path-tag">Your own robot</span>
 
-Export the corrected URDF once the verdict passes, then reload it and compare predicted poses on a fresh session. The [Reports & verdicts](../reporting_and_verification.md) page covers the HTML report and the two-run compare page.
+Export the corrected URDF once the verdict passes, then reload it and compare predicted poses on a fresh session. The [Reports & verdicts](../reporting_and_verification.md) page covers the HTML report and the two-run compare page. A robot with closed loops gets a [parameter file](../concepts/closed_loops.md#use-the-result) instead of a URDF.
 </div>
 
 <div class="fg-done" markdown>

@@ -127,6 +127,9 @@ DEFAULTS = {
     "dependency_tol": 1e-7,
     "structural_selection": "lapack",
 }
+# with closed loops, 1e-7 keeps combinations that noise leaves uncertain by
+# tenths of a radian (docs/decisions/closed-loop-calibration.md)
+_CLOSED_LOOP_DEPENDENCY_TOL = 1e-4
 # a compliance column below this norm is finite-difference noise: the joint
 # carries no gravity torque on these postures (#293)
 _ZERO_COMPLIANCE_COLUMN = 1e-8
@@ -155,7 +158,10 @@ class EstimationError(ValueError):
 def settings(calib_config: dict) -> dict:
     """``calib_config["estimation"]`` merged over :data:`DEFAULTS`."""
     user = dict(calib_config.get("estimation") or {})
-    out = dict(DEFAULTS, **user)
+    out = dict(DEFAULTS)
+    if calib_config.get("closed_loops"):
+        out["dependency_tol"] = _CLOSED_LOOP_DEPENDENCY_TOL
+    out.update(user)
     out["priors"] = dict(DEFAULT_PRIORS, **(user.get("priors") or {}))
     if out["method"] not in METHODS:
         raise EstimationError(
@@ -441,7 +447,12 @@ def noise_ratio(calib, result) -> Optional[dict]:
 
 
 def joint_candidates(model, calib_config: dict) -> List[str]:
-    """Every joint parameter of the calibration level, in joint order."""
+    """Every joint parameter of the calibration level, in joint order.
+
+    With closed loops, those of the passive joints and loop frames too.
+    """
+    if calib_config.get("closed_loops"):
+        return list(calib_config["closed_loops"]["parameters"])
     act = [model.names[j] for j in calib_config["actJoint_idx"]]
     if calib_config["calib_model"] == "full_params":
         return list(get_fullparam_offset(act))
@@ -481,9 +492,7 @@ def prior_group(name: str, model) -> Optional[str]:
     """
     if _is_compliance(name):
         return COMPLIANCE
-    if name.startswith("base_") or "EE" in name:
-        return None
-    if name.startswith("d_"):
+    if name.startswith("d_"):  # before the frames: a joint may be named KNEE
         _, kind, joint = name.split("_", 2)
         axis = _joint_axis(model, joint)
         if axis == ("R", kind[-1]) and kind.startswith("phi"):
@@ -495,6 +504,8 @@ def prior_group(name: str, model) -> Optional[str]:
         return "prismatic_offset"
     if name.startswith("offset"):
         return "joint_offset"
+    if name.startswith("base_") or "EE" in name:
+        return None
     raise EstimationError(f"parameter '{name}' belongs to no prior group")
 
 
@@ -532,7 +543,7 @@ def _samples(calib, idx):
     pee = np.asarray(calib.PEE_measured)
     ndof = pee.size // n
     extra = tuple(getattr(calib, "per_sample_attributes", ()))
-    for a in ("noise_rotation", "sample_noise_std"):
+    for a in ("noise_rotation", "sample_noise_std", "loop_rows"):
         if getattr(calib, a, None) is not None and a not in extra:
             extra += (a,)
     saved = (calib.q_measured, calib.PEE_measured, n)
@@ -582,6 +593,8 @@ def _fit(calib, names, weights=None, max_nfev=2000):
         x0 = _start(calib, names)
         m = len(calib._objective(x0))
         method = "lm" if m >= len(names) else "trf"
+        if getattr(calib, "_loop_solver", None) is not None:
+            return calib._minimise(x0, method, max_nfev)
         return least_squares(calib._objective, x0, method=method, max_nfev=max_nfev)
 
 
@@ -754,6 +767,45 @@ def _canonical(order, names):
     return [n for n in order if n in keep]
 
 
+def _all_names(calib, candidates, nuisance) -> List[str]:
+    """Nuisance and candidate parameters in the order of ``param_name``.
+
+    Base frame first, the other nuisance parameters last: the layout the robot
+    cost functions read.
+    """
+    clash = sorted(set(nuisance) & set(candidates))
+    if clash:
+        raise EstimationError(f"nuisance parameters {clash} are joint parameters")
+    base = base_frame_names(calib.calib_config)
+    head = [n for n in nuisance if n in base]
+    return head + candidates + [n for n in nuisance if n not in head]
+
+
+def configure_structural_loops(calib) -> None:
+    """Set ``param_name`` for ``structural`` with closed loops (#299).
+
+    The parameters identifiable at the measured postures, not at random ones:
+    a random posture of the joints does not close the loops.
+    """
+    cfg = calib.calib_config
+    if not (hasattr(calib, "q_measured") and hasattr(calib, "PEE_measured")):
+        raise EstimationError(
+            "with closed loops the parameters are selected on the measured "
+            "postures: load the data before create_param_list()"
+        )
+    nuisance = list(calib.nuisance_param_names())
+    names = _all_names(calib, joint_candidates(calib.model, cfg), nuisance)
+    for key in _BASE_MAPPING_KEYS + _NOISE_KEYS:
+        cfg.pop(key, None)
+    cfg["prior_weights"] = cfg["prior_noise"] = None
+    kept, _ = identifiable(calib, names, nuisance, settings(cfg)["dependency_tol"])
+    cfg["param_name"] = kept
+    cfg["absorbed_param_name"] = [n for n in names if n not in kept]
+    logger.info(
+        "closed loops: %d of %d parameters are identifiable", len(kept), len(names)
+    )
+
+
 def configure(calib) -> dict:
     """Set ``param_name`` and prior weights for a non-structural method.
 
@@ -798,14 +850,7 @@ def configure(calib) -> dict:
     model = calib.model
     candidates = joint_candidates(model, cfg) + compliance_candidates(calib)
     nuisance = list(calib.nuisance_param_names())
-    clash = sorted(set(nuisance) & set(candidates))
-    if clash:
-        raise EstimationError(f"nuisance parameters {clash} are joint parameters")
-    # base frame first, the other nuisance parameters last: the layout the
-    # robot cost functions read
-    base = base_frame_names(cfg)
-    head = [n for n in nuisance if n in base]
-    all_names = head + candidates + [n for n in nuisance if n not in head]
+    all_names = _all_names(calib, candidates, nuisance)
     cfg["param_name"] = list(all_names)
     for key in _BASE_MAPPING_KEYS + _NOISE_KEYS:
         cfg.pop(key, None)

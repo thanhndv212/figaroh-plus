@@ -22,6 +22,7 @@ from . import robotcollisions
 from . import robotipopt
 from . import urdf_exporter
 from . import geometric_calibration_export
+from . import closed_loop_export
 from . import ur_kinematics_export
 from . import export_validation
 from . import report
@@ -43,6 +44,7 @@ __all__ = [
     "robotipopt",
     "urdf_exporter",
     "geometric_calibration_export",
+    "closed_loop_export",
     "ur_kinematics_export",
     "export_validation",
     "report",
