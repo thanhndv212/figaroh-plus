@@ -1,18 +1,18 @@
 # Identification and calibration delivery plan
 
-**Document version: 2026-12-29** · checked against core `devel` `ad35b48` and examples `main` `a91a6e3`
+**Document version: 2026-12-29** · checked against core `v1.6.0` and examples `v1.6.0`
 
 | Version | Change |
 | --- | --- |
-| 2026-12-29 | Status, diagram, path forward, rosters and register brought up to 1.5.0 and closed-loop step 2; trackers and milestones added for F4–F6, Q4 and Q5; tracker added for D8; LC1 milestones closed |
+| 2026-12-29 | Status, diagram, path forward, rosters and register brought up to 1.6.0; trackers and milestones added for F4–F6, Q4 and Q5; tracker added for D8; LC1 milestones closed |
 | 2026-12-26 | Versions 1.5.0 to 2.0.0 assigned |
 | 2026-12-24 | Field-request packages F1–F6 added |
 | 2026-11-12 | Code-quality packages Q1–Q5, the core/examples pairing rule and the release order (log-Cholesky first, as 1.2.0) added |
 | 2026-10-12 | Status refreshed after the M1 acceptance review |
 | 2026-10-02 | Revision 4: tracker setup approved |
 
-**Status:** active. M1 is accepted and 1.5.0 is released; 1.6.0 is in
-release prep (see [implementation status](#implementation-status) and
+**Status:** active. M1 is accepted and 1.6.0 is released;
+1.7.0 is next (see [implementation status](#implementation-status) and
 [path forward](#path-forward)). The scope is still revision 4 with the additions
 above. Sections marked *historical* keep their original text.
 
@@ -128,7 +128,7 @@ flowchart TD
     F1["<b>F1: Integration API crash</b> ✅<br/>✓ #300<br/>released 1.3.2"]
     F2["<b>F2: Calibration from real measurements</b> ✅<br/>✓ #293–#297<br/>released 1.4.0"]
     F3["<b>F3: UR kinematics export</b> ✅<br/>✓ #298 ex#211<br/>released 1.5.0"]
-    F4["<b>F4: Closed loops</b> · #337<br/>✓ #299<br/>releasing in 1.6.0"]
+    F4["<b>F4: Closed loops</b> · #337<br/>✓ #299<br/>released 1.6.0"]
     F5["<b>F5: Script API and result file</b> · #338<br/>open: #302, then #301<br/>1.7.0"]
     F6["<b>F6: Load identification</b> · #339<br/>open: #303 #304<br/>1.8.0"]
 
@@ -182,8 +182,7 @@ flowchart TD
     classDef cleared fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
     classDef active fill:#fff3cd,stroke:#b8860b,stroke-width:3px,stroke-dasharray:6 3,color:#5c4400
     classDef unblocked fill:#fff3cd,stroke:#b8860b,color:#5c4400
-    class R,W1,W2,W3,W4,D1,D2,D3,D4,D5,D6,D7,C1,C2,C3,C4,C5,S1,U1,A,LC1,Q1,Q2,Q3,F1,F2,F3 cleared
-    class F4 active
+    class R,W1,W2,W3,W4,D1,D2,D3,D4,D5,D6,D7,C1,C2,C3,C4,C5,S1,U1,A,LC1,Q1,Q2,Q3,F1,F2,F3,F4 cleared
     class S2,S4,B1,D8,Q4,F5,F6 unblocked
 ```
 
@@ -237,7 +236,7 @@ authoritative; refresh this table and the document version when a tracker closes
 | **F1** integration API crash | ✅ **Released** in 1.3.2 ([tracker #307](https://github.com/thanhndv212/figaroh-plus/issues/307)) | 2026-12-25 | [#300](https://github.com/thanhndv212/figaroh-plus/issues/300) by [PR #306](https://github.com/thanhndv212/figaroh-plus/pull/306) |
 | **F2** calibration from real measurements | ✅ **Released** in 1.4.0 ([tracker #317](https://github.com/thanhndv212/figaroh-plus/issues/317)) | 2026-12-26 | #293–#297 by PRs #309, #311, #314, #315 and #316 |
 | **F3** UR kinematics export | ✅ **Released** in 1.5.0 ([tracker #329](https://github.com/thanhndv212/figaroh-plus/issues/329)) | 2026-12-26 | [#298](https://github.com/thanhndv212/figaroh-plus/issues/298) by [PR #325](https://github.com/thanhndv212/figaroh-plus/pull/325), [examples #211](https://github.com/thanhndv212/figaroh-examples/issues/211) |
-| F4 closed loops ([tracker #337](https://github.com/thanhndv212/figaroh-plus/issues/337)) | **Merged**, releasing in 1.6.0 ([tracker #355](https://github.com/thanhndv212/figaroh-plus/issues/355)) | — | [#299](https://github.com/thanhndv212/figaroh-plus/issues/299): design ([PR #333](https://github.com/thanhndv212/figaroh-plus/pull/333)), prototype and go decision ([PR #334](https://github.com/thanhndv212/figaroh-plus/pull/334)), production steps 1 ([PR #335](https://github.com/thanhndv212/figaroh-plus/pull/335)), 2 ([PR #336](https://github.com/thanhndv212/figaroh-plus/pull/336)), 3 ([PR #347](https://github.com/thanhndv212/figaroh-plus/pull/347)) and 4 ([PR #350](https://github.com/thanhndv212/figaroh-plus/pull/350)), merged 2026-12-28 and 2026-12-29. The tracker stays open for the evidence review |
+| **F4** closed loops ([tracker #337](https://github.com/thanhndv212/figaroh-plus/issues/337)) | ✅ **Released** in 1.6.0 ([tracker #355](https://github.com/thanhndv212/figaroh-plus/issues/355)) | 2026-12-29 | [#299](https://github.com/thanhndv212/figaroh-plus/issues/299): design ([PR #333](https://github.com/thanhndv212/figaroh-plus/pull/333)), prototype and go decision ([PR #334](https://github.com/thanhndv212/figaroh-plus/pull/334)), production steps 1 ([PR #335](https://github.com/thanhndv212/figaroh-plus/pull/335)), 2 ([PR #336](https://github.com/thanhndv212/figaroh-plus/pull/336)), 3 ([PR #347](https://github.com/thanhndv212/figaroh-plus/pull/347)) and 4 ([PR #350](https://github.com/thanhndv212/figaroh-plus/pull/350)), merged 2026-12-28 and 2026-12-29. The tracker stays open for the evidence review |
 | F5 script API and result file ([tracker #338](https://github.com/thanhndv212/figaroh-plus/issues/338)) | Unblocked; planned for 1.7.0 | — | [#302](https://github.com/thanhndv212/figaroh-plus/issues/302), then [#301](https://github.com/thanhndv212/figaroh-plus/issues/301) |
 | F6 load identification ([tracker #339](https://github.com/thanhndv212/figaroh-plus/issues/339)) | Unblocked; planned for 1.8.0 | — | [#303](https://github.com/thanhndv212/figaroh-plus/issues/303), [#304](https://github.com/thanhndv212/figaroh-plus/issues/304) |
 | D8 identification studies (research, [tracker #345](https://github.com/thanhndv212/figaroh-plus/issues/345)) | Open, no version | — | Core #157–#161, examples #115 |
@@ -278,11 +277,10 @@ Status as of 2026-12-29. The trackers and the
 
 | Order | Release | Work | State | Next action |
 | --- | --- | --- | --- | --- |
-| 1 | 1.6.0 | F4 closed loops, [#299](https://github.com/thanhndv212/figaroh-plus/issues/299) | Merged; release prep ([tracker #355](https://github.com/thanhndv212/figaroh-plus/issues/355)) | Release 1.6.0 |
-| 2 | 1.7.0 | F5 ([#302](https://github.com/thanhndv212/figaroh-plus/issues/302), then [#301](https://github.com/thanhndv212/figaroh-plus/issues/301)) with Q4.1 and Q4.2 | Unblocked | ADR for the result file and typed results, designed with S4 |
-| 3 | 1.8.0 | F6 ([#303](https://github.com/thanhndv212/figaroh-plus/issues/303), [#304](https://github.com/thanhndv212/figaroh-plus/issues/304)) with S4 (core #67) | Unblocked | Shared single-body regressor; pairing check |
-| 4 | 1.9.0 | S2 (core #64, examples #31), then S3 (core #65, examples #32); Q4.3, Q4.4 | S2 unblocked, S3 waits on S2 | S2 benchmark on both reference workflows |
-| 5 | 2.0.0 | Q5 and B1 (core #68, examples #34) | Q5 waits on Q4 | Backend capability audit |
+| 1 | 1.7.0 | F5 ([#302](https://github.com/thanhndv212/figaroh-plus/issues/302), then [#301](https://github.com/thanhndv212/figaroh-plus/issues/301)) with Q4.1 and Q4.2 | Unblocked | ADR for the result file and typed results, designed with S4 |
+| 2 | 1.8.0 | F6 ([#303](https://github.com/thanhndv212/figaroh-plus/issues/303), [#304](https://github.com/thanhndv212/figaroh-plus/issues/304)) with S4 (core #67) | Unblocked | Shared single-body regressor; pairing check |
+| 3 | 1.9.0 | S2 (core #64, examples #31), then S3 (core #65, examples #32); Q4.3, Q4.4 | S2 unblocked, S3 waits on S2 | S2 benchmark on both reference workflows |
+| 4 | 2.0.0 | Q5 and B1 (core #68, examples #34) | Q5 waits on Q4 | Backend capability audit |
 
 **Without a version.** D8 (core #157–#161, examples #115); [examples #182](https://github.com/thanhndv212/figaroh-examples/issues/182), a plausible
 TIAGo physical fit, which closes core #237; [examples #126](https://github.com/thanhndv212/figaroh-examples/issues/126), the TIAGo effort scale;
@@ -542,8 +540,8 @@ workflows and export invariants). Each package clears under the
 
 ## Field-request packages (F1–F6)
 
-**Status (2026-12-29): F1, F2 and F3 are released** (1.3.2, 1.4.0, 1.5.0); **F4 is
-merged and ships in 1.6.0**; F5 and F6 are planned. `thanhnguyen-io` opened the twelve issues
+**Status (2026-12-29): F1 to F4 are released** (1.3.2, 1.4.0, 1.5.0,
+1.6.0); F5 and F6 are planned. `thanhnguyen-io` opened the twelve issues
 (#293–#304) on 2026-12-24: one crash and eleven features. The maintainer decided
 that the order in which they were posted is the order of need. F4, F5 and
 F6 have trackers ([#337](https://github.com/thanhndv212/figaroh-plus/issues/337), [#338](https://github.com/thanhndv212/figaroh-plus/issues/338), [#339](https://github.com/thanhndv212/figaroh-plus/issues/339)); F1–F3 shipped under
@@ -554,7 +552,7 @@ release trackers only. Nothing in this section authorizes a merge.
 | 1 | **F1 — Integration API crash** (M0) | [#300](https://github.com/thanhndv212/figaroh-plus/issues/300) | S | ✓ 1.3.2, hotfix from `main` | Ahead of its posted place: a bug, and the blocker of #301 |
 | 2 | **F2 — Calibration from real measurements** (M2) | [#293](https://github.com/thanhndv212/figaroh-plus/issues/293) compliance with every method (M), [#294](https://github.com/thanhndv212/figaroh-plus/issues/294) payload per posture (M), [#295](https://github.com/thanhndv212/figaroh-plus/issues/295) sessions (L), [#296](https://github.com/thanhndv212/figaroh-plus/issues/296) attitude outliers (S), [#297](https://github.com/thanhndv212/figaroh-plus/issues/297) noise per posture (M–L) | L | ✓ 1.4.0 | Follows the [design record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/calibration-measurement-extensions.md), accepted 2026-12-24 |
 | 3 | **F3 — UR kinematics export** (M1.3 follow-up) | [#298](https://github.com/thanhndv212/figaroh-plus/issues/298) | M | ✓ 1.5.0 | Core writer (`tools/ur_kinematics_export.py`), decided 2026-12-26; paired UR10 example ([examples #211](https://github.com/thanhndv212/figaroh-examples/issues/211)) |
-| 4 | **F4 — Closed kinematic loops** (M2) | [#299](https://github.com/thanhndv212/figaroh-plus/issues/299) | XL | 1.6.0, release prep | [Design record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/closed-loop-calibration.md) accepted and production approved following the prototype on 2026-12-27; all four production steps merged ([PR #335](https://github.com/thanhndv212/figaroh-plus/pull/335), [PR #336](https://github.com/thanhndv212/figaroh-plus/pull/336), [PR #347](https://github.com/thanhndv212/figaroh-plus/pull/347), [PR #350](https://github.com/thanhndv212/figaroh-plus/pull/350)) |
+| 4 | **F4 — Closed kinematic loops** (M2) | [#299](https://github.com/thanhndv212/figaroh-plus/issues/299) | XL | ✓ 1.6.0 | [Design record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/closed-loop-calibration.md) accepted and production approved following the prototype on 2026-12-27; all four production steps merged ([PR #335](https://github.com/thanhndv212/figaroh-plus/pull/335), [PR #336](https://github.com/thanhndv212/figaroh-plus/pull/336), [PR #347](https://github.com/thanhndv212/figaroh-plus/pull/347), [PR #350](https://github.com/thanhndv212/figaroh-plus/pull/350)) |
 | 5 | **F5 — Script API and result file** (M2) | [#302](https://github.com/thanhndv212/figaroh-plus/issues/302), then [#301](https://github.com/thanhndv212/figaroh-plus/issues/301) | L | 1.7.0 | Designed with Q4.2 and S4 ([#52](https://github.com/thanhndv212/figaroh-plus/issues/52)); Q4.1 fits here too |
 | 6 | **F6 — Load identification** (M2) | [#303](https://github.com/thanhndv212/figaroh-plus/issues/303) payload, [#304](https://github.com/thanhndv212/figaroh-plus/issues/304) force/torque sensor | L each | 1.8.0 | Share one single-body regressor; possible second consumer for [#67](https://github.com/thanhndv212/figaroh-plus/issues/67) |
 
@@ -675,7 +673,7 @@ examples #115 (sub-issue of core #160).
 as its go gate. It cleared on 2026-11-13 with release 1.2.0 and stayed outside
 baseline M1 closure.
 
-Current queue (2026-12-29): release 1.6.0, then the order in the
+Current queue (2026-12-29): F5 for 1.7.0, then the order in the
 [path forward](#path-forward). Select one issue, validate its focused change,
 open its PR, then await review/merge approval.
 
