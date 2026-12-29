@@ -8,8 +8,11 @@ from types import SimpleNamespace
 
 import numpy as np
 from scipy.optimize import least_squares
+from test_calibration_estimation import _calibrator
 
 from figaroh.calibration.base_calibration import BaseCalibration
+from figaroh.tools._report_common import UNCERTAINTY_WARN_PCT
+from figaroh.tools.report import _build_insights
 
 
 def _bare(n_meas):
@@ -62,3 +65,31 @@ def test_standard_errors_match_sampling_spread():
         mean_reported, sigma * np.sqrt(np.diag(np.linalg.inv(J.T @ J))), rtol=0.05
     )
     assert np.all(np.array(calib.std_pctg) > 0)
+
+
+def test_relative_uncertainty_is_in_percent():
+    m = 40
+    J = np.random.default_rng(2).normal(size=(m, 3))
+    fun = np.random.default_rng(3).normal(scale=1e-3, size=m)
+    result = SimpleNamespace(x=np.array([0.01, -2.0, 0.0]), fun=fun, jac=J)
+    calib = _bare(m)
+    calib.calc_stddev(result)
+    std = np.array(calib.std_dev)
+    np.testing.assert_allclose(calib.std_pctg[:2], 100 * std[:2] / [0.01, 2.0])
+    # the ratio to a value of 0 is undefined, not 0 %
+    assert np.isnan(calib.std_pctg[2])
+
+
+def test_reports_flag_a_poorly_identified_parameter(tiago_model, capsys):
+    calib = _calibrator(tiago_model, "full_params", {"method": "structural"})
+    calib.create_param_list(calib.q_measured)
+    calib.solve(enable_logging=False, report=False)
+    names = calib.calib_config["param_name"]
+    ratio = 100 * np.array(calib.std_dev) / np.abs(calib.LM_result.x)
+    worst = int(np.argmax(ratio))
+    assert ratio[worst] > UNCERTAINTY_WARN_PCT
+    calib.print_quality_report()
+    assert f"{ratio[worst]:.1f}%" in capsys.readouterr().out
+    insights = _build_insights(calib.evaluation_metrics, None, names, None)
+    count = int((ratio > UNCERTAINTY_WARN_PCT).sum())
+    assert any(i["text"].startswith(f"{count} parameter(s) have") for i in insights)

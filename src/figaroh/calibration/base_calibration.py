@@ -187,7 +187,7 @@ class BaseCalibration(ABC):
         var_ (ndarray): Calibrated parameter values
         evaluation_metrics (dict): Solution quality metrics
         std_dev (list): Standard deviations of calibrated parameters
-        std_pctg (list): Standard deviation percentages
+        std_pctg (list): Standard deviations in percent of the values
         PEE_measured (ndarray): Measured end-effector poses/positions
         q_measured (ndarray): Measured joint configurations
         calib_config (dict): Calibration parameters and configuration
@@ -2348,7 +2348,8 @@ class BaseCalibration(ABC):
 
         Side Effects:
             - Sets self.std_dev with parameter standard deviations
-            - Sets self.std_pctg with percentage uncertainties
+            - Sets self.std_pctg with 100 * std_dev / |value|, NaN where the
+              value is 0
 
         Raises:
             CalibrationError: If calibration has not been performed
@@ -2408,9 +2409,9 @@ class BaseCalibration(ABC):
             for i_ in range(nvars):
                 std_dev.append(np.sqrt(C_param[i_, i_]))
                 if result.x[i_] != 0:
-                    std_pctg.append(abs(np.sqrt(C_param[i_, i_]) / result.x[i_]))
+                    std_pctg.append(100.0 * std_dev[i_] / abs(result.x[i_]))
                 else:
-                    std_pctg.append(0.0)
+                    std_pctg.append(float("nan"))
             self.std_dev = std_dev
             self.std_pctg = std_pctg
         except Exception as e:
@@ -3229,7 +3230,7 @@ class BaseCalibration(ABC):
             print("-" * 70)
             ranked = sorted(
                 zip(param_names, std_dev, std_pctg),
-                key=lambda x: x[2],
+                key=lambda x: -1.0 if np.isnan(x[2]) else x[2],
                 reverse=True,
             )[:5]
             n_show = min(5, len(ranked))
