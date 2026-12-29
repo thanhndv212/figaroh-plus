@@ -351,13 +351,29 @@ Production proceeds in four separate pull requests.
 3. parameters, selection and `structural`;
 4. report, parameter file and user documentation.
 
-*Status on 2026-12-29.* Steps 1 and 2 are written. Until step 3, a configuration
-with `closed_loops` loads its data and closes every posture, and is then refused
-by the parameter list, the fit, `calc_updated_fkm()` and optimal calibration, so
-that it can never be fitted as an open chain. Three parts of the design need the
-derivatives by the parameters and come with step 3: the check that a measured
-pose belongs to the assembly (point 9), the joint noise (point 12) and
-`closed_loops.parameters` (point 6). Their keys are unknown keys until then.
+*Status on 2026-12-29.* Steps 1 to 3 are written. A configuration with
+`closed_loops` can be fitted with every estimation method. Step 3 also added the
+three parts that need the derivatives by the parameters: the check that a
+measured pose belongs to the assembly (point 9), the joint noise (point 12,
+`closed_loops.joint_noise_std`) and `closed_loops.parameters` (point 6).
+`calc_updated_fkm()`, optimal calibration, `redistribute_parameters()` and
+`joint_corrections()` refuse closed loops. The report and the parameter file of
+step 4 are not written.
+
+*Choices made in step 3.*
+
+- With loops, `structural` selects on the measured postures, because random ones
+  do not close. Load the data before `create_param_list()`; `initialize()` does.
+- The unknown frames are fitted once, when the data are loaded. Selection and the
+  fit start from them. When only positions are measured and the marker is taken
+  to be at the last joint, that joint's rotation has no effect, and the parameter
+  was wrongly dropped.
+- The standard deviations of the poses stay in the units of `cost_function`, so
+  the joint noise goes through its derivative. This needs
+  `estimation.noise_std: per_posture`, and is refused if the calibrator sets its
+  own `noise_rotation`.
+- `cost_function` must return the measurement residuals only. Extra rows are
+  refused: use priors.
 
 *Reference posture.* The limit on singular postures is relative to the reference,
 so a reference that is itself nearly singular hides them. Loading the data warns
@@ -367,10 +383,11 @@ healthy platform and 1/14 on a four-bar that is almost flat. On the invented
 mechanisms a typical posture is 0.90 to 0.99 times as regular as the reference,
 and 7.5 times for that four-bar.
 
-The prototype had to work around the library in three places, which production
-must open up: `create_param_list()` takes its candidates from the open chain, the
-validation metrics call the open-chain forward kinematics directly, and `solve()`
-cannot be given an exact Jacobian. Open chains must not change in any of them.
+The prototype had to work around the library in three places: the candidates of
+`create_param_list()`, the forward kinematics of the validation metrics, and the
+Jacobian of `solve()`. Step 3 opened them for closed loops only. Open chains
+keep their code: 20 synthetic fits (five methods, two cost functions, with and
+without an outlier) are identical to the last bit before and after step 3.
 
 The acceptance criteria are those of #299. Open-chain results must be
 numerically unchanged at every step.
@@ -384,9 +401,7 @@ chain. No example is affected, so no paired issue is needed.
 
 - Any real mechanism or data set.
 - Delta robots.
-- A fit of a cut tree loaded from URDF. Loading its data is tested.
-- Several markers, a partly measured pose, and the metrics of a separate
-  validation data file. Its postures are closed and checked like the others.
+- Several markers.
 - The gain per measured joint of point 13.
 - An installation of FIGAROH with Pinocchio 4.2.0: `ndcurves` had no build for it
   on 2026-12-27, so that version was tested with a placeholder for `ndcurves`.
