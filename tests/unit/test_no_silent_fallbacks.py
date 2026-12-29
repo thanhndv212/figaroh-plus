@@ -127,7 +127,6 @@ def _calibration(manager):
     from figaroh.calibration.base_calibration import BaseCalibration
 
     calib = BaseCalibration.__new__(BaseCalibration)
-    calib.result = object()
     calib.results_data = {"x": 1}
     calib.results_manager = manager
     return calib
