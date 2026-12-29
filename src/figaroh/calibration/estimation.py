@@ -492,9 +492,7 @@ def prior_group(name: str, model) -> Optional[str]:
     """
     if _is_compliance(name):
         return COMPLIANCE
-    if name.startswith("base_") or "EE" in name:
-        return None
-    if name.startswith("d_"):
+    if name.startswith("d_"):  # before the frames: a joint may be named KNEE
         _, kind, joint = name.split("_", 2)
         axis = _joint_axis(model, joint)
         if axis == ("R", kind[-1]) and kind.startswith("phi"):
@@ -506,6 +504,8 @@ def prior_group(name: str, model) -> Optional[str]:
         return "prismatic_offset"
     if name.startswith("offset"):
         return "joint_offset"
+    if name.startswith("base_") or "EE" in name:
+        return None
     raise EstimationError(f"parameter '{name}' belongs to no prior group")
 
 

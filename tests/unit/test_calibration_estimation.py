@@ -125,6 +125,27 @@ def test_prior_groups_follow_joint_axes(tiago_model):
     assert g("base_px") is None and g("pEEx_1") is None
 
 
+def test_a_joint_with_ee_in_its_name_gets_a_prior():
+    """``EE`` marks a frame parameter only outside a joint name (#348)."""
+    model = pin.Model()
+    model.addJoint(0, pin.JointModelRY(), pin.SE3.Identity(), "KNEE")
+    model.addJoint(1, pin.JointModelPZ(), pin.SE3.Identity(), "SLIDE_EE")
+    groups = {
+        "d_px_KNEE": "translation",
+        "d_phix_KNEE": "rotation",
+        "d_phiy_KNEE": "joint_offset",
+        "d_pz_SLIDE_EE": "prismatic_offset",
+        "d_px_loop_a_KNEE": "translation",
+        "offsetRY_KNEE": "joint_offset",
+        "offsetPZ_SLIDE_EE": "prismatic_offset",
+        "base_px": None,
+        "pEEx_1": None,
+        "phiEEz_1": None,
+    }
+    for name, group in groups.items():
+        assert estimation.prior_group(name, model) == group, name
+
+
 def test_candidates_cover_the_active_joints(tiago_model):
     calib = _calibrator(tiago_model, "joint_offset", {"method": "map"}, n=5)
     names = estimation.joint_candidates(tiago_model, calib.calib_config)
