@@ -4,7 +4,7 @@
 
 | Version | Change |
 | --- | --- |
-| 2026-12-29 | Status, diagram, path forward, rosters and register brought up to 1.5.0 and closed-loop step 2; trackers and milestones added for F4–F6, Q4 and Q5 |
+| 2026-12-29 | Status, diagram, path forward, rosters and register brought up to 1.5.0 and closed-loop step 2; trackers and milestones added for F4–F6, Q4 and Q5; tracker added for D8; LC1 milestones closed |
 | 2026-12-26 | Versions 1.5.0 to 2.0.0 assigned |
 | 2026-12-24 | Field-request packages F1–F6 added |
 | 2026-11-12 | Code-quality packages Q1–Q5, the core/examples pairing rule and the release order (log-Cholesky first, as 1.2.0) added |
@@ -111,7 +111,7 @@ flowchart TD
     C3["<b>C3: Geometric export</b> · #45 ✅<br/>✓ #62 #111 #114 #123<br/>✓ ex#28"]
     C4["<b>C4: Calibration reference</b> · #46 ✅<br/>✓ #97 #98 #99 #119 #120<br/>✓ ex#29"]
     C5["<b>C5: Calibration studies</b> · #167 ✅<br/>✓ ex#96–ex#101 ex#70 ex#71 ex#172<br/>✓ data ex#104–ex#114<br/>accepted 2026-10-26"]
-    D8["<b>D8: Identification studies</b> (research)<br/>open: #157–#161 ex#115<br/>no version"]
+    D8["<b>D8: Identification studies</b> (research) · #345<br/>open: #157–#161 ex#115<br/>no version"]
     S1["<b>S1: Minimum reporting contract</b> · #47 ✅<br/>✓ #63 #70 #100 #103<br/>✓ ex#30 ex#36"]
     U1["<b>U1: Onboarding acceptance</b> · #51 ✅<br/>✓ #66<br/>✓ ex#33"]
     A["M1 acceptance review ✅"]
@@ -240,7 +240,7 @@ authoritative; refresh this table and the document version when a tracker closes
 | F4 closed loops ([tracker #337](https://github.com/thanhndv212/figaroh-plus/issues/337)) | **In progress** for 1.6.0 | — | [#299](https://github.com/thanhndv212/figaroh-plus/issues/299): design ([PR #333](https://github.com/thanhndv212/figaroh-plus/pull/333)), prototype and go decision ([PR #334](https://github.com/thanhndv212/figaroh-plus/pull/334)), production steps 1 ([PR #335](https://github.com/thanhndv212/figaroh-plus/pull/335)) and 2 ([PR #336](https://github.com/thanhndv212/figaroh-plus/pull/336)) of 4, merged 2026-12-28 and 2026-12-29. Data loading closes every posture; the fit refuses closed loops until step 3 |
 | F5 script API and result file ([tracker #338](https://github.com/thanhndv212/figaroh-plus/issues/338)) | Unblocked; planned for 1.7.0 | — | [#302](https://github.com/thanhndv212/figaroh-plus/issues/302), then [#301](https://github.com/thanhndv212/figaroh-plus/issues/301) |
 | F6 load identification ([tracker #339](https://github.com/thanhndv212/figaroh-plus/issues/339)) | Unblocked; planned for 1.8.0 | — | [#303](https://github.com/thanhndv212/figaroh-plus/issues/303), [#304](https://github.com/thanhndv212/figaroh-plus/issues/304) |
-| D8 identification studies (research) | Open, no version | — | Core #157–#161, examples #115 |
+| D8 identification studies (research, [tracker #345](https://github.com/thanhndv212/figaroh-plus/issues/345)) | Open, no version | — | Core #157–#161, examples #115 |
 
 **Gate summary:** M0's delivery roster (W1, W2, W4) and M1.1 (D1, D2, C1)
 are cleared. **The calibration workstream is complete through M1.4** (C2, C3,
@@ -319,7 +319,8 @@ block D7. Both were fixed by PR #174 (merged 2026-10-11) and released in 0.7.0.
 | core #164 | The SDP reconstruction and LMI projection passed `max_seconds` to picos, which only knows `timelimit` | ✅ Passed as `timelimit` in both |
 
 **Identification study expansion (package D8, research, `status:planned`, outside
-baseline M1).** D8 groups core #157–#161 and examples #115 under milestone D8 (no tracker yet).
+baseline M1).** D8 groups core #157–#161 and examples #115 under milestone D8
+(tracker core #345).
 Each extends the D4 physical comparison and none changes the baseline:
 
 | Issue | Study |
@@ -656,8 +657,8 @@ automatic merging are configured by this setup.
 | [S4](https://github.com/thanhndv212/figaroh-plus/issues/52) | [Open milestone](https://github.com/thanhndv212/figaroh-plus/milestone/20) | No examples-owned issues in this roster |
 | [B1](https://github.com/thanhndv212/figaroh-plus/issues/53) | [Open milestone](https://github.com/thanhndv212/figaroh-plus/milestone/21) | [Open milestone](https://github.com/thanhndv212/figaroh-examples/milestone/17) |
 | [C5](https://github.com/thanhndv212/figaroh-plus/issues/167) | [Closed milestone](https://github.com/thanhndv212/figaroh-plus/milestone/23?closed=1) | [Closed milestone](https://github.com/thanhndv212/figaroh-examples/milestone/19?closed=1) |
-| D8 (no tracker yet) | [Open milestone](https://github.com/thanhndv212/figaroh-plus/milestone/24) | [Open milestone](https://github.com/thanhndv212/figaroh-examples/milestone/20) |
-| [LC1](https://github.com/thanhndv212/figaroh-plus/issues/20) | [Open milestone](https://github.com/thanhndv212/figaroh-plus/milestone/22) | [Open milestone](https://github.com/thanhndv212/figaroh-examples/milestone/18) |
+| [D8](https://github.com/thanhndv212/figaroh-plus/issues/345) | [Open milestone](https://github.com/thanhndv212/figaroh-plus/milestone/24) | [Open milestone](https://github.com/thanhndv212/figaroh-examples/milestone/20) |
+| [LC1](https://github.com/thanhndv212/figaroh-plus/issues/20) | [Closed milestone](https://github.com/thanhndv212/figaroh-plus/milestone/22?closed=1) | [Closed milestone](https://github.com/thanhndv212/figaroh-examples/milestone/18?closed=1) |
 | Q1–Q3 (release trackers only) | Not created; released | Not created; released |
 | [Q4](https://github.com/thanhndv212/figaroh-plus/issues/340) | [Open milestone](https://github.com/thanhndv212/figaroh-plus/milestone/28) | Created with its first examples issue |
 | [Q5](https://github.com/thanhndv212/figaroh-plus/issues/341) | [Open milestone](https://github.com/thanhndv212/figaroh-plus/milestone/29) | Created with its first examples issue |
@@ -667,7 +668,7 @@ automatic merging are configured by this setup.
 | [F6](https://github.com/thanhndv212/figaroh-plus/issues/339) | [Open milestone](https://github.com/thanhndv212/figaroh-plus/milestone/27) | Created with its first examples issue |
 
 **C5** (calibration studies, tracker core #167) and **D8** (identification studies,
-core #157–#161) were added on 2026-10-09 beneath M2 and are outside baseline M1
+tracker core #345, core #157–#161) were added on 2026-10-09 beneath M2 and are outside baseline M1
 closure. Their milestones were created on 2026-10-10. Each data transfer is its
 own examples issue: C5 examples #104–#114 (sub-issues of their studies), D8
 examples #115 (sub-issue of core #160).

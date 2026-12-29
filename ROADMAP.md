@@ -208,7 +208,7 @@ scope, dependencies and closure policy are in the
 | M3 backend parity | B1 capabilities and measured parity; broader ports need separately reviewed packages | Planned for 2.0.0; M1 accepted, not started |
 | Optional nonlinear research | D5 and linked production #23–#25 when that path is approved; excluded from baseline M1 closure | D5 cleared; LC1 released in 1.2.0 (2026-11-13), tracker #20 closed |
 | Calibration studies (after M1) | C5: every calibration study to the TIAGo mocap standard | ✅ **C5** accepted 2026-10-26 (#167) |
-| Optional identification research | D8: #157–#161 and examples #115; excluded from baseline M1 | Open, planned |
+| Optional identification research | D8: #157–#161 and examples #115; excluded from baseline M1 | Open, planned ([tracker #345](https://github.com/thanhndv212/figaroh-plus/issues/345)) |
 
 A delivery milestone is cleared only when **all included issues meet their
 acceptance criteria**, required changes are reviewed/merged, and milestone-level
