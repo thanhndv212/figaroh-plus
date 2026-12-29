@@ -351,14 +351,14 @@ Production proceeds in four separate pull requests.
 3. parameters, selection and `structural`;
 4. report, parameter file and user documentation.
 
-*Status on 2026-12-29.* Steps 1 to 3 are written. A configuration with
+*Status on 2026-12-29.* All four steps are written. A configuration with
 `closed_loops` can be fitted with every estimation method. Step 3 also added the
 three parts that need the derivatives by the parameters: the check that a
 measured pose belongs to the assembly (point 9), the joint noise (point 12,
 `closed_loops.joint_noise_std`) and `closed_loops.parameters` (point 6).
 `calc_updated_fkm()`, optimal calibration, `redistribute_parameters()` and
-`joint_corrections()` refuse closed loops. The report and the parameter file of
-step 4 are not written.
+`joint_corrections()` refuse closed loops. The user documentation is
+[Robots with closed loops](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/source/concepts/closed_loops.md).
 
 *Choices made in step 3.*
 
@@ -374,6 +374,17 @@ step 4 are not written.
   own `noise_rotation`.
 - `cost_function` must return the measurement residuals only. Extra rows are
   refused: use priors.
+
+*Choices made in step 4.*
+
+- The parameter file (`figaroh.tools.closed_loop_export`) holds complete
+  placements, not corrections, so loading it twice is safe. Rotations are
+  quaternions: roll, pitch and yaw lose precision near a pitch of 90 degrees.
+- It lists every joint and frame that carries the marker or a loop, fitted or
+  not. The base and tool frames of the measurement setup are kept apart.
+- The report gives the values of point 9 at the fitted parameters: the largest
+  loop error, the least regular posture and the number of rejected trial steps.
+  It warns about a posture that is nearly singular or in another assembly.
 
 *Reference posture.* The limit on singular postures is relative to the reference,
 so a reference that is itself nearly singular hides them. Loading the data warns

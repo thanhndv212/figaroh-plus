@@ -113,6 +113,21 @@ def noise_ratio_text(eval_: Dict[str, Any]) -> str:
     return text
 
 
+def closed_loops_text(eval_: Dict[str, Any]) -> str:
+    """Closure of the loops at the solution; empty for an open chain (#299)."""
+    c = eval_.get("closed_loops")
+    if not c:
+        return ""
+    return (
+        f"{len(c['loops'])} closed at every posture; largest error "
+        f"{c['worst_error']:.1e} {c['unit']} ({c['worst_error_loop']} "
+        f"{c['worst_error_axis']}, row {c['worst_error_row']}); least regular "
+        f"posture {c['smallest_regularity']:.2f} of the reference (row "
+        f"{c['smallest_regularity_row']}); {c['rejected_steps']} trial steps "
+        "rejected"
+    )
+
+
 def _insights_section(insights: List[Dict[str, str]]) -> str:
     items = "\n".join(
         f'<li class="insight {i["level"]}">{_esc(i["text"])}</li>' for i in insights

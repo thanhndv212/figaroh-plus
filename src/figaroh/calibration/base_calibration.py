@@ -49,6 +49,7 @@ from figaroh.calibration._loop_solver import LoopError
 from figaroh.calibration.closed_loops import (
     build_solver,
     close_postures,
+    PARAMETER_FILE,
     require_open_chain,
 )
 from figaroh.calibration.config import rotation_threshold
@@ -1879,6 +1880,15 @@ class BaseCalibration(ABC):
         compliance = estimation.compliance_summary(self, result.x)
         session_frames = self._session_frames(result.x)
         noise_ratio = estimation.noise_ratio(self, result)
+        closed_loops = None
+        if self._loop_solver is not None:
+            closed_loops = self._loop_kinematics.closure(
+                self.calib_config["param_name"],
+                result.x,
+                self.q_measured,
+                self.loop_rows,
+            )
+            closed_loops["rejected_steps"] = self.rejected_loop_steps
 
         # why each sample was excluded, only with an attitude threshold (#296)
         attitude: Dict[str, Any] = {}
@@ -1934,6 +1944,8 @@ class BaseCalibration(ABC):
             **({"noise_ratio": noise_ratio} if noise_ratio else {}),
             # the frames of each session, only with session frames (#295)
             **({"session_frames": session_frames} if session_frames else {}),
+            # closure of the loops at the solution, only with loops (#299)
+            **({"closed_loops": closed_loops} if closed_loops else {}),
         }
 
     def _compute_per_dof_stats(
@@ -2433,7 +2445,9 @@ class BaseCalibration(ABC):
                 `self.var_`), or `create_param_list()` didn't populate the
                 base-mapping keys in `calib_config`.
         """
-        require_open_chain(self.calib_config, "redistribute_parameters()")
+        require_open_chain(
+            self.calib_config, "redistribute_parameters()", PARAMETER_FILE
+        )
         C_param = getattr(self, "_C_param", None)
         var_ = getattr(self, "var_", None)
         if C_param is None or var_ is None:
@@ -2547,7 +2561,7 @@ class BaseCalibration(ABC):
         from figaroh.tools.urdf_exporter import is_kinematic_correction
 
         # a URDF cannot describe the loop, so its reload could not reproduce the fit
-        require_open_chain(self.calib_config, "URDF export")
+        require_open_chain(self.calib_config, "URDF export", PARAMETER_FILE)
         self.require_exportable(allow_failed_fit)
         if lift:
             values = {n: v["value"] for n, v in self.redistribute_parameters().items()}
@@ -3035,7 +3049,11 @@ class BaseCalibration(ABC):
         print("=" * 70)
         print("  CALIBRATION QUALITY REPORT")
         print("=" * 70)
-        from figaroh.tools._report_common import excluded_samples, noise_ratio_text
+        from figaroh.tools._report_common import (
+            closed_loops_text,
+            excluded_samples,
+            noise_ratio_text,
+        )
         from figaroh.tools.stages import stages_line
 
         print(f"  Stages:       {stages_line(self)}")
@@ -3085,6 +3103,9 @@ class BaseCalibration(ABC):
         noise = noise_ratio_text(eval_)
         if noise:
             print(f"  Noise:        {noise}")
+        loops = closed_loops_text(eval_)
+        if loops:
+            print(f"  Closed loops: {loops}")
 
         # ── Per-DOF residuals ──
         per_dof = eval_.get("per_dof_stats", {})

@@ -131,6 +131,7 @@ posture when the data are loaded and names the CSV rows that cannot be used.
 `calibration/closed_loop_kinematics.py` gives the fit its poses and exact
 derivatives, checks the measured poses, and propagates the noise of the measured
 joints. Functions that work only on open chains refuse such a configuration.
+The report adds how well the loops close, and the result is a parameter file.
 
 Calibration fits geometric parameters through the workflow and helpers in
 `calibration/`. `estimation.method` selects how parameters are chosen:
@@ -171,6 +172,8 @@ of automatically applied to robot geometry. PAL runtime correction YAML uses
 The Universal Robots driver's kinematics file uses `ur_kinematics_export.py`: it
 applies the corrections to a copy of the fitted model with the fit's own
 functions, writes the resulting joint origins, and copies the input file's hash.
+A robot with closed loops can't be described by a URDF: `closed_loop_export.py`
+writes its complete calibrated placements to YAML and loads them into a model.
 
 Calibration and identification HTML reports, two-run comparison, provenance and
 run archives live in `tools/`; workflow verification methods attach verdicts to
