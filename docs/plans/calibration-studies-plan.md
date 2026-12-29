@@ -1,6 +1,6 @@
 # Calibration studies plan
 
-**Document version: 2026-12-29** · checked against core `devel` `8429ed9` and examples `main` `a91a6e3`
+**Document version: 2026-12-29** · checked against core `devel` `ad35b48` and examples `main` `a91a6e3`
 
 | Version | Change |
 | --- | --- |

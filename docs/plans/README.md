@@ -1,6 +1,6 @@
 # Delivery plans
 
-**Document version: 2026-12-29** · checked against core `devel` `8429ed9` and examples `main` `a91a6e3`
+**Document version: 2026-12-29** · checked against core `devel` `ad35b48` and examples `main` `a91a6e3`
 
 The [roadmap](../../ROADMAP.md) owns priorities and milestone outcomes.
 Active plans describe proposed execution order and review gates; task status
