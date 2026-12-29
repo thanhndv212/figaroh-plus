@@ -1,12 +1,18 @@
 # Calibration studies plan
 
-**Status:** Done; accepted 2026-10-26 on core #167. Proposed 2026-10-09; tracker core #167 (package C5) with
-examples #96–#101; backlash (#71) and suspension (#70) are existing issues.
-Phases 0–3 are done: every study issue (#96–#101, #70, #71, #172) and every
-data issue (#104–#114) is closed. The last study, TALOS motion capture
-(examples [#172](https://github.com/thanhndv212/figaroh-examples/issues/172)),
-closed 2026-10-26 by examples PR #173, and the C5 closing review on core #167
-accepted the package the same day.
+**Document version: 2026-12-29** · checked against core `devel` `ad35b48` and examples `main` `a91a6e3`
+
+| Version | Change |
+| --- | --- |
+| 2026-12-29 | Closing review recorded as done; outcomes, disclosed limits and later work added; proposal text marked as historical |
+| 2026-10-29 | Package acceptance recorded |
+| 2026-10-09 | Proposed |
+
+**Status:** done; accepted 2026-10-26 on core tracker
+[#167](https://github.com/thanhndv212/figaroh-plus/issues/167) (package C5). Every study issue (examples #96–#101, #70,
+#71, #172) and every data issue (#104–#114) is closed, and so are both C5
+milestones. Results are under [outcomes](#outcomes); open work found later is
+under [after the package closed](#after-the-package-closed).
 
 **Scope:** improve the existing real-data calibration and identification
 studies in `figaroh-examples` so that each meets the standard set by the TIAGo
@@ -75,7 +81,38 @@ maintainer accepted this as a disclosed limit on 2026-10-25 (negative result).
 | TIAGo suspension (done: examples #70, PRs #161–#164; no suspension parameter identified) | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ |
 | TALOS mocap (done: examples #172, PR #173; disagrees with table contact) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
+## Outcomes
+
+From the closure record on core [#167](https://github.com/thanhndv212/figaroh-plus/issues/167). "Standard" counts the
+requirements met.
+
+| Study | Standard | Result and disclosed limits |
+| --- | --- | --- |
+| Phase 0 shared harness | tools | TIAGo reference numbers unchanged; the spread across random draws (core #99) is gone |
+| TIAGo Pro mocap | 8/8 | No limit recorded at closure |
+| TALOS table contact | 8/8 | No limit recorded at closure |
+| UR10 hand-eye | 8/8 | k-fold within one session, so weaker conclusions |
+| TIAGo across hardware | 8/8 | Hardware alone does not explain the arm_5 and arm_6 shifts; an arm_5 slip is likely |
+| TIAGo head camera | 8/8 | Camera and motion capture do not agree within the bands; shared misfit traced to the arm_5 absolute encoder; the 10-24 and 10-25 recordings are not usable |
+| TALOS mocap | 8/8 | `map` 4.58 mm against 8.04 mm for the baseline by k-fold; neutral on held-out data; 15.3 mm from the table-contact fit; about 37.6 mm confirmation error, unexplained |
+| TIAGo backlash surface | 8/8 | Validation-level only; the end-effector question cannot be answered on arm_5 and arm_6 |
+| TIAGo suspension | 7/8 | No suspension parameter identified; no run record |
+
+## After the package closed
+
+| Date | Work | State |
+| --- | --- | --- |
+| 2026-10-29 | Core follow-ups #204 (shared torso axes), #205 (offsets on unaligned joints), #215 (noise per component) and #217 (camera anchor per sample) | Released in core 1.1.0; examples [#175](https://github.com/thanhndv212/figaroh-examples/issues/175) and [#176](https://github.com/thanhndv212/figaroh-examples/issues/176) closed 2026-10-28 |
+| 2026-12-20 | Saved URDF and PAL files checked against the fitted poses for TIAGo, UR10 and TALOS upper body (examples [#199](https://github.com/thanhndv212/figaroh-examples/issues/199), [#203](https://github.com/thanhndv212/figaroh-examples/issues/203), [#204](https://github.com/thanhndv212/figaroh-examples/issues/204)) | Done, with core 1.3.1 |
+| 2026-12-26 | Compliance with every method, payloads, sessions, attitude outliers and noise per posture (core #293–#297) | Released in core 1.4.0, after these studies were accepted |
+| 2026-12-26 | UR driver kinematics file for the UR10 (examples [#211](https://github.com/thanhndv212/figaroh-examples/issues/211)) | Done, with core 1.5.0 |
+| — | TALOS single-chain table-contact exports not verified yet (examples [#207](https://github.com/thanhndv212/figaroh-examples/issues/207)) | Open |
+| — | TIAGo Pro `_run_detmax` removes the most informative configuration (examples [#179](https://github.com/thanhndv212/figaroh-examples/issues/179)) | Open |
+
 ## Phases
+
+*Historical: the plan as proposed. All four phases are done, and core #99 and #116,
+listed under Phase 0, are fixed.*
 
 | Phase | Work | Why this order |
 | --- | --- | --- |
@@ -98,6 +135,9 @@ the TIAGo reference numbers as a regression check. Phase 1 studies can go to
 the `implementer` agent.
 
 ## Study by study
+
+*Historical: written as the proposal of 2026-10-09. "Have" and "Do" describe that
+date, not the present; see [outcomes](#outcomes) for the results.*
 
 ### TIAGo Pro motion capture (Phase 1)
 
@@ -219,7 +259,7 @@ the `implementer` agent.
 
 ## Decisions
 
-- Improve existing studies; no new FIGAROH calibration features for now.
+- Improve existing studies; no new FIGAROH calibration features within C5.
 - UR10 `calibration.csv` is the hand-eye data, from one session.
 - The three TIAGo Pro sessions are all the data that exists.
 - Every study gets a simulated fixture.
@@ -234,7 +274,7 @@ the `implementer` agent.
 - Raw-data defects (Vicon bag index, OptiTrack flips, redefined rigid body,
   unsynchronized clocks) can each block a Phase 2 import.
 
-## Next steps
+## Completed steps
 
 1. ~~Open one tracker in figaroh-plus with one issue per study (in
    figaroh-examples) and one for Phase 0.~~ Done: core #167, examples #96–#101.
@@ -254,5 +294,5 @@ the `implementer` agent.
    #159, #160), study #70 (PRs #161–#164), data #112 (PR #171, 2026-10-25).
 1. ~~TALOS motion-capture study.~~ Done 2026-10-26: examples #172 by
    examples PR #173.
-2. C5 closing review on core #167: integration evidence in the closing
-   comment, maintainer acceptance, then the tracker closes.
+1. ~~C5 closing review on core #167.~~ Done 2026-10-26: accepted by the
+   maintainer, tracker closed; milestones closed 2026-10-29.
