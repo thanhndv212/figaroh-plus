@@ -36,6 +36,7 @@ from ..tools.qrdecomposition import (
 )
 
 # Import configuration functions and constants from config module
+from .closed_loops import require_open_chain
 from .payload import payload_gravity_torque, posture_payload_entries
 from .sessions import frame_labels, posture_sessions, session_groups, session_name
 from .config import (
@@ -367,6 +368,7 @@ def calc_updated_fkm(model, data, var, q, calib_config, verbose=0, backend=None)
           estimate wMo / eeMf; otherwise they default to identity.
         - Validates all parameters in param_name are consumed exactly once.
     """
+    require_open_chain(calib_config, "calc_updated_fkm()")
 
     # name reference of calibration parameters
     if calib_config["calib_model"] == "full_params":

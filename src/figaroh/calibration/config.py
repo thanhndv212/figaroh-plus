@@ -29,6 +29,7 @@ import math
 import numpy as np
 
 from ..utils.error_handling import ConfigurationError
+from .closed_loops import parse_closed_loops
 from .payload import parse_payload_table
 from .sessions import parse_sessions
 
@@ -198,6 +199,9 @@ def unified_to_legacy_config(robot, unified_calib_config) -> dict:
 
     # 3. Extract and validate kinematic frames
     _extract_frame_info(calib_config, robot, kinematics)
+
+    # 3a. Closed loops (#299), before anything assumes an open chain
+    calib_config["closed_loops"] = parse_closed_loops(unified_calib_config, robot.model)
 
     # 4. Extract tool frame information
     _extract_tool_info(calib_config, robot, calib_config["end_frame"])

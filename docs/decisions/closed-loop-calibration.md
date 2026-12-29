@@ -351,6 +351,22 @@ Production proceeds in four separate pull requests.
 3. parameters, selection and `structural`;
 4. report, parameter file and user documentation.
 
+*Status on 2026-12-29.* Steps 1 and 2 are written. Until step 3, a configuration
+with `closed_loops` loads its data and closes every posture, and is then refused
+by the parameter list, the fit, `calc_updated_fkm()` and optimal calibration, so
+that it can never be fitted as an open chain. Three parts of the design need the
+derivatives by the parameters and come with step 3: the check that a measured
+pose belongs to the assembly (point 9), the joint noise (point 12) and
+`closed_loops.parameters` (point 6). Their keys are unknown keys until then.
+
+*Reference posture.* The limit on singular postures is relative to the reference,
+so a reference that is itself nearly singular hides them. Loading the data warns
+when a typical posture is more than 5 times (1 / 0.2) as regular as the
+reference. The condition number at the reference cannot tell: it is 1/27 on a
+healthy platform and 1/14 on a four-bar that is almost flat. On the invented
+mechanisms a typical posture is 0.90 to 0.99 times as regular as the reference,
+and 7.5 times for that four-bar.
+
 The prototype had to work around the library in three places, which production
 must open up: `create_param_list()` takes its candidates from the open chain, the
 validation metrics call the open-chain forward kinematics directly, and `solve()`
@@ -368,8 +384,9 @@ chain. No example is affected, so no paired issue is needed.
 
 - Any real mechanism or data set.
 - Delta robots.
-- A cut tree loaded from URDF: the prototype builds its models in code.
-- Several markers, a partly measured pose, and a separate validation data file.
+- A fit of a cut tree loaded from URDF. Loading its data is tested.
+- Several markers, a partly measured pose, and the metrics of a separate
+  validation data file. Its postures are closed and checked like the others.
 - The gain per measured joint of point 13.
 - An installation of FIGAROH with Pinocchio 4.2.0: `ndcurves` had no build for it
   on 2026-12-27, so that version was tested with a placeholder for `ndcurves`.

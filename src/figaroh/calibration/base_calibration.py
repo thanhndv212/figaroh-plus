@@ -44,6 +44,12 @@ from figaroh.calibration.calibration_tools import (
     drop_calibration_parameters,
 )
 from figaroh.calibration import estimation
+from figaroh.calibration._loop_solver import LoopError
+from figaroh.calibration.closed_loops import (
+    build_solver,
+    close_postures,
+    require_open_chain,
+)
 from figaroh.calibration.config import rotation_threshold
 from figaroh.calibration.parameter import (
     BASE_TPL,
@@ -234,6 +240,9 @@ class BaseCalibration(ABC):
     #: ``noise_std`` above; read from the CSV columns ``std_x1``, ... and
     #: sliced like ``noise_rotation`` (figaroh-plus#297).
     sample_noise_std: Optional[np.ndarray] = None
+
+    # solver of kinematics.closed_loops (#299); None for an open chain
+    _loop_solver = None
 
     @handle_calibration_errors
     def __init__(self, robot, config_file: str, del_list: List[int] = None):
@@ -517,6 +526,10 @@ class BaseCalibration(ABC):
             self.calib_config = unified_to_legacy_config(
                 self.robot, unified_calib_config
             )
+            closed_loops = self.calib_config["closed_loops"]
+            self._loop_solver = (
+                build_solver(self.model, closed_loops) if closed_loops else None
+            )
 
         except FileNotFoundError:
             raise CalibrationError(f"Configuration file not found: {config_file}")
@@ -572,6 +585,7 @@ class BaseCalibration(ABC):
         else:
             q_ = q
 
+        require_open_chain(self.calib_config, "the parameter list")
         self._check_sessions()
         if estimation.settings(self.calib_config)["method"] != "structural":
             try:
@@ -850,6 +864,9 @@ class BaseCalibration(ABC):
             - Sets self.PEE_measured with processed pose measurements
             - Sets self.q_measured with corresponding joint configurations
             - Applies data filtering if self.del_list_ is specified
+            - With ``kinematics.closed_loops``, solves the passive joints of
+              ``self.q_measured``; an unusable posture is an error that names
+              its CSV row
 
         Prerequisites:
             - self._data_path must be set to valid measurement data location
@@ -892,6 +909,15 @@ class BaseCalibration(ABC):
                 self.sample_noise_std = estimation.posture_noise(
                     self.observations, self._data_path
                 )
+            regularity = None
+            if self._loop_solver is not None:
+                self.q_measured, regularity = close_postures(
+                    self._loop_solver,
+                    self.q_measured,
+                    self.observations.sample_index[self.observations.mask],
+                    self._data_path,
+                    "exclude them with del_list",
+                )
         except Exception as e:
             record_stage(self, "data", "failed", f"{type(e).__name__}: {e}")
             raise CalibrationError(f"Data loading failed: {e}")
@@ -923,24 +949,23 @@ class BaseCalibration(ABC):
                 f"{s} {np.sum(sessions == s)}"
                 for s in self.calib_config["session_labels"]
             )
-        record_stage(
-            self,
-            "data",
-            "ok",
-            detail,
-            {
-                "samples": len(self.q_measured),
-                "masked_samples": int((~self.observations.mask).sum()),
-            },
-        )
+        metrics = {
+            "samples": len(self.q_measured),
+            "masked_samples": int((~self.observations.mask).sum()),
+        }
+        if regularity is not None and len(regularity):
+            detail += "; loops closed at every posture"
+            metrics["smallest_loop_regularity"] = float(regularity.min())
+        record_stage(self, "data", "ok", detail, metrics)
 
         # If validation data path is specified in config, load it
         val_data_path = self.calib_config.get("validation_data_file")
         if val_data_path:
             try:
                 self._load_validation_data(val_data_path)
-            except (PayloadError, SessionError):
-                raise  # wrong labels are a mistake, not missing data (#294)
+            except (PayloadError, SessionError, LoopError):
+                # wrong labels or postures are a mistake, not missing data (#294)
+                raise
             except Exception as e:
                 # Don't fail calibration if validation data is unavailable
                 logger.warning("Validation data %s not loaded: %s", val_data_path, e)
@@ -982,8 +1007,16 @@ class BaseCalibration(ABC):
             self._val_frame_postures = validation_frame_postures(
                 self._val_observations, self._session_val, self.calib_config, path
             )
+            if self._loop_solver is not None:
+                self._q_val, _ = close_postures(
+                    self._loop_solver,
+                    self._q_val,
+                    self._val_observations.sample_index[self._val_observations.mask],
+                    path,
+                    "remove them from the file",
+                )
             self._val_available = True
-        except (PayloadError, SessionError):
+        except (PayloadError, SessionError, LoopError):
             raise
         except Exception as e:
             raise CalibrationError(f"Validation data loading failed: {e}")
@@ -2172,6 +2205,7 @@ class BaseCalibration(ABC):
             - Sets up logging if enabled
         """
         # Verify prerequisites
+        require_open_chain(self.calib_config, "the fit")
         if not hasattr(self, "PEE_measured"):
             raise CalibrationError("Call load_data_set() first")
         if not hasattr(self, "q_measured"):
