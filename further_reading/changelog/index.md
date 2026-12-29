@@ -12,6 +12,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 Entries for the next release are files in [`changelog.d/`](https://github.com/thanhndv212/figaroh-plus/tree/devel/changelog.d), one per change, so parallel pull requests do not conflict here. The release pull request collects them below this line with `towncrier build`; see [CONTRIBUTING](https://github.com/thanhndv212/figaroh-plus/blob/devel/CONTRIBUTING.md).
 
+### [1.6.0] - 2026-12-29
+
+Calibration of robots with closed loops (package F4, #299; release tracker
+
+## 355). A robot with a four-bar, a parallelogram or parallel legs can be
+
+calibrated from the measured poses of a marker. Three calibration bugs are fixed; two of them affected what was reported or saved, not the fit.
+
+Upgrading from 1.5.0: no configuration change is needed, and fitted values and standard deviations do not change, with one exception below. What differs:
+
+- Calibration reports show uncertainty percentages 100 times larger than in 1.5.0 for the same fit, and flag more parameters as poorly identified. The old numbers were wrong. Scripts that read `std_pctg` or `param_stddev_percentage` and multiply by 100 must stop doing so.
+- `solve(save_results=True)` now writes files for a calibration.
+- `map` and `map_cv` give other values for a robot with `EE` in a joint name.
+
+Known limitations: closed loops were tested on simulated data of invented mechanisms, not on measurements from a real robot. The result cannot be written to a URDF or a vendor file. Compliance, payloads, sessions, several markers, eye-hand calibration and the selection of postures to measure are refused with closed loops.
+
+#### Added
+
+- Calibration of robots with closed kinematic loops (#299, plan item F4). Describe the loops in `kinematics.closed_loops`: the frames that meet, the constrained axes and a reference posture. The passive joints are solved at every posture, and all estimation methods fit joint and loop-frame errors with exact derivatives. Postures that do not close, or whose measured pose does not fit the assembly, are reported by CSV row. Optional keys: `parameters` limits the candidates and `joint_noise_std` adds the noise of the measured joints. The reports show how well the loops close. A URDF cannot describe the result, so `figaroh.tools.closed_loop_export` writes the calibrated placements to a parameter file and loads them into a model. See the new page "Robots with closed loops". Open-chain results are unchanged.
+
+#### Fixed
+
+- Calibration: a joint whose name contains `EE`, such as `KNEE`, now gets the prior of its joint type. It was taken for a tool-frame parameter, so `map` and `map_cv` fitted its errors freely, without a warning (#348).
+- Calibration reports show the relative uncertainty of each parameter in percent. They showed a fraction with a `%` sign, 100 times too small, so poorly identified parameters looked well identified and were not flagged (#351). `std_pctg` and `param_stddev_percentage` now hold percentages, and NaN where the value is 0. `std_dev` is unchanged.
+- `BaseCalibration.save_results()` and `solve(save_results=True)` write the YAML, CSV and NPZ files. They only logged that there was nothing to save (#352). CSV files accept columns of different lengths, which also made saving an identification fail, and `yaml.safe_load` can read the YAML files.
+
 ### [1.5.0] - 2026-12-26
 
 Universal Robots export and backend fixes (package F3, #298; release tracker

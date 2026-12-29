@@ -64,6 +64,20 @@ What several points do and do not give (figaroh-plus#119):
 
 Decide per robot and dataset: compare held-out errors per point (the validation report lists them) with a one-point fit before adopting more points.
 
+### Closed loops
+
+`tasks.calibration.kinematics.closed_loops` describes the loops of a mechanism with passive joints. `joints.active_joints` then lists the measured joints.
+
+| Key                 | Meaning                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| `reference_posture` | `{joint: position}` where the loops nearly close                                     |
+| `loops`             | list of `{name, frame_a, frame_b, axes}`                                             |
+| `couplings`         | optional `{measured: {joint, ratio}}`, for a sensor that reads the sum of two joints |
+| `parameters`        | optional list of candidate parameter names                                           |
+| `joint_noise_std`   | optional noise of the measured joints, in rad or m                                   |
+
+See [Robots with closed loops](https://thanhndv212.github.io/figaroh-plus/concepts/closed_loops/index.md) for an example, the choice of the reference posture and the errors.
+
 Eye-hand / camera calibration now has a unified-format equivalent
 
 `base_to_ref_frame`/`ref_frame` map to `tasks.calibration.eye_hand.{camera_frame,reference_frame}` (with `eye_hand.enabled: true`) — the unified schema template (`templates/base_robot_config.yaml`) already reserved this section; `unified_to_legacy_config` just didn't read it. Fixed, so eye-hand configs like `examples/tiago/config/tiago_config_hey5.yaml` are no longer stuck in the legacy format — see [Migrating from legacy to unified format](#migrating-from-legacy-to-unified-format) below. (`free_flyer`/`kinematics.free_flying_base` had a similar wrong-key bug — the converter read `parameters.free_flyer`, a key the template never defines — fixed the same way.)

@@ -1262,6 +1262,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../concepts/closed_loops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Robots with closed loops
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../concepts/backends/" class="md-nav__link">
         
   
@@ -2755,11 +2783,15 @@ revisions validated together. Land a compatible core API before examples depend
 on it; document a minimum release or temporary commit dependency. Do not copy
 robot-specific code into core just to avoid a second PR.</p>
 <h3 id="merge-and-release-gates">Merge and release gates<a class="headerlink" href="#merge-and-release-gates" title="Permanent link">&para;</a></h3>
-<p>Required core checks are <code>Tests (core)</code>, <code>Tests (pinocchio-4.1)</code>, <code>Tests (mujoco-3.9)</code>,
-<code>Tests (mujoco-current)</code>, <code>Lint</code>, and <code>Docs</code>.
+<p>Required core checks are <code>Tests</code>, <code>Lint</code>, and <code>Docs</code>. <code>Tests</code> passes when every
+<code>Tests (&lt;profile&gt;)</code> job passes. A pull request that only adds or edits Markdown
+skips those jobs, and <code>Tests</code> passes without them; <code>ci/docs_only.sh</code> decides, and
+<code>docs/source/api/stability.md</code> counts as code because a test reads it. Pushes to
+<code>devel</code> and <code>main</code> always run the full suite.
 <code>Lint</code> runs every pre-commit hook on the full tree (the legacy debt was cleared
-in #81-#85). These names describe workflow jobs; a maintainer must select them in
-GitHub branch protection/rulesets for server-enforced merge blocking.</p>
+in #81-#85). The <code>devel-required-checks</code> ruleset enforces these three
+checks on <code>devel</code>; repository admins can bypass it. <code>main</code> is not covered until a
+release brings the <code>Tests</code> job there; add it to the ruleset after that release.</p>
 <p>Release sequence:</p>
 <ol>
 <li>Confirm the selected roadmap exit criteria and linked validation evidence on

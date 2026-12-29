@@ -82,7 +82,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#delivery-plan-review" class="md-skip">
+        <a href="#delivery-plan" class="md-skip">
           Skip to content
         </a>
       
@@ -1242,6 +1242,34 @@
     
   
     Calibration estimation methods
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/closed_loops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Robots with closed loops
   
 
     
@@ -2526,6 +2554,23 @@
   
 </li>
         
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2325-and-examples-11-with-research-issue-155-moved-from-d5-on-2026-10-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        23–#25 and examples #11, with research issue #155 (moved from D5 on 2026-10-10)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="23–#25 and examples #11, with research issue #155 (moved from D5 on 2026-10-10)">
+      <ul class="md-nav__list">
+        
           <li class="md-nav__item">
   <a href="#experimental-design-decisions-to-review-before-coding" class="md-nav__link">
     <span class="md-ellipsis">
@@ -3091,6 +3136,23 @@
   
 </li>
         
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2325-and-examples-11-with-research-issue-155-moved-from-d5-on-2026-10-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        23–#25 and examples #11, with research issue #155 (moved from D5 on 2026-10-10)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="23–#25 and examples #11, with research issue #155 (moved from D5 on 2026-10-10)">
+      <ul class="md-nav__list">
+        
           <li class="md-nav__item">
   <a href="#experimental-design-decisions-to-review-before-coding" class="md-nav__link">
     <span class="md-ellipsis">
@@ -3270,17 +3332,52 @@
   
 
 
-<h1 id="delivery-plan-review">Delivery plan review<a class="headerlink" href="#delivery-plan-review" title="Permanent link">&para;</a></h1>
-<p>The canonical proposal is maintained in <code>docs/plans/</code> and embedded below.
-It is a discussion draft; no new implementation or interface is accepted by
-its publication. The <a href="../roadmap/">roadmap</a> owns priorities and
+<h1 id="delivery-plan">Delivery plan<a class="headerlink" href="#delivery-plan" title="Permanent link">&para;</a></h1>
+<p>The active delivery plan is maintained in <code>docs/plans/</code> and embedded below, with
+its version date at the top. Listing work here does not accept its interface or
+authorize its implementation; that happens on each issue. The <a href="../roadmap/">roadmap</a> owns priorities and
 <a href="../contributing/">contributing</a> describes the current workflow.</p>
 <h2 id="identification-and-calibration-delivery-plan">Identification and calibration delivery plan<a class="headerlink" href="#identification-and-calibration-delivery-plan" title="Permanent link">&para;</a></h2>
-<p><strong>Status: Tracker setup approved; execution details under review — revision 4, 2026-10-02.
-Implementation status refreshed 2026-10-12 (after the M1 acceptance review)</strong> (see <a href="#implementation-status">implementation status</a>).
-<strong>Code-quality packages Q1–Q5, the core/examples pairing rule and the release
-order (log-Cholesky first, as 1.2.0) were added on 2026-11-12</strong> (see <a href="#code-quality-and-reliability-packages-q1q5">Q1–Q5</a>).
-Confirmed user preferences: advance calibration alongside dynamic identification;
+<p><strong>Document version: 2026-12-29</strong> · checked against core <code>devel</code> <code>ad35b48</code> and examples <code>main</code> <code>a91a6e3</code></p>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-12-29</td>
+<td>Status, diagram, path forward, rosters and register brought up to 1.5.0 and closed-loop step 2; trackers and milestones added for F4–F6, Q4 and Q5; tracker added for D8; LC1 milestones closed</td>
+</tr>
+<tr>
+<td>2026-12-26</td>
+<td>Versions 1.5.0 to 2.0.0 assigned</td>
+</tr>
+<tr>
+<td>2026-12-24</td>
+<td>Field-request packages F1–F6 added</td>
+</tr>
+<tr>
+<td>2026-11-12</td>
+<td>Code-quality packages Q1–Q5, the core/examples pairing rule and the release order (log-Cholesky first, as 1.2.0) added</td>
+</tr>
+<tr>
+<td>2026-10-12</td>
+<td>Status refreshed after the M1 acceptance review</td>
+</tr>
+<tr>
+<td>2026-10-02</td>
+<td>Revision 4: tracker setup approved</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Status:</strong> active. M1 is accepted and 1.5.0 is released; 1.6.0 is in
+release prep (see <a href="#implementation-status">implementation status</a> and
+<a href="#path-forward">path forward</a>). The scope is still revision 4 with the additions
+above. Sections marked <em>historical</em> keep their original text.</p>
+<p>Confirmed user preferences: advance calibration alongside dynamic identification;
 TIAGo mocap is the first calibration reference, with TALOS contact as the
 second consumer/regression target. The user authorized GitHub milestone/issue creation on 2026-10-02 and requested
 one-by-one delivery. Tracker setup does not accept unresolved public interfaces,
@@ -3307,6 +3404,7 @@ to describe existing code, not these proposed contracts. Existing design
 records remain authoritative for their scope; this plan does not supersede
 the modular-terms, Pinocchio-support or log-Cholesky decisions.</p>
 <h3 id="evidence-motivating-the-plan">Evidence motivating the plan<a class="headerlink" href="#evidence-motivating-the-plan" title="Permanent link">&para;</a></h3>
+<p><em>Historical: observations of 2026-10-02. The packages they led to have cleared.</em></p>
 <table>
 <thead>
 <tr>
@@ -3351,7 +3449,7 @@ the modular-terms, Pinocchio-support or log-Cholesky decisions.</p>
 </table>
 <p>Sources: core issues #20/#22–#25/#30/#32, core PR #31, examples issues</p>
 <h2 id="111214-and-pr-13-merged-2026-10-08-the-examples-dynamic-report-and-supplemental">11/#12/#14 and PR #13 (merged 2026-10-08). The examples dynamic report and supplemental<a class="headerlink" href="#111214-and-pr-13-merged-2026-10-08-the-examples-dynamic-report-and-supplemental" title="Permanent link">&para;</a></h2>
-<p>analysis are still local additions on the PR branch. Reports include failed
+<p>analysis were local additions on the PR branch at that date. Reports include failed
 solver statuses and preprocessing limitations; they are not scientific go
 approval. Current issue/PR status must be checked when work starts.</p>
 <h3 id="ownership-within-the-current-repositories">Ownership within the current repositories<a class="headerlink" href="#ownership-within-the-current-repositories" title="Permanent link">&para;</a></h3>
@@ -3360,24 +3458,34 @@ approval. Current issue/PR status must be checked when work starts.</p>
 <tr>
 <th>Concern</th>
 <th>Existing owner</th>
-<th>Proposed change boundary</th>
+<th>Change boundary</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Dynamics preprocessing and regression</td>
-<td><code>figaroh/identification/{identification_tools,base_identification,parameter}.py</code> and <code>tools/regressor.py</code></td>
+<td><code>identification/{identification_tools,base_identification,parameter}.py</code> and <code>tools/regressor.py</code></td>
 <td>Fix numerical contracts and expose diagnostics through existing workflow</td>
 </tr>
 <tr>
-<td>Physical checks, projection, reconstruction</td>
-<td><code>identification/{physical_consistency,reconstruction}.py</code></td>
-<td>Keep distinct operations; add a research constrained-fit comparator before production design</td>
+<td>Physical checks, projection, reconstruction, physical fit</td>
+<td><code>identification/{physical_consistency,reconstruction,physical_fit,log_cholesky_fit,inertial_parameterization,selection}.py</code></td>
+<td>Keep distinct operations; <code>direct</code> is the default physical fit and <code>log_cholesky</code> is opt-in</td>
 </tr>
 <tr>
 <td>Geometric preprocessing/solving</td>
-<td><code>calibration/{base_calibration,calibration_tools,data_loader,config}.py</code></td>
+<td><code>calibration/{base_calibration,calibration_tools,data_loader,config,estimation,payload,sessions}.py</code></td>
 <td>Fix proven problems; retain frame conventions and existing subclasses</td>
+</tr>
+<tr>
+<td>Closed kinematic loops</td>
+<td><code>calibration/closed_loops.py</code>, <code>calibration/closed_loop_kinematics.py</code>, <code>calibration/_loop_solver.py</code> (internal)</td>
+<td>Every estimation method fits closed loops; <code>tools/closed_loop_export.py</code> writes the parameter file; see <a href="#field-request-packages-f1f6">F4</a></td>
+</tr>
+<tr>
+<td>Typed data contract</td>
+<td><code>data/{trajectory,observations,protocol,source}.py</code>, <code>tools/stages.py</code></td>
+<td>Additive; dictionary interfaces remain</td>
 </tr>
 <tr>
 <td>Export and export verification</td>
@@ -3411,12 +3519,12 @@ approval. Current issue/PR status must be checked when work starts.</p>
 </tr>
 </tbody>
 </table>
-<p>No <code>TrajectoryData</code> class was found in the current source audit. A typed data
-contract is a proposal, not an existing API. First inventory existing
-trajectory dictionaries and calibration measurement structures. Extend those
-or introduce one narrow type only after an ADR demonstrates two consumers,
-conversion rules and backward-compatible adapters. Keep dynamic trajectory
-samples and geometric pose/contact observations as separate payloads.</p>
+<p>The typed data contract was delivered by W3 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/54">#54</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/55">#55</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/131">#131</a>):
+<code>TrajectoryData</code> holds dynamic samples and <code>PoseObservations</code> holds geometric
+observations, as separate payloads, and <code>StageResult</code> records a result stage.
+The <a href="https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/data-result-contract.md">decision record</a> owns the
+contract. Typed workflow results and configuration are not part of it; they are
+Q4.2, planned for 1.7.0 with F5.</p>
 <h3 id="dependency-structure">Dependency structure<a class="headerlink" href="#dependency-structure" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>flowchart TD
     R["Scope and contract review"]
@@ -3435,27 +3543,27 @@ samples and geometric pose/contact observations as separate payloads.</p>
     C2["&lt;b&gt;C2: Calibration truth/holdout&lt;/b&gt; · #44 ✅&lt;br/&gt;✓ #101 #102 #105 #110 #113&lt;br/&gt;✓ ex#26 ex#27 ex#67"]
     C3["&lt;b&gt;C3: Geometric export&lt;/b&gt; · #45 ✅&lt;br/&gt;✓ #62 #111 #114 #123&lt;br/&gt;✓ ex#28"]
     C4["&lt;b&gt;C4: Calibration reference&lt;/b&gt; · #46 ✅&lt;br/&gt;✓ #97 #98 #99 #119 #120&lt;br/&gt;✓ ex#29"]
-    C5["&lt;b&gt;C5: Calibration studies&lt;/b&gt; · #167&lt;br/&gt;✓ ex#96–ex#101 ex#70 ex#71 ex#172&lt;br/&gt;✓ data ex#104–ex#114&lt;br/&gt;✓ accepted 2026-10-26"]
-    D8["&lt;b&gt;D8: Identification studies&lt;/b&gt; (research)&lt;br/&gt;#157–#161"]
+    C5["&lt;b&gt;C5: Calibration studies&lt;/b&gt; · #167 ✅&lt;br/&gt;✓ ex#96–ex#101 ex#70 ex#71 ex#172&lt;br/&gt;✓ data ex#104–ex#114&lt;br/&gt;accepted 2026-10-26"]
+    D8["&lt;b&gt;D8: Identification studies&lt;/b&gt; (research) · #345&lt;br/&gt;open: #157–#161 ex#115&lt;br/&gt;no version"]
     S1["&lt;b&gt;S1: Minimum reporting contract&lt;/b&gt; · #47 ✅&lt;br/&gt;✓ #63 #70 #100 #103&lt;br/&gt;✓ ex#30 ex#36"]
     U1["&lt;b&gt;U1: Onboarding acceptance&lt;/b&gt; · #51 ✅&lt;br/&gt;✓ #66&lt;br/&gt;✓ ex#33"]
     A["M1 acceptance review ✅"]
-    S2["&lt;b&gt;S2: Sensitivity/uncertainty&lt;/b&gt; · #48&lt;br/&gt;✓ #107&lt;br/&gt;open: #64 ex#31"]
-    S3["&lt;b&gt;S3: Improved experiment design&lt;/b&gt; · #49&lt;br/&gt;#65 #90&lt;br/&gt;ex#32"]
-    S4["&lt;b&gt;S4: Selective composition&lt;/b&gt; · #52&lt;br/&gt;#67"]
-    B1["&lt;b&gt;B1: Backend parity&lt;/b&gt; · #53&lt;br/&gt;#68&lt;br/&gt;ex#34"]
-    LC1["&lt;b&gt;LC1: Log-Cholesky production&lt;/b&gt; · #20&lt;br/&gt;✓ #155 (go) #23 #24 #25 #234&lt;br/&gt;✓ ex#11&lt;br/&gt;✓ released 1.2.0, 2026-11-13"]
-    Q1["&lt;b&gt;Q1: Correctness fixes&lt;/b&gt;&lt;br/&gt;planned, no tracker"]
-    Q2["&lt;b&gt;Q2: Fail loudly&lt;/b&gt;&lt;br/&gt;planned, no tracker"]
-    Q3["&lt;b&gt;Q3: Tooling&lt;/b&gt;&lt;br/&gt;planned, no tracker"]
-    Q4["&lt;b&gt;Q4: Structure and performance&lt;/b&gt;&lt;br/&gt;planned, no tracker"]
-    Q5["&lt;b&gt;Q5: Breaking removals&lt;/b&gt;&lt;br/&gt;planned, no tracker"]
-    F1["&lt;b&gt;F1: Integration API crash&lt;/b&gt;&lt;br/&gt;#300"]
-    F2["&lt;b&gt;F2: Calibration from real measurements&lt;/b&gt;&lt;br/&gt;#293–#297"]
-    F3["&lt;b&gt;F3: UR kinematics export&lt;/b&gt;&lt;br/&gt;#298"]
-    F4["&lt;b&gt;F4: Closed loops&lt;/b&gt; (research)&lt;br/&gt;#299"]
-    F5["&lt;b&gt;F5: Script API and result file&lt;/b&gt;&lt;br/&gt;#301 #302"]
-    F6["&lt;b&gt;F6: Load identification&lt;/b&gt;&lt;br/&gt;#303 #304"]
+    S2["&lt;b&gt;S2: Sensitivity/uncertainty&lt;/b&gt; · #48&lt;br/&gt;✓ #107&lt;br/&gt;open: #64 ex#31&lt;br/&gt;1.9.0"]
+    S3["&lt;b&gt;S3: Improved experiment design&lt;/b&gt; · #49&lt;br/&gt;✓ #90&lt;br/&gt;open: #65 ex#32&lt;br/&gt;1.9.0"]
+    S4["&lt;b&gt;S4: Selective composition&lt;/b&gt; · #52&lt;br/&gt;open: #67&lt;br/&gt;1.8.0"]
+    B1["&lt;b&gt;B1: Backend parity&lt;/b&gt; · #53&lt;br/&gt;open: #68 ex#34&lt;br/&gt;2.0.0"]
+    LC1["&lt;b&gt;LC1: Log-Cholesky production&lt;/b&gt; · #20 ✅&lt;br/&gt;✓ #155 (go) #23 #24 #25 #234&lt;br/&gt;✓ ex#11&lt;br/&gt;released 1.2.0, 2026-11-13"]
+    Q1["&lt;b&gt;Q1: Correctness fixes&lt;/b&gt; ✅&lt;br/&gt;✓ #245 #247 #249 #253&lt;br/&gt;✓ ex#184 ex#185&lt;br/&gt;released 1.2.1, 1.3.0"]
+    Q2["&lt;b&gt;Q2: Fail loudly&lt;/b&gt; ✅&lt;br/&gt;✓ #262 #264 #266 #267 #269&lt;br/&gt;✓ ex#190 ex#193 ex#194&lt;br/&gt;open: #237 (waits on ex#182)&lt;br/&gt;released 1.3.0"]
+    Q3["&lt;b&gt;Q3: Tooling&lt;/b&gt; ✅&lt;br/&gt;✓ #254 #258 #259 #274&lt;br/&gt;✓ ex#186 ex#188&lt;br/&gt;released 1.3.0"]
+    Q4["&lt;b&gt;Q4: Structure and performance&lt;/b&gt; · #340&lt;br/&gt;Q4.1–Q4.2: 1.7.0&lt;br/&gt;Q4.3–Q4.4: 1.9.0"]
+    Q5["&lt;b&gt;Q5: Breaking removals&lt;/b&gt; · #341&lt;br/&gt;2.0.0"]
+    F1["&lt;b&gt;F1: Integration API crash&lt;/b&gt; ✅&lt;br/&gt;✓ #300&lt;br/&gt;released 1.3.2"]
+    F2["&lt;b&gt;F2: Calibration from real measurements&lt;/b&gt; ✅&lt;br/&gt;✓ #293–#297&lt;br/&gt;released 1.4.0"]
+    F3["&lt;b&gt;F3: UR kinematics export&lt;/b&gt; ✅&lt;br/&gt;✓ #298 ex#211&lt;br/&gt;released 1.5.0"]
+    F4["&lt;b&gt;F4: Closed loops&lt;/b&gt; · #337&lt;br/&gt;✓ #299&lt;br/&gt;releasing in 1.6.0"]
+    F5["&lt;b&gt;F5: Script API and result file&lt;/b&gt; · #338&lt;br/&gt;open: #302, then #301&lt;br/&gt;1.7.0"]
+    F6["&lt;b&gt;F6: Load identification&lt;/b&gt; · #339&lt;br/&gt;open: #303 #304&lt;br/&gt;1.8.0"]
 
     R --&gt; W1
     R --&gt; W2
@@ -3505,24 +3613,26 @@ samples and geometric pose/contact observations as separate payloads.</p>
     F6 -. possible second consumer .-&gt; S4
 
     classDef cleared fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
-    classDef ready fill:#fff3cd,stroke:#b8860b,color:#5c4400
-    class R,W1,W2,W3,W4,D1,D2,C1,C2,C3,S1,D6,C4,D3,D4,D5,D7,U1,A cleared
-    class LC1 active
     classDef active fill:#fff3cd,stroke:#b8860b,stroke-width:3px,stroke-dasharray:6 3,color:#5c4400
+    classDef unblocked fill:#fff3cd,stroke:#b8860b,color:#5c4400
+    class R,W1,W2,W3,W4,D1,D2,D3,D4,D5,D6,D7,C1,C2,C3,C4,C5,S1,U1,A,LC1,Q1,Q2,Q3,F1,F2,F3 cleared
+    class F4 active
+    class S2,S4,B1,D8,Q4,F5,F6 unblocked
 </code></pre></div>
-<p>Legend: <strong>green ✅ = tracker cleared</strong> (closure record confirmed); <strong>amber =
-ready</strong>, all prerequisites cleared (dashed amber border = work in progress or
-in review); uncoloured = blocked on an upstream package.
-Each box lists its tracker number, then the issues in its milestone (core
-first, then <code>ex#</code> = figaroh-examples). Issues marked ✓ are closed; unmarked
-issues are open. Two open examples issues have no package yet: ex#70 (TIAGo
-suspension real-data fit) and ex#71 (TIAGo backlash surface); both are
-research examples outside M1. Q1–Q5 (added 2026-11-12) are planned packages without
-trackers; their rosters are in
-<a href="#code-quality-and-reliability-packages-q1q5">Code-quality and reliability packages</a>.</p>
+<p>Legend (2026-12-29): <strong>green ✅ = done</strong>: the tracker is cleared, or, for
+Q1–Q3 and F1–F3, which have release trackers only, the work is released (Q2 keeps
+one open follow-up, #237);
+<strong>dashed amber = in progress</strong>; <strong>amber = unblocked</strong>, all solid-arrow
+prerequisites met, not started or only partly done; uncoloured = blocked on an
+upstream package. A version in an unfinished box is the planned release.
+Each box lists its tracker number, then its issues (core first, then <code>ex#</code> =
+figaroh-examples). Issues marked ✓ are closed; those after "open:" are not.
+Rosters of Q1–Q5 and F1–F6 are in
+<a href="#code-quality-and-reliability-packages-q1q5">code-quality packages</a> and
+<a href="#field-request-packages-f1f6">field requests</a>.</p>
 <h4 id="implementation-status">Implementation status<a class="headerlink" href="#implementation-status" title="Permanent link">&para;</a></h4>
-<p>Status as of 2026-10-12 (C5 row 2026-10-29), taken from the GitHub trackers. The trackers stay
-authoritative; refresh this table when a tracker closes.</p>
+<p>Status as of 2026-12-29, taken from the GitHub trackers. The trackers stay
+authoritative; refresh this table and the document version when a tracker closes.</p>
 <table>
 <thead>
 <tr>
@@ -3618,10 +3728,10 @@ authoritative; refresh this table when a tracker closes.</p>
 <td>examples #29 by examples #88 (<code>reference_run.py</code>); #119 by #141 (core support; TIAGo protocol keeps one marker); #120 by #140 + examples #87 (<code>map</code> replaces the coefficient); #97–#99 by #127, #137, #139 + examples #86; accepted on core <code>c80b5fc</code> + examples <code>88e2fc2</code>. Held-out marker RMSE 3.8–4.2 mm; export parity ≤ 2.1e-12 m</td>
 </tr>
 <tr>
-<td>S2 uncertainty</td>
-<td>In progress (M2)</td>
+<td>S2 uncertainty (M2)</td>
+<td>Partly done; planned for 1.9.0</td>
 <td>—</td>
-<td>core #107 calibration standard errors fixed; #64 open</td>
+<td>Core #107, calibration standard errors, fixed in 0.6.0. Open: core #64, examples #31</td>
 </tr>
 <tr>
 <td><strong>U1</strong> onboarding</td>
@@ -3645,7 +3755,7 @@ authoritative; refresh this table when a tracker closes.</p>
 <td><strong>C5</strong> calibration studies (M2)</td>
 <td>✅ <strong>Cleared</strong></td>
 <td>2026-10-26</td>
-<td>Phases 0–3 done: studies examples #96–#101, #71, #70 and data #104–#114 (last, #112 by examples PR #171, 2026-10-25). Suspension (#70) has no run record (requirement 6), accepted as a disclosed limit. TALOS motion capture examples #172 (on data #114) done 2026-10-26 by examples PR #173. Closing review accepted on #167 the same day. Follow-ups core #204, #205, #215 and #217 are fixed on <code>devel</code></td>
+<td>Phases 0–3 done: studies examples #96–#101, #71, #70 and data #104–#114 (last, #112 by examples PR #171, 2026-10-25). Suspension (#70) has no run record (requirement 6), accepted as a disclosed limit. TALOS motion capture examples #172 (on data #114) done 2026-10-26 by examples PR #173. Closing review accepted on #167 the same day. Follow-ups core #204, #205, #215 and #217 were released in 1.1.0</td>
 </tr>
 <tr>
 <td>LC1 log-Cholesky production</td>
@@ -3654,34 +3764,94 @@ authoritative; refresh this table when a tracker closes.</p>
 <td>Go gate #155 recorded go (closed 2026-11-05); #23, #24, #25 and the follow-up fix #234 are closed and on <code>devel</code>; examples #11 is closed. Released as 1.2.0 on 2026-11-13 (#240, examples tag <code>v1.2.0</code>). Tracker #20 closed 2026-11-13</td>
 </tr>
 <tr>
-<td>S3, B1</td>
-<td>Blocked</td>
+<td>S3 experiment design (M2)</td>
+<td>Blocked on S2; planned for 1.9.0</td>
 <td>—</td>
-<td>S3 and B1 wait on S2 and M1 acceptance</td>
+<td>Core #90 (<code>Detmax</code>) fixed in 1.1.0. Open: core #65, examples #32</td>
 </tr>
 <tr>
 <td>S4 composition (M2)</td>
-<td>Blocked</td>
+<td>Unblocked; planned for 1.8.0</td>
 <td>—</td>
-<td>W3 cleared; still waits on accepted M1 references</td>
+<td>W3 and the M1 references are accepted. Open: core #67. Contracts are designed with Q4.2 in 1.7.0</td>
 </tr>
 <tr>
-<td>Q1 correctness, Q2 fail loudly, Q3 tooling (row 2026-12-26)</td>
-<td>Released in 1.3.0 (Q1.1 in 1.2.1)</td>
+<td>B1 backend parity (M3)</td>
+<td>Unblocked; planned for 2.0.0</td>
+<td>—</td>
+<td>Open: core #68, examples #34. The MuJoCo bugs <a href="https://github.com/thanhndv212/figaroh-plus/issues/312">#312</a> and <a href="https://github.com/thanhndv212/figaroh-plus/issues/313">#313</a> were fixed in 1.5.0, outside this package</td>
+</tr>
+<tr>
+<td><strong>Q1</strong> correctness</td>
+<td>✅ <strong>Released</strong> in 1.2.1 (Q1.1) and 1.3.0</td>
 <td>2026-12-13</td>
-<td>Core work done. Core <a href="https://github.com/thanhndv212/figaroh-plus/issues/266">#266</a> (Q2.4) and <a href="https://github.com/thanhndv212/figaroh-plus/issues/267">#267</a> (Q2.3) closed on 2026-12-26 with <a href="https://github.com/thanhndv212/figaroh-examples/issues/193">examples #193</a> and <a href="https://github.com/thanhndv212/figaroh-examples/issues/194">examples #194</a>, and tracker <a href="https://github.com/thanhndv212/figaroh-plus/issues/279">#279</a> with them. Core <a href="https://github.com/thanhndv212/figaroh-plus/issues/237">#237</a> (Q2.6) stays open until <a href="https://github.com/thanhndv212/figaroh-examples/issues/182">examples #182</a>, a study without a version</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/245">#245</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/247">#247</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/249">#249</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/253">#253</a> closed</td>
 </tr>
 <tr>
-<td>Q4 structure/performance, Q5 removals</td>
-<td>Planned (2026-11-12)</td>
-<td>—</td>
-<td>Q4.1–Q4.2 in 1.7.0 with F5, Q4.3–Q4.4 in 1.9.0; Q5 waits on Q4 (2.0.0)</td>
+<td><strong>Q2</strong> fail loudly</td>
+<td>✅ <strong>Released</strong> in 1.3.0</td>
+<td>2026-12-13</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/262">#262</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/264">#264</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/269">#269</a> closed; <a href="https://github.com/thanhndv212/figaroh-plus/issues/266">#266</a> and <a href="https://github.com/thanhndv212/figaroh-plus/issues/267">#267</a> closed 2026-12-26 with <a href="https://github.com/thanhndv212/figaroh-examples/issues/193">examples #193</a> and <a href="https://github.com/thanhndv212/figaroh-examples/issues/194">examples #194</a>. <a href="https://github.com/thanhndv212/figaroh-plus/issues/237">#237</a> (Q2.6) stays open until <a href="https://github.com/thanhndv212/figaroh-examples/issues/182">examples #182</a>, a study without a version</td>
 </tr>
 <tr>
-<td>F1–F6 field requests (row 2026-12-24)</td>
-<td>F1 released in 1.3.2; F2 released in 1.4.0 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/317">tracker #317</a>); F3 merged, releasing in 1.5.0 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/329">tracker #329</a>); F4 to F6 planned for 1.6.0 to 1.8.0</td>
+<td><strong>Q3</strong> tooling</td>
+<td>✅ <strong>Released</strong> in 1.3.0</td>
+<td>2026-12-13</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/254">#254</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/258">#258</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/259">#259</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/274">#274</a> closed</td>
+</tr>
+<tr>
+<td>Q4 structure/performance (<a href="https://github.com/thanhndv212/figaroh-plus/issues/340">tracker #340</a>)</td>
+<td>Unblocked; Q4.1–Q4.2 in 1.7.0 with F5, Q4.3–Q4.4 in 1.9.0</td>
 <td>—</td>
-<td>#293–#304 in posted order, with #300 first; see <a href="#field-request-packages-f1f6">F1–F6</a></td>
+<td>No issues opened yet. Q4.2 needs an ADR</td>
+</tr>
+<tr>
+<td>Q5 removals (<a href="https://github.com/thanhndv212/figaroh-plus/issues/341">tracker #341</a>)</td>
+<td>Blocked on Q4; planned for 2.0.0</td>
+<td>—</td>
+<td>Its deprecation warnings have been out since 1.3.0</td>
+</tr>
+<tr>
+<td><strong>F1</strong> integration API crash</td>
+<td>✅ <strong>Released</strong> in 1.3.2 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/307">tracker #307</a>)</td>
+<td>2026-12-25</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/300">#300</a> by <a href="https://github.com/thanhndv212/figaroh-plus/pull/306">PR #306</a></td>
+</tr>
+<tr>
+<td><strong>F2</strong> calibration from real measurements</td>
+<td>✅ <strong>Released</strong> in 1.4.0 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/317">tracker #317</a>)</td>
+<td>2026-12-26</td>
+<td>#293–#297 by PRs #309, #311, #314, #315 and #316</td>
+</tr>
+<tr>
+<td><strong>F3</strong> UR kinematics export</td>
+<td>✅ <strong>Released</strong> in 1.5.0 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/329">tracker #329</a>)</td>
+<td>2026-12-26</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/298">#298</a> by <a href="https://github.com/thanhndv212/figaroh-plus/pull/325">PR #325</a>, <a href="https://github.com/thanhndv212/figaroh-examples/issues/211">examples #211</a></td>
+</tr>
+<tr>
+<td>F4 closed loops (<a href="https://github.com/thanhndv212/figaroh-plus/issues/337">tracker #337</a>)</td>
+<td><strong>Merged</strong>, releasing in 1.6.0 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/355">tracker #355</a>)</td>
+<td>—</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/299">#299</a>: design (<a href="https://github.com/thanhndv212/figaroh-plus/pull/333">PR #333</a>), prototype and go decision (<a href="https://github.com/thanhndv212/figaroh-plus/pull/334">PR #334</a>), production steps 1 (<a href="https://github.com/thanhndv212/figaroh-plus/pull/335">PR #335</a>), 2 (<a href="https://github.com/thanhndv212/figaroh-plus/pull/336">PR #336</a>), 3 (<a href="https://github.com/thanhndv212/figaroh-plus/pull/347">PR #347</a>) and 4 (<a href="https://github.com/thanhndv212/figaroh-plus/pull/350">PR #350</a>), merged 2026-12-28 and 2026-12-29. The tracker stays open for the evidence review</td>
+</tr>
+<tr>
+<td>F5 script API and result file (<a href="https://github.com/thanhndv212/figaroh-plus/issues/338">tracker #338</a>)</td>
+<td>Unblocked; planned for 1.7.0</td>
+<td>—</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/302">#302</a>, then <a href="https://github.com/thanhndv212/figaroh-plus/issues/301">#301</a></td>
+</tr>
+<tr>
+<td>F6 load identification (<a href="https://github.com/thanhndv212/figaroh-plus/issues/339">tracker #339</a>)</td>
+<td>Unblocked; planned for 1.8.0</td>
+<td>—</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/303">#303</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/304">#304</a></td>
+</tr>
+<tr>
+<td>D8 identification studies (research, <a href="https://github.com/thanhndv212/figaroh-plus/issues/345">tracker #345</a>)</td>
+<td>Open, no version</td>
+<td>—</td>
+<td>Core #157–#161, examples #115</td>
 </tr>
 </tbody>
 </table>
@@ -3710,18 +3880,63 @@ tag, because pairing started at 0.6.0.</p>
 W1, D2, C1 and W4 ones) are closed and the stale D1 counter was refreshed (#183, H-2). The
 stale <code>status:blocked</code> labels on core #61 and tracker #42, and on examples #23,
 were resolved when D7 cleared.</p>
-<p>Log-Cholesky #30 can use the independent analytic core fixture. D1 is fixed
-(#69, merged 2026-10-02) and the D2 audits are complete, so real-dataset work
-can start with D3. Inertial export
-can be tested with known feasible parameters independently of solver success.
-Calibration need not wait for dynamic optimization, but changes to shared
-export/report code require paired regression coverage and serial integration.</p>
 <h4 id="path-forward">Path forward<a class="headerlink" href="#path-forward" title="Permanent link">&para;</a></h4>
-<p>Status as of 2026-10-12. The trackers stay authoritative.</p>
-<p><strong>Critical path (M1 acceptance).</strong> D7 cleared on 2026-10-10 (steps 1–6
-below, kept as its record) and U1 on 2026-10-11 (step 7); the M1 acceptance
-review (step 8) was completed on 2026-10-12. Steps 9–12 are what remains
-before 1.0.0.</p>
+<p>Status as of 2026-12-29. The trackers and the
+<a href="../roadmap/">release plan</a> stay authoritative.</p>
+<table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Release</th>
+<th>Work</th>
+<th>State</th>
+<th>Next action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>1.6.0</td>
+<td>F4 closed loops, <a href="https://github.com/thanhndv212/figaroh-plus/issues/299">#299</a></td>
+<td>Merged; release prep (<a href="https://github.com/thanhndv212/figaroh-plus/issues/355">tracker #355</a>)</td>
+<td>Release 1.6.0</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1.7.0</td>
+<td>F5 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/302">#302</a>, then <a href="https://github.com/thanhndv212/figaroh-plus/issues/301">#301</a>) with Q4.1 and Q4.2</td>
+<td>Unblocked</td>
+<td>ADR for the result file and typed results, designed with S4</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1.8.0</td>
+<td>F6 (<a href="https://github.com/thanhndv212/figaroh-plus/issues/303">#303</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/304">#304</a>) with S4 (core #67)</td>
+<td>Unblocked</td>
+<td>Shared single-body regressor; pairing check</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1.9.0</td>
+<td>S2 (core #64, examples #31), then S3 (core #65, examples #32); Q4.3, Q4.4</td>
+<td>S2 unblocked, S3 waits on S2</td>
+<td>S2 benchmark on both reference workflows</td>
+</tr>
+<tr>
+<td>5</td>
+<td>2.0.0</td>
+<td>Q5 and B1 (core #68, examples #34)</td>
+<td>Q5 waits on Q4</td>
+<td>Backend capability audit</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Without a version.</strong> D8 (core #157–#161, examples #115); <a href="https://github.com/thanhndv212/figaroh-examples/issues/182">examples #182</a>, a plausible
+TIAGo physical fit, which closes core #237; <a href="https://github.com/thanhndv212/figaroh-examples/issues/126">examples #126</a>, the TIAGo effort scale;
+<a href="https://github.com/thanhndv212/figaroh-examples/issues/179">examples #179</a>, the TIAGo Pro Detmax selection; <a href="https://github.com/thanhndv212/figaroh-examples/issues/207">examples #207</a>, verification of the TALOS
+single-chain exports.</p>
+<p><strong>Completed: critical path to M1 and 1.0.0.</strong> Kept as a record. M1 was accepted
+and 1.0.0 released on 2026-10-12.</p>
 <table>
 <thead>
 <tr>
@@ -3789,26 +4004,23 @@ before 1.0.0.</p>
 <tr>
 <td>10</td>
 <td>Public API and stability: core #184</td>
-<td>open</td>
-<td>Declare the 1.0 public API</td>
+<td><strong>done</strong> (2026-10-12)</td>
+<td>The 1.0 public API is declared</td>
 </tr>
 <tr>
 <td>11</td>
 <td>Deprecation removals: core #185 + examples #125</td>
-<td>open</td>
-<td>Remove deprecated features batched into 1.0</td>
+<td><strong>done</strong> (2026-10-12)</td>
+<td>Deprecated features batched into 1.0 are removed</td>
 </tr>
 <tr>
 <td>12</td>
 <td>RC procedure: core #186</td>
-<td>open</td>
-<td>Release candidate, soak, then <code>1.0.0</code></td>
+<td><strong>done</strong> (2026-10-12)</td>
+<td>Procedure added; the maintainer waived the release candidate for 1.0.0 (#192)</td>
 </tr>
 </tbody>
 </table>
-<p><strong>After M1 acceptance (M2/M3):</strong> S2 sensitivity (core #64, examples #31), then S3
-experiment design (core #65, #90, examples #32), S4 composition (core #67) and
-B1 backend parity (core #68, examples #34).</p>
 <p><strong>Found along the way (unscheduled, <code>delivery</code> label, no package).</strong> These did not
 block D7. Both were fixed by PR #174 (merged 2026-10-11) and released in 0.7.0.</p>
 <table>
@@ -3833,7 +4045,8 @@ block D7. Both were fixed by PR #174 (merged 2026-10-11) and released in 0.7.0.<
 </tbody>
 </table>
 <p><strong>Identification study expansion (package D8, research, <code>status:planned</code>, outside
-baseline M1).</strong> D8 groups core #157–#161 and examples #115 under milestone D8 (no tracker yet).
+baseline M1).</strong> D8 groups core #157–#161 and examples #115 under milestone D8
+(tracker core #345).
 Each extends the D4 physical comparison and none changes the baseline:</p>
 <table>
 <thead>
@@ -3843,10 +4056,6 @@ Each extends the D4 physical comparison and none changes the baseline:</p>
 </tr>
 </thead>
 <tbody>
-<tr>
-<td>core #155</td>
-<td>Change the log-Cholesky fitting method for reliable termination (belongs to LC1 as its go gate, not D8; <code>delivery</code>)</td>
-</tr>
 <tr>
 <td>core #157</td>
 <td>Geometric (log-det) regularization for the physical direct fit</td>
@@ -3871,16 +4080,12 @@ Each extends the D4 physical comparison and none changes the baseline:</p>
 <td>examples #115</td>
 <td>TX40: trace the identification CSVs to the original recording and ship the author's 2021 reference identification (data for #160 and the D4 comparison)</td>
 </tr>
-<tr>
-<td>examples #70, #71</td>
-<td>TIAGo suspension and backlash research examples; now Phase 3 of C5 (below)</td>
-</tr>
 </tbody>
 </table>
 <p><strong>Calibration study expansion (package C5, tracker core #167, accepted 2026-10-26).</strong> The
 <a href="https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/plans/calibration-studies-plan.md">calibration studies plan</a> (proposed 2026-10-09)
-brings further studies to the TIAGo motion-capture standard. Phase 0 first,
-because every study uses its tools:</p>
+brought every calibration study to the TIAGo motion-capture standard, starting
+with Phase 0 because every study uses its tools:</p>
 <table>
 <thead>
 <tr>
@@ -3933,8 +4138,8 @@ because every study uses its tools:</p>
 </tbody>
 </table>
 <p>C5 is separate from M1: no study depends on D7, and the TIAGo motion-capture
-reference numbers are its regression check. Phase 2 needs the original 2023
-recordings from the maintainer.</p>
+reference numbers are its regression check. Outcomes, disclosed limits and later
+work are in the studies plan.</p>
 <h3 id="work-package-milestones-and-pr-boundaries">Work-package milestones and PR boundaries<a class="headerlink" href="#work-package-milestones-and-pr-boundaries" title="Permanent link">&para;</a></h3>
 <h4 id="work-package-milestone-rules">Work-package milestone rules<a class="headerlink" href="#work-package-milestone-rules" title="Permanent link">&para;</a></h4>
 <p>Each work package is a <strong>delivery milestone</strong> beneath a roadmap outcome M0–M3.
@@ -3967,9 +4172,11 @@ to clear a package. Cross-repository milestones need one canonical roster
 GitHub milestone views do not provide a combined closure record.</p>
 <p>D5 is a separate research milestone, cleared on 2026-10-10 with #22 (revise) and</p>
 <h2 id="30-no-go-it-was-never-required-for-the-supported-baseline-m1-scope-the">30 (no-go); it was never required for the supported baseline M1 scope. The<a class="headerlink" href="#30-no-go-it-was-never-required-for-the-supported-baseline-m1-scope-the" title="Permanent link">&para;</a></h2>
-<p>method-change revision #155 moved to LC1 as its go gate. Promoting the nonlinear
-path adds #155 and #23–#25 to that path's reviewed roster; none are silently treated as completed by D7. Basic acquisition/design
-guidance is part of U1; S3 is the later algorithmic improvement milestone.</p>
+<p>method-change revision #155 moved to LC1 as its go gate, recorded go, and LC1
+was released in 1.2.0. Promoting the nonlinear path added #155 and #23–#25 to
+that path's reviewed roster; none were silently treated as completed by D7.
+Basic acquisition/design guidance is part of U1; S3 is the later algorithmic
+improvement milestone.</p>
 <table>
 <thead>
 <tr>
@@ -4034,7 +4241,7 @@ guidance is part of U1; S3 is the later algorithmic improvement milestone.</p>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/40">D5</a></td>
 <td>M1.2 optional nonlinear research</td>
 <td>Convergence/scaling revision</td>
-<td>Core #22 (revise), #30 (no-go); cleared 2026-10-10, #155 moved to LC1</td>
+<td>Core #22 (revise), #30 (no-go); cleared 2026-10-10, #155 moved to LC1 and recorded go</td>
 <td>Objective/gradient histories, scaling/bounds/prior ablations, multiple starts and justified budget; preserve earlier protocol; the #30 go gates, carried unchanged into #155, govern go</td>
 </tr>
 <tr>
@@ -4134,14 +4341,16 @@ guidance is part of U1; S3 is the later algorithmic improvement milestone.</p>
 <h2 id="111214-if-one-package-contains-independent-defects-split-them-into">11/#12/#14. If one package contains independent defects, split them into<a class="headerlink" href="#111214-if-one-package-contains-independent-defects-split-them-into" title="Permanent link">&para;</a></h2>
 <p>individual issues/PRs rather than closing a broad issue with partial evidence.</p>
 <h3 id="code-quality-and-reliability-packages-q1q5">Code-quality and reliability packages (Q1–Q5)<a class="headerlink" href="#code-quality-and-reliability-packages-q1q5" title="Permanent link">&para;</a></h3>
-<p><strong>Status: proposed 2026-11-12; scope, pairing and release order decided by the
-maintainer the same day</strong> (see <a href="#maintainer-decisions-2026-11-12">decisions</a>).
-No tracker, milestone or issue exists yet, and nothing in this section
-authorizes a merge. The packages come from a codebase review of <code>devel</code>
-at <code>21994ed</code> (local baseline in <code>figaroh-dev</code>, Python 3.12: 1155 passed,
-6 skipped, 1 environmental failure in <code>test_meshes_exist</code>). That count is
-dated evidence, not a claim about hosted CI.</p>
+<p><strong>Status (2026-12-29): Q1, Q2 and Q3 are released</strong> (1.2.1 and 1.3.0,
+<a href="https://github.com/thanhndv212/figaroh-plus/issues/279">tracker #279</a>); only Q2.6 has open work, <a href="https://github.com/thanhndv212/figaroh-plus/issues/237">#237</a>. Q4 and Q5 are
+planned. Scope, pairing and release order were decided by the maintainer on
+2026-11-12 (see <a href="#maintainer-decisions-2026-11-12">decisions</a>). Q4 and Q5
+have trackers (<a href="https://github.com/thanhndv212/figaroh-plus/issues/340">#340</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/341">#341</a>); Q1–Q3 shipped under release
+trackers only. Nothing in this section authorizes a merge. The packages come from a codebase review of <code>devel</code> at <code>21994ed</code> (local baseline
+in <code>figaroh-dev</code>, Python 3.12: 1155 passed, 6 skipped, 1 environmental failure in
+<code>test_meshes_exist</code>). That count is dated evidence, not a claim about hosted CI.</p>
 <h4 id="evidence">Evidence<a class="headerlink" href="#evidence" title="Permanent link">&para;</a></h4>
+<p><em>Historical: findings of 2026-11-12, addressed by Q1 (first five rows), Q2 and Q3.</em></p>
 <table>
 <thead>
 <tr>
@@ -4193,7 +4402,8 @@ dated evidence, not a claim about hosted CI.</p>
 </tr>
 </tbody>
 </table>
-<p>The five defects in the first five rows are present in the <code>v1.1.0</code> sources.</p>
+<p>The five defects in the first five rows are present in the <code>v1.1.0</code> sources and
+fixed in 1.2.1 (rows 1 and 2) and 1.3.0 (rows 3 to 5).</p>
 <h4 id="coreexamples-pairing-rule">Core/examples pairing rule<a class="headerlink" href="#coreexamples-pairing-rule" title="Permanent link">&para;</a></h4>
 <p>Maintainer instruction, 2026-11-12: <strong>a core development or fix is paired with
 work in <code>figaroh-examples</code> whenever an example is affected.</strong> If no example is
@@ -4213,16 +4423,17 @@ date, not only Q1–Q5.</p>
    runs examples <code>validate.py</code> on the release pair.</li>
 </ol>
 <h4 id="packages-and-rosters">Packages and rosters<a class="headerlink" href="#packages-and-rosters" title="Permanent link">&para;</a></h4>
-<p>Work items below are candidates for issues; each row becomes one core issue,
-with an examples issue where the pairing column names a change. IDs such as
-Q1.2 are plan references, not issue numbers.</p>
+<p>Each row is one core issue, with an examples issue where the pairing column names
+a change. IDs such as Q1.2 are plan references, not issue numbers. The last
+column gives the release and, once opened, the issues (✓ = closed). Q4 and Q5
+items are still candidates.</p>
 <table>
 <thead>
 <tr>
 <th>Item</th>
 <th>Core work</th>
 <th>Paired <code>figaroh-examples</code> work</th>
-<th>Release</th>
+<th>Release and issues</th>
 </tr>
 </thead>
 <tbody>
@@ -4236,25 +4447,25 @@ Q1.2 are plan references, not issue numbers.</p>
 <td>Q1.1</td>
 <td>One helper returns the row slices of the active joints; used by the undecimated path, the decimated path and <code>compute_reference_torque</code>. Regression test with a non-prefix active set</td>
 <td>Subset-joint run with <code>decimate=False</code> on the UR10 truth fixture (<code>examples/ur10/identification_truth.py</code> already uses <code>decimate=False</code>); full-joint reference numbers unchanged</td>
-<td>1.2.1 (hotfix)</td>
+<td>1.2.1 (hotfix): ✓ #245, ex#184</td>
 </tr>
 <tr>
 <td>Q1.2</td>
 <td><code>solve_with_custom_solver</code> shares the preparation, masking, stage record and state reset of <code>solve</code></td>
 <td>None: no example calls it</td>
-<td>1.3.0</td>
+<td>1.3.0: ✓ #253</td>
 </tr>
 <tr>
 <td>Q1.3</td>
 <td><code>LinearSolver</code>: fix the robust exact-fit crash, reject options a method does not support, raise on a failed constrained solve, drop dense diagonal weight matrices</td>
 <td>None: no example uses <code>LinearSolver</code> directly</td>
-<td>1.3.0</td>
+<td>1.3.0: ✓ #247</td>
 </tr>
 <tr>
 <td>Q1.4</td>
 <td>Reproduce, then fix, wrench-mode row indexing with a test that includes friction columns and more than six samples</td>
 <td>TALOS and TIAGo configs set <code>include_external_forces: true</code>; audit which mode they actually run, then add a wrench-mode check or correct the configs</td>
-<td>1.3.0</td>
+<td>1.3.0: ✓ #249, ex#185</td>
 </tr>
 <tr>
 <td><strong>Q2 — Fail loudly</strong> (M0)</td>
@@ -4266,37 +4477,37 @@ Q1.2 are plan references, not issue numbers.</p>
 <td>Q2.1</td>
 <td>Remove the silent fallbacks listed above; uncomputable metrics are NaN</td>
 <td>rerun both reference workflows; fix any example that relied on a fallback and update its expected outputs</td>
-<td>1.3.0</td>
+<td>1.3.0: ✓ #264</td>
 </tr>
 <tr>
 <td>Q2.2</td>
 <td><code>assert</code> used as validation becomes explicit exceptions; base exception renamed <code>FigarohError</code> with <code>FigarohExampleError</code> kept as a deprecated alias</td>
 <td><code>examples/__init__.py</code> and <code>tests/test_error_handling.py</code> use the old name</td>
-<td>1.3.0</td>
+<td>1.3.0: ✓ #262, ex#190</td>
 </tr>
 <tr>
 <td>Q2.3</td>
 <td>Library output goes through <code>figaroh.*</code> loggers; no handler on a global logger; <code>solve()</code> printing and plotting by default is deprecated with a warning</td>
 <td>about 20 example files pass <code>plotting=</code> and the calibration scripts rely on the printed report; call reports explicitly</td>
-<td>1.3.0</td>
+<td>1.3.0: ✓ #267, ex#194</td>
 </tr>
 <tr>
 <td>Q2.4</td>
 <td>Random data, waypoint and initial-guess generators accept a seed or <code>Generator</code></td>
 <td>example scripts that generate data or trajectories pass a recorded seed</td>
-<td>1.3.0</td>
+<td>1.3.0: ✓ #266, ex#193</td>
 </tr>
 <tr>
 <td>Q2.5</td>
 <td>Deprecation warnings for everything Q5 removes. Scope (decision 5): <code>DeprecationWarning</code> on the <code>_physical_comparator</code> module and <code>run_option_a_reconstruction</code>; a changelog note for optional dependencies moving to extras</td>
 <td>None: no example uses either shim (checked on examples <code>894107c</code>)</td>
-<td>1.3.0</td>
+<td>1.3.0: ✓ #269</td>
 </tr>
 <tr>
 <td>Q2.6</td>
 <td>Expose <code>physical_fit.mass_ratio_bounds</code> in the identification config and report per-link mass plausibility against the URDF masses (<a href="https://github.com/thanhndv212/figaroh-plus/issues/237">#237</a>, found in LC1 validation)</td>
 <td>TIAGo sets bounds and refits on recorded data (<a href="https://github.com/thanhndv212/figaroh-examples/issues/182">examples #182</a>)</td>
-<td>1.3.0</td>
+<td>1.3.0: core part released; open: #237, ex#182</td>
 </tr>
 <tr>
 <td><strong>Q3 — Tooling</strong> (M0)</td>
@@ -4308,25 +4519,25 @@ Q1.2 are plan references, not issue numbers.</p>
 <td>Q3.1</td>
 <td>Packaging metadata: declare or make optional the solver dependencies, remove <code>MANIFEST.in</code> and empty tables, single-source the version</td>
 <td>align <code>environment.yml</code> and <code>requirements.txt</code>; clean-install check</td>
-<td>1.3.0</td>
+<td>1.3.0: ✓ #258, ex#186</td>
 </tr>
 <tr>
 <td>Q3.2</td>
 <td>pytest <code>pythonpath</code> and shared fixtures instead of <code>sys.path</code> edits, coverage reported in CI, type checking on new modules, refreshed hook revisions</td>
 <td>same hook revisions and coverage report in examples CI</td>
-<td>1.3.0</td>
+<td>1.3.0: ✓ #259, ex#188</td>
 </tr>
 <tr>
 <td>Q3.3</td>
 <td>Correct documentation drift (Python floor in AGENTS, development-status classifier)</td>
 <td>Matching statements in examples AGENTS/CONTRIBUTING, if present</td>
-<td>1.3.0</td>
+<td>1.3.0: ✓ #254</td>
 </tr>
 <tr>
 <td>Q3.4</td>
 <td>Changelog fragments in <code>changelog.d/</code> built by <code>towncrier</code> at release; branches synced by rebase only on conflict or CI need, so <code>devel</code> carries one merge per PR</td>
 <td>none: examples does not read the core changelog or branch procedure</td>
-<td>1.3.0</td>
+<td>1.3.0: ✓ #274</td>
 </tr>
 <tr>
 <td><strong>Q4 — Structure and performance</strong> (M0, overlaps M2)</td>
@@ -4408,10 +4619,12 @@ workflows and export invariants). Each package clears under the
    in Q4.1 and Q4.2. Q2.6 (#237) joins 1.3.0.</li>
 </ol>
 <h3 id="field-request-packages-f1f6">Field-request packages (F1–F6)<a class="headerlink" href="#field-request-packages-f1f6" title="Permanent link">&para;</a></h3>
-<p><strong>Status: added 2026-12-24.</strong> <code>thanhnguyen-io</code> opened twelve issues that day
-(#293–#304): one crash and eleven features. The maintainer decided that the
-order in which they were posted is the order of need. No tracker or milestone
-exists yet, and nothing in this section authorizes a merge.</p>
+<p><strong>Status (2026-12-29): F1, F2 and F3 are released</strong> (1.3.2, 1.4.0, 1.5.0); <strong>F4 is
+merged and ships in 1.6.0</strong>; F5 and F6 are planned. <code>thanhnguyen-io</code> opened the twelve issues
+(#293–#304) on 2026-12-24: one crash and eleven features. The maintainer decided
+that the order in which they were posted is the order of need. F4, F5 and
+F6 have trackers (<a href="https://github.com/thanhndv212/figaroh-plus/issues/337">#337</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/338">#338</a>, <a href="https://github.com/thanhndv212/figaroh-plus/issues/339">#339</a>); F1–F3 shipped under
+release trackers only. Nothing in this section authorizes a merge.</p>
 <table>
 <thead>
 <tr>
@@ -4429,7 +4642,7 @@ exists yet, and nothing in this section authorizes a merge.</p>
 <td><strong>F1 — Integration API crash</strong> (M0)</td>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/300">#300</a></td>
 <td>S</td>
-<td>1.3.2, hotfix from <code>main</code></td>
+<td>✓ 1.3.2, hotfix from <code>main</code></td>
 <td>Ahead of its posted place: a bug, and the blocker of #301</td>
 </tr>
 <tr>
@@ -4437,7 +4650,7 @@ exists yet, and nothing in this section authorizes a merge.</p>
 <td><strong>F2 — Calibration from real measurements</strong> (M2)</td>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/293">#293</a> compliance with every method (M), <a href="https://github.com/thanhndv212/figaroh-plus/issues/294">#294</a> payload per posture (M), <a href="https://github.com/thanhndv212/figaroh-plus/issues/295">#295</a> sessions (L), <a href="https://github.com/thanhndv212/figaroh-plus/issues/296">#296</a> attitude outliers (S), <a href="https://github.com/thanhndv212/figaroh-plus/issues/297">#297</a> noise per posture (M–L)</td>
 <td>L</td>
-<td>1.4.0</td>
+<td>✓ 1.4.0</td>
 <td>Follows the <a href="https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/calibration-measurement-extensions.md">design record</a>, accepted 2026-12-24</td>
 </tr>
 <tr>
@@ -4445,16 +4658,16 @@ exists yet, and nothing in this section authorizes a merge.</p>
 <td><strong>F3 — UR kinematics export</strong> (M1.3 follow-up)</td>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/298">#298</a></td>
 <td>M</td>
-<td>1.5.0</td>
-<td>Core writer (<code>tools/ur_kinematics_export.py</code>), decided 2026-12-26; paired UR10 example</td>
+<td>✓ 1.5.0</td>
+<td>Core writer (<code>tools/ur_kinematics_export.py</code>), decided 2026-12-26; paired UR10 example (<a href="https://github.com/thanhndv212/figaroh-examples/issues/211">examples #211</a>)</td>
 </tr>
 <tr>
 <td>4</td>
-<td><strong>F4 — Closed kinematic loops</strong> (research)</td>
+<td><strong>F4 — Closed kinematic loops</strong> (M2)</td>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/299">#299</a></td>
 <td>XL</td>
-<td>1.6.0, after its go decision</td>
-<td>Record and prototype start alongside 1.5.0; a no-go or a delay does not hold F5 or F6</td>
+<td>1.6.0, release prep</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/closed-loop-calibration.md">Design record</a> accepted and production approved following the prototype on 2026-12-27; all four production steps merged (<a href="https://github.com/thanhndv212/figaroh-plus/pull/335">PR #335</a>, <a href="https://github.com/thanhndv212/figaroh-plus/pull/336">PR #336</a>, <a href="https://github.com/thanhndv212/figaroh-plus/pull/347">PR #347</a>, <a href="https://github.com/thanhndv212/figaroh-plus/pull/350">PR #350</a>)</td>
 </tr>
 <tr>
 <td>5</td>
@@ -4527,7 +4740,7 @@ it becomes Ready.</p>
 <thead>
 <tr>
 <th>Package</th>
-<th>Examples that use the behaviour</th>
+<th>Examples that use the behaviour (at <code>ff617a0</code> unless stated)</th>
 </tr>
 </thead>
 <tbody>
@@ -4541,7 +4754,11 @@ it becomes Ready.</p>
 </tr>
 <tr>
 <td>F3</td>
-<td>No kinematics-file code yet; the UR10 example is the consumer</td>
+<td>The UR10 example is the consumer; <a href="https://github.com/thanhndv212/figaroh-examples/issues/211">examples #211</a> added it</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>None (searched again in <code>a91a6e3</code>): only gripper <code>mimic</code> joints, not on a calibrated chain</td>
 </tr>
 <tr>
 <td>F5</td>
@@ -4554,7 +4771,9 @@ it becomes Ready.</p>
 </tbody>
 </table>
 <h3 id="github-delivery-register">GitHub delivery register<a class="headerlink" href="#github-delivery-register" title="Permanent link">&para;</a></h3>
-<p>Milestones and their canonical rosters were created on 2026-10-02. Open each
+<p>Milestones and their canonical rosters were created on 2026-10-02; their state
+below is that of 2026-12-29. Both LC1 milestones are still open on GitHub although
+their issues and tracker are closed. Open each
 tracker for its complete issue roster, dependency links and acceptance evidence.
 Core trackers combine both repositories; GitHub milestone percentages are local
 to a repository and do not supersede the closure review. No due dates or
@@ -4570,38 +4789,38 @@ automatic merging are configured by this setup.</p>
 <tbody>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/33">W1</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/1">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/1">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/1?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/1?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/34">W2</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/2">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/2">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/2?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/2?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/35">W3</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/3">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/3">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/3?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/3?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/36">D1</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/4">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/4?closed=1">Closed milestone</a></td>
 <td>No examples-owned issues in this roster</td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/37">D2</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/5">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/4">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/5?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/4?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/38">D3</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/6">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/5">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/6?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/5?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/39">D4</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/7">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/6">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/7?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/6?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/40">D5</a></td>
@@ -4610,38 +4829,38 @@ automatic merging are configured by this setup.</p>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/41">D6</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/9">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/9?closed=1">Closed milestone</a></td>
 <td>No examples-owned issues in this roster</td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/42">D7</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/10">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/7">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/10?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/7?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/43">C1</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/11">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/8">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/11?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/8?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/44">C2</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/12">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/9">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/12?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/9?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/45">C3</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/13">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/10">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/13?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/10?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/46">C4</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/14">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/11">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/14?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/11?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/47">S1</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/15">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/12">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/15?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/12?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/48">S2</a></td>
@@ -4655,13 +4874,13 @@ automatic merging are configured by this setup.</p>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/50">W4</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/18">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/15">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/18?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/15?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/51">U1</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/19">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/16">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/19?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/16?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/52">S4</a></td>
@@ -4675,51 +4894,71 @@ automatic merging are configured by this setup.</p>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/167">C5</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/23">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/19">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/23?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/19?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
-<td>D8 (no tracker yet)</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/345">D8</a></td>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/24">Open milestone</a></td>
 <td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/20">Open milestone</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/thanhndv212/figaroh-plus/issues/20">LC1</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/22">Open milestone</a></td>
-<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/18">Open milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/22?closed=1">Closed milestone</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-examples/milestone/18?closed=1">Closed milestone</a></td>
 </tr>
 <tr>
-<td>Q1–Q5 (no trackers yet)</td>
-<td>Not created</td>
-<td>Not created</td>
+<td>Q1–Q3 (release trackers only)</td>
+<td>Not created; released</td>
+<td>Not created; released</td>
 </tr>
 <tr>
-<td>F1–F6 (no trackers yet)</td>
-<td>Not created</td>
-<td>Not created</td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/340">Q4</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/28">Open milestone</a></td>
+<td>Created with its first examples issue</td>
+</tr>
+<tr>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/341">Q5</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/29">Open milestone</a></td>
+<td>Created with its first examples issue</td>
+</tr>
+<tr>
+<td>F1–F3 (release trackers only)</td>
+<td>Not created; released</td>
+<td>Not created; released</td>
+</tr>
+<tr>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/337">F4</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/25">Open milestone</a></td>
+<td>Created with its first examples issue</td>
+</tr>
+<tr>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/338">F5</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/26">Open milestone</a></td>
+<td>Created with its first examples issue</td>
+</tr>
+<tr>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/issues/339">F6</a></td>
+<td><a href="https://github.com/thanhndv212/figaroh-plus/milestone/27">Open milestone</a></td>
+<td>Created with its first examples issue</td>
 </tr>
 </tbody>
 </table>
 <p><strong>C5</strong> (calibration studies, tracker core #167) and <strong>D8</strong> (identification studies,
-core #157–#161) were added on 2026-10-09 beneath M2 and are outside baseline M1
+tracker core #345, core #157–#161) were added on 2026-10-09 beneath M2 and are outside baseline M1
 closure. Their milestones were created on 2026-10-10. Each data transfer is its
 own examples issue: C5 examples #104–#114 (sub-issues of their studies), D8
 examples #115 (sub-issue of core #160).</p>
-<p><strong>LC1</strong> uses existing core #20 as the canonical conditional-production tracker
-for core #23–#25 and examples #11. Its go gate is research issue #155 (moved from
-D5 on 2026-10-10); a go decision there is a dependency, not completion of those
-production issues. LC1 is outside baseline M1 closure and introduces no
-additional production scope.</p>
-<p>Initial queue (2026-10-02): D1 / core #32 was the first ready correctness fix,
-delivered by #69. W1, W2, W3, W4, D1, D2, D3, D6, C1, C2, C3, C4 and S1 have since cleared
-(see <a href="#implementation-status">implementation status</a>). Current queue
-(2026-10-12): calibration and dynamic references are both done through M1.4
-(C4, D7; released in 0.6.0 and 0.7.0), U1 cleared on 2026-10-11 and M1 was
-accepted on 2026-10-12. The critical path is the 1.0 work (see the
-<a href="#path-forward">path forward</a>). On the optional path, D5 cleared (#30 no-go) and LC1's go gate #155 (method change) is in progress.
-Select one issue, validate its focused change, open its PR, then await
-review/merge approval.</p>
+<p><strong>LC1</strong> used core #20 as the canonical conditional-production tracker for core</p>
+<h2 id="2325-and-examples-11-with-research-issue-155-moved-from-d5-on-2026-10-10">23–#25 and examples #11, with research issue #155 (moved from D5 on 2026-10-10)<a class="headerlink" href="#2325-and-examples-11-with-research-issue-155-moved-from-d5-on-2026-10-10" title="Permanent link">&para;</a></h2>
+<p>as its go gate. It cleared on 2026-11-13 with release 1.2.0 and stayed outside
+baseline M1 closure.</p>
+<p>Current queue (2026-12-29): release 1.6.0, then the order in the
+<a href="#path-forward">path forward</a>. Select one issue, validate its focused change,
+open its PR, then await review/merge approval.</p>
 <h3 id="experimental-design-decisions-to-review-before-coding">Experimental design decisions to review before coding<a class="headerlink" href="#experimental-design-decisions-to-review-before-coding" title="Permanent link">&para;</a></h3>
+<p><em>Historical for M1: these rules shaped D3–D5 and C2–C4, which have cleared. They still
+apply to new comparisons (D8, S2).</em></p>
 <h4 id="dynamic-identification">Dynamic identification<a class="headerlink" href="#dynamic-identification" title="Permanent link">&para;</a></h4>
 <p>Use two comparison levels. The first holds identical training-estimated extras
 fixed to isolate inertial estimation; the second jointly estimates physical
@@ -4745,9 +4984,8 @@ Use held-out postures/recordings with no fit-stage leakage. Address gauge/frame
 ambiguity before interpreting individual geometric corrections or covariance.
 Assess translated and rotational residuals separately unless a justified
 measurement covariance defines a common whitened residual.</p>
-<p>New camera/eye-hand, multi-marker or suspension features are candidates for a
-separate reviewed scope after the reference baseline; they are not implicitly
-included in this iteration. Historical port documents must be re-audited.</p>
+<p>Camera/eye-hand and suspension work was left out of the reference baseline and
+studied later in C5; several markers per sample came with C4 (#119). Historical port documents must be re-audited.</p>
 <h3 id="general-onboarding-pipeline-alongside-the-references">General onboarding pipeline alongside the references<a class="headerlink" href="#general-onboarding-pipeline-alongside-the-references" title="Permanent link">&para;</a></h3>
 <p>The two reference workflows are demonstrations, not the only supported route
 for users. Add a reusable decision pipeline for any new robot/dataset without
@@ -4775,8 +5013,8 @@ Examples <code>docs/new-example-guide.md</code> owns repository integration and
 <code>examples/&lt;robot&gt;/EXPERIMENT.md</code>. This is not a new YAML schema or an enforced
 runtime contract. Robot README/data notes own actual measurements and commands;
 CONTRIBUTING owns contributor/review rules.</p>
-<p><strong>Work-package milestone U1 — general user onboarding</strong> runs alongside D7/C4.
-Draft the guide now; validate it later by walking through one fresh dynamic
+<p><strong>Work-package milestone U1 — general user onboarding</strong> cleared on 2026-10-11.
+Its scope was to draft the guide alongside D7/C4 and validate it by walking through one fresh dynamic
 example and TIAGo mocap, plus a missing-data case. Acceptance means the brief
 leads to an explicit model/method choice, reproducible processing and applicable
 validation without relying on undocumented reference assumptions. Check that
@@ -4811,8 +5049,8 @@ robot helpers or broad packages as a prerequisite to fixing known defects.</p>
 focused tracked-file audit before adding more automation. A local file or
 passing local test is not proof that it is tracked or executed remotely.</p>
 <h3 id="proposed-development-workflow-improvements">Proposed development workflow improvements<a class="headerlink" href="#proposed-development-workflow-improvements" title="Permanent link">&para;</a></h3>
-<p>These amendments are for review; CONTRIBUTING/AGENTS are not silently replaced
-by this draft. Retain the established one-issue/one-PR rule and explicit merge
+<p><em>Historical proposal of 2026-10-02.</em> The rules in force are in CONTRIBUTING and
+AGENTS, which take precedence over this list. Retain the established one-issue/one-PR rule and explicit merge
 approval. Suggested additions:</p>
 <ol>
 <li><strong>Discussion before implementation.</strong> Agree on scope and acceptance evidence;
@@ -4837,7 +5075,8 @@ approval. Suggested additions:</p>
    deterministic fixtures/smokes and dataset jobs with reproducible assets.
    Slow IPOPT/full workflow checks can be separately scheduled/manual, retaining
    their failure/timeout statuses. Collect research artifacts on failure without
-   marking a failed regression green. This is a proposed CI split, not deployed.</li>
+   marking a failed regression green. Core CI now runs Pinocchio 3.7 and 4.1
+   profiles, Python 3.10 and 3.14, and two MuJoCo profiles.</li>
 <li><strong>Review and merge.</strong> Open each completed issue's focused PR. Maintainer reviews;
    merge only after explicit approval and required checks on the current head.
    Material scope changes require renewed review. No automatic merging.</li>
@@ -4855,6 +5094,8 @@ actual dependency. Readiness labels and milestone/issue rosters are established 
 tracker setup. They are maintained manually; GitHub Project automation and
 server-enforced branch rules are not implied.</p>
 <h3 id="review-rounds-and-bounded-implementation-batches">Review rounds and bounded implementation batches<a class="headerlink" href="#review-rounds-and-bounded-implementation-batches" title="Permanent link">&para;</a></h3>
+<p><em>Historical: all three rounds and the later batches are complete (M1 accepted
+2026-10-12). Current order: <a href="#path-forward">path forward</a>.</em></p>
 <h4 id="round-1-this-proposal">Round 1 — this proposal<a class="headerlink" href="#round-1-this-proposal" title="Permanent link">&para;</a></h4>
 <p>Review the two parallel outcomes, package ownership, calibration reference,
 method comparison boundaries and proposed sequence. Revise roadmap/plan locally.
@@ -4882,17 +5123,25 @@ release date or package version is promised in this draft. Progress at
 have cleared; the UR10 truth fixture (D3) cleared on 2026-10-07;
 the physical comparison (D4) cleared on 2026-10-09.</p>
 <h3 id="decisions-still-open">Decisions still open<a class="headerlink" href="#decisions-still-open" title="Permanent link">&para;</a></h3>
-<p>Calibration order is settled for this draft: TIAGo mocap first, TALOS contact
-second. The following choices still need review:</p>
+<p>For the remaining releases:</p>
 <ol>
-<li>Should the first joint physical estimator include bounded/positive friction
-   and actuator parameters, or limit the initial comparison to fixed extras?</li>
-<li>Which independent real recordings are available for final acceptance?</li>
-<li>What is the minimum supported result/data extension after adapter inventory?</li>
-<li>What measured physical boundary policy and export failure behavior should
-   the public API expose?</li>
+<li>Q4.2 and F5: the schema of the result file and of the typed results, in one
+   ADR designed with S4.</li>
+<li>F6: whether its single-body regressor is the second consumer S4 needs.</li>
+<li>B1: whether <code>from_urdf(backend=...)</code> enforces the choice or rejects it.</li>
 </ol>
-<p>Proposed remaining defaults: fixed-extra comparison followed by a separate
+<p>The questions of the 2026-10-02 draft, and what the M1 work settled:</p>
+<ol>
+<li>Friction and actuator parameters in the first physical estimator: D4 compared
+   the estimators with fixed extras (<code>FixedExtras</code>).</li>
+<li>Independent real recordings: the M1 review accepted the real-data references
+   at execution scope, with held-out error reported and not gated (S-1).</li>
+<li>Minimum data/result extension: settled by the
+   <a href="https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/data-result-contract.md">data and result contract</a> (W3).</li>
+<li>Boundary policy and export failure: a rejected stage selects <code>none</code>, never a
+   substitute, and export refuses infeasible sets unless <code>allow_infeasible=True</code>.</li>
+</ol>
+<p>Defaults of that draft: fixed-extra comparison followed by a separate
 joint-estimation comparison; no claims of independent real validation until
 recordings exist; additive compatibility adapters; failed/nonphysical stages
 cannot silently become the selected exported model.</p>

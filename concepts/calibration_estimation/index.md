@@ -9,6 +9,8 @@ This page is the reference for the available methods. For the step-by-step workf
 
 FIGAROH offers several methods. None is right for every robot and dataset; this page lists what each one does, what it needs from you, and when it tends to work. The choice is yours, in the configuration.
 
+They also work on robots with closed loops, such as parallelogram arms: see [Robots with closed loops](https://thanhndv212.github.io/figaroh-plus/concepts/closed_loops/index.md).
+
 ```
 tasks:
   calibration:

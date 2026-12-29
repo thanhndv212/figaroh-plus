@@ -134,6 +134,8 @@ If the robot base or the tool marker moved relative to the sensor between record
 
 If you know that some postures are measured better than others, set `estimation.noise_std: per_posture` and add a column `std_<name>` for each measured column. See [Noise per posture](https://thanhndv212.github.io/figaroh-plus/concepts/calibration_estimation/#noise-per-posture).
 
+If the mechanism has loops with passive joints, such as a parallelogram, describe them in `kinematics.closed_loops`. See [Robots with closed loops](https://thanhndv212.github.io/figaroh-plus/concepts/closed_loops/index.md).
+
 Set `eye_hand.enabled: true` with `camera_frame` and `reference_frame` when the sensor is a camera with an unknown 6-DOF mount. Use it with `map` and designed poses.
 
 Must stay `0`. Use `map` or `map_cv` instead.
@@ -203,6 +205,6 @@ The UR10 config has no validation file, so its prediction verdict reads `not_eva
 
 Your own robot
 
-Export the corrected URDF once the verdict passes, then reload it and compare predicted poses on a fresh session. The [Reports & verdicts](https://thanhndv212.github.io/figaroh-plus/reporting_and_verification/index.md) page covers the HTML report and the two-run compare page.
+Export the corrected URDF once the verdict passes, then reload it and compare predicted poses on a fresh session. The [Reports & verdicts](https://thanhndv212.github.io/figaroh-plus/reporting_and_verification/index.md) page covers the HTML report and the two-run compare page. A robot with closed loops gets a [parameter file](https://thanhndv212.github.io/figaroh-plus/concepts/closed_loops/#use-the-result) instead of a URDF.
 
 **Done when** `verify()` passes in prediction scope on held-out data with limits you chose, and the exported URDF reproduces the validation poses.

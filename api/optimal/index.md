@@ -415,6 +415,7 @@ def load_param(self, config_file: str, setting_type: str = "calibration"):
         self.calib_config = unified_to_legacy_config(
             self.robot, unified_calib_config
         )
+        require_open_chain(self.calib_config, "optimal calibration")
 
     except FileNotFoundError:
         raise CalibrationError(f"Configuration file not found: {config_file}")
@@ -2521,6 +2522,7 @@ def load_param(self, config_file: str, setting_type: str = "calibration"):
         self.calib_config = unified_to_legacy_config(
             self.robot, unified_calib_config
         )
+        require_open_chain(self.calib_config, "optimal calibration")
 
     except FileNotFoundError:
         raise CalibrationError(f"Configuration file not found: {config_file}")

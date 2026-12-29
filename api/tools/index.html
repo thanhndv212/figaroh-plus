@@ -1262,6 +1262,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../concepts/closed_loops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Robots with closed loops
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../concepts/backends/" class="md-nav__link">
         
   
@@ -2304,6 +2332,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#figaroh.tools._report_common.closed_loops_text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        closed_loops_text
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#figaroh.tools._report_common.evaluate_thresholds" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4020,6 +4059,61 @@
     <span class="md-ellipsis">
       
         export_geometric_calibration_yaml
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#closed-loop-parameter-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Closed-Loop Parameter File
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.closed_loop_export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        closed_loop_export
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.closed_loop_export.build_closed_loop_parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        build_closed_loop_parameters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.closed_loop_export.export_closed_loop_parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        export_closed_loop_parameters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.closed_loop_export.load_closed_loop_parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        load_closed_loop_parameters
       
     </span>
   </a>
@@ -4858,6 +4952,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#figaroh.tools._report_common.closed_loops_text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        closed_loops_text
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#figaroh.tools._report_common.evaluate_thresholds" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6581,6 +6686,61 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#closed-loop-parameter-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Closed-Loop Parameter File
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.closed_loop_export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        closed_loop_export
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.closed_loop_export.build_closed_loop_parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        build_closed_loop_parameters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.closed_loop_export.export_closed_loop_parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        export_closed_loop_parameters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.tools.closed_loop_export.load_closed_loop_parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        load_closed_loop_parameters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ur-kinematics-export" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7014,40 +7174,7 @@ populated).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/report.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">522</span>
-<span class="normal">523</span>
-<span class="normal">524</span>
-<span class="normal">525</span>
-<span class="normal">526</span>
-<span class="normal">527</span>
-<span class="normal">528</span>
-<span class="normal">529</span>
-<span class="normal">530</span>
-<span class="normal">531</span>
-<span class="normal">532</span>
-<span class="normal">533</span>
-<span class="normal">534</span>
-<span class="normal">535</span>
-<span class="normal">536</span>
-<span class="normal">537</span>
-<span class="normal">538</span>
-<span class="normal">539</span>
-<span class="normal">540</span>
-<span class="normal">541</span>
-<span class="normal">542</span>
-<span class="normal">543</span>
-<span class="normal">544</span>
-<span class="normal">545</span>
-<span class="normal">546</span>
-<span class="normal">547</span>
-<span class="normal">548</span>
-<span class="normal">549</span>
-<span class="normal">550</span>
-<span class="normal">551</span>
-<span class="normal">552</span>
-<span class="normal">553</span>
-<span class="normal">554</span>
-<span class="normal">555</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">555</span>
 <span class="normal">556</span>
 <span class="normal">557</span>
 <span class="normal">558</span>
@@ -7146,7 +7273,42 @@ populated).</p>
 <span class="normal">651</span>
 <span class="normal">652</span>
 <span class="normal">653</span>
-<span class="normal">654</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">generate_calibration_report</span><span class="p">(</span>
+<span class="normal">654</span>
+<span class="normal">655</span>
+<span class="normal">656</span>
+<span class="normal">657</span>
+<span class="normal">658</span>
+<span class="normal">659</span>
+<span class="normal">660</span>
+<span class="normal">661</span>
+<span class="normal">662</span>
+<span class="normal">663</span>
+<span class="normal">664</span>
+<span class="normal">665</span>
+<span class="normal">666</span>
+<span class="normal">667</span>
+<span class="normal">668</span>
+<span class="normal">669</span>
+<span class="normal">670</span>
+<span class="normal">671</span>
+<span class="normal">672</span>
+<span class="normal">673</span>
+<span class="normal">674</span>
+<span class="normal">675</span>
+<span class="normal">676</span>
+<span class="normal">677</span>
+<span class="normal">678</span>
+<span class="normal">679</span>
+<span class="normal">680</span>
+<span class="normal">681</span>
+<span class="normal">682</span>
+<span class="normal">683</span>
+<span class="normal">684</span>
+<span class="normal">685</span>
+<span class="normal">686</span>
+<span class="normal">687</span>
+<span class="normal">688</span>
+<span class="normal">689</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">generate_calibration_report</span><span class="p">(</span>
     <span class="n">calibrator</span><span class="p">,</span> <span class="n">output_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Render a self-contained HTML diagnostic report for a calibration run.</span>
@@ -7257,7 +7419,9 @@ populated).</p>
 
 <span class="s2">  &lt;section&gt;</span>
 <span class="s2">    &lt;h2&gt;Redistributed standard parameters&lt;/h2&gt;</span>
-<span class="s2">    &lt;div class="card"&gt;</span><span class="si">{</span><span class="n">_redistributed_section</span><span class="p">(</span><span class="n">redistributed</span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;/div&gt;</span>
+<span class="s2">    &lt;div class="card"&gt;</span><span class="si">{</span><span class="n">_redistributed_section</span><span class="p">(</span>
+<span class="w">        </span><span class="n">redistributed</span><span class="p">,</span><span class="w"> </span><span class="s2">"closed_loops"</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">eval_</span>
+<span class="w">    </span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;/div&gt;</span>
 <span class="s2">  &lt;/section&gt;</span>
 
 <span class="s2">  &lt;section&gt;</span>
@@ -8790,6 +8954,53 @@ there are several.</p>
 <div class="doc doc-object doc-function">
 
 
+<h2 id="figaroh.tools._report_common.closed_loops_text" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">closed_loops_text</span><span class="p">(</span><span class="n">eval_</span><span class="p">)</span></code>
+
+<a href="#figaroh.tools._report_common.closed_loops_text" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Closure of the loops at the solution; empty for an open chain (#299).</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/figaroh/tools/_report_common.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">116</span>
+<span class="normal">117</span>
+<span class="normal">118</span>
+<span class="normal">119</span>
+<span class="normal">120</span>
+<span class="normal">121</span>
+<span class="normal">122</span>
+<span class="normal">123</span>
+<span class="normal">124</span>
+<span class="normal">125</span>
+<span class="normal">126</span>
+<span class="normal">127</span>
+<span class="normal">128</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">closed_loops_text</span><span class="p">(</span><span class="n">eval_</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Closure of the loops at the solution; empty for an open chain (#299)."""</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">eval_</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"closed_loops"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">""</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="s1">'loops'</span><span class="p">])</span><span class="si">}</span><span class="s2"> closed at every posture; largest error "</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'worst_error'</span><span class="p">]</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'unit'</span><span class="p">]</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'worst_error_loop'</span><span class="p">]</span><span class="si">}</span><span class="s2"> "</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'worst_error_axis'</span><span class="p">]</span><span class="si">}</span><span class="s2">, row </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'worst_error_row'</span><span class="p">]</span><span class="si">}</span><span class="s2">); least regular "</span>
+        <span class="sa">f</span><span class="s2">"posture </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'smallest_regularity'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> of the reference (row "</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'smallest_regularity_row'</span><span class="p">]</span><span class="si">}</span><span class="s2">); </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'rejected_steps'</span><span class="p">]</span><span class="si">}</span><span class="s2"> trial steps "</span>
+        <span class="s2">"rejected"</span>
+    <span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h2 id="figaroh.tools._report_common.evaluate_thresholds" class="doc doc-heading">
             <code class="highlight language-python"><span class="n">evaluate_thresholds</span><span class="p">(</span><span class="n">metrics</span><span class="p">,</span> <span class="n">thresholds</span><span class="p">)</span></code>
 
@@ -8806,22 +9017,7 @@ have no acceptance evidence and return not evaluated, with passed=False.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/_report_common.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">616</span>
-<span class="normal">617</span>
-<span class="normal">618</span>
-<span class="normal">619</span>
-<span class="normal">620</span>
-<span class="normal">621</span>
-<span class="normal">622</span>
-<span class="normal">623</span>
-<span class="normal">624</span>
-<span class="normal">625</span>
-<span class="normal">626</span>
-<span class="normal">627</span>
-<span class="normal">628</span>
-<span class="normal">629</span>
-<span class="normal">630</span>
-<span class="normal">631</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">631</span>
 <span class="normal">632</span>
 <span class="normal">633</span>
 <span class="normal">634</span>
@@ -8847,7 +9043,22 @@ have no acceptance evidence and return not evaluated, with passed=False.</p>
 <span class="normal">654</span>
 <span class="normal">655</span>
 <span class="normal">656</span>
-<span class="normal">657</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">evaluate_thresholds</span><span class="p">(</span><span class="n">metrics</span><span class="p">,</span> <span class="n">thresholds</span><span class="p">):</span>
+<span class="normal">657</span>
+<span class="normal">658</span>
+<span class="normal">659</span>
+<span class="normal">660</span>
+<span class="normal">661</span>
+<span class="normal">662</span>
+<span class="normal">663</span>
+<span class="normal">664</span>
+<span class="normal">665</span>
+<span class="normal">666</span>
+<span class="normal">667</span>
+<span class="normal">668</span>
+<span class="normal">669</span>
+<span class="normal">670</span>
+<span class="normal">671</span>
+<span class="normal">672</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">evaluate_thresholds</span><span class="p">(</span><span class="n">metrics</span><span class="p">,</span> <span class="n">thresholds</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Evaluate explicit limits; missing required evidence cannot pass.</span>
 
 <span class="sd">    Specs accept ``required=False`` for advisory checks. Missing metrics are</span>
@@ -8916,22 +9127,7 @@ requested output. Neither scope certifies physical feasibility or export.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/_report_common.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">660</span>
-<span class="normal">661</span>
-<span class="normal">662</span>
-<span class="normal">663</span>
-<span class="normal">664</span>
-<span class="normal">665</span>
-<span class="normal">666</span>
-<span class="normal">667</span>
-<span class="normal">668</span>
-<span class="normal">669</span>
-<span class="normal">670</span>
-<span class="normal">671</span>
-<span class="normal">672</span>
-<span class="normal">673</span>
-<span class="normal">674</span>
-<span class="normal">675</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">675</span>
 <span class="normal">676</span>
 <span class="normal">677</span>
 <span class="normal">678</span>
@@ -9046,7 +9242,22 @@ requested output. Neither scope certifies physical feasibility or export.</p>
 <span class="normal">787</span>
 <span class="normal">788</span>
 <span class="normal">789</span>
-<span class="normal">790</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">scoped_verification</span><span class="p">(</span>
+<span class="normal">790</span>
+<span class="normal">791</span>
+<span class="normal">792</span>
+<span class="normal">793</span>
+<span class="normal">794</span>
+<span class="normal">795</span>
+<span class="normal">796</span>
+<span class="normal">797</span>
+<span class="normal">798</span>
+<span class="normal">799</span>
+<span class="normal">800</span>
+<span class="normal">801</span>
+<span class="normal">802</span>
+<span class="normal">803</span>
+<span class="normal">804</span>
+<span class="normal">805</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">scoped_verification</span><span class="p">(</span>
     <span class="n">metrics</span><span class="p">,</span>
     <span class="n">thresholds</span><span class="p">,</span>
     <span class="n">scope</span><span class="p">,</span>
@@ -9199,21 +9410,21 @@ requested output. Neither scope certifies physical feasibility or export.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/_report_common.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">793</span>
-<span class="normal">794</span>
-<span class="normal">795</span>
-<span class="normal">796</span>
-<span class="normal">797</span>
-<span class="normal">798</span>
-<span class="normal">799</span>
-<span class="normal">800</span>
-<span class="normal">801</span>
-<span class="normal">802</span>
-<span class="normal">803</span>
-<span class="normal">804</span>
-<span class="normal">805</span>
-<span class="normal">806</span>
-<span class="normal">807</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">verification_json_data</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">808</span>
+<span class="normal">809</span>
+<span class="normal">810</span>
+<span class="normal">811</span>
+<span class="normal">812</span>
+<span class="normal">813</span>
+<span class="normal">814</span>
+<span class="normal">815</span>
+<span class="normal">816</span>
+<span class="normal">817</span>
+<span class="normal">818</span>
+<span class="normal">819</span>
+<span class="normal">820</span>
+<span class="normal">821</span>
+<span class="normal">822</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">verification_json_data</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Keep invalid evidence readable in strict JSON; status retains failure."""</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
@@ -9251,17 +9462,17 @@ requested output. Neither scope certifies physical feasibility or export.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/tools/_report_common.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">839</span>
-<span class="normal">840</span>
-<span class="normal">841</span>
-<span class="normal">842</span>
-<span class="normal">843</span>
-<span class="normal">844</span>
-<span class="normal">845</span>
-<span class="normal">846</span>
-<span class="normal">847</span>
-<span class="normal">848</span>
-<span class="normal">849</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_provenance_metadata</span><span class="p">(</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">854</span>
+<span class="normal">855</span>
+<span class="normal">856</span>
+<span class="normal">857</span>
+<span class="normal">858</span>
+<span class="normal">859</span>
+<span class="normal">860</span>
+<span class="normal">861</span>
+<span class="normal">862</span>
+<span class="normal">863</span>
+<span class="normal">864</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_provenance_metadata</span><span class="p">(</span>
     <span class="n">config_file_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">robot_name</span><span class="p">:</span> <span class="nb">str</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Git commit, config file hash, timestamp, robot name — for a</span>
@@ -24865,6 +25076,664 @@ provenance.</p>
         <span class="n">yaml</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">default_flow_style</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Geometric calibration written to </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">output_path</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="closed-loop-parameter-file">Closed-Loop Parameter File<a class="headerlink" href="#closed-loop-parameter-file" title="Permanent link">&para;</a></h2>
+<p>Writes the calibrated placements of a robot with closed loops, which a URDF can't
+describe, and loads them into a model. See
+<a href="../../concepts/closed_loops/#use-the-result">Robots with closed loops</a>.</p>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<a id="figaroh.tools.closed_loop_export"></a>
+    <div class="doc doc-contents first">
+
+        <p>Parameter file of a calibrated robot with closed kinematic loops (#299).</p>
+<p>A URDF describes a tree, so it can't hold the frames where a loop closes. The
+result of such a calibration is a YAML file with:</p>
+<ul>
+<li><code>joints</code> and <code>frames</code>: the complete calibrated placement of every joint
+  and frame that carries the marker or a loop, whether it was fitted or not.
+  <code>xyz</code> is in metres and <code>quaternion_xyzw</code> is a unit quaternion, relative to
+  the parent joint. They replace the placements of the nominal model. They are
+  not corrections to add;</li>
+<li><code>geometric_errors</code>: the fitted values behind them, with their standard
+  deviations. A value <code>v</code> of a joint or frame multiplies its nominal placement
+  on the right by <code>SE3(exp3(v[3:]), v[:3])</code>;</li>
+<li><code>measurement_frames</code>: the fitted base and tool frames of the measurement
+  setup, which are not part of the robot;</li>
+<li><code>closed_loops</code>: the loops, couplings and reference posture, and <code>fit</code>: the
+  quality of the calibration.</li>
+</ul>
+<p>:func:<code>load_closed_loop_parameters</code> applies a file to a model.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="figaroh.tools.closed_loop_export.build_closed_loop_parameters" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">build_closed_loop_parameters</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">allow_failed_fit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
+
+<a href="#figaroh.tools.closed_loop_export.build_closed_loop_parameters" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The content of the parameter file, as plain Python types.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>calibrator</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a solved <code>BaseCalibration</code> whose configuration has
+<code>kinematics.closed_loops</code></p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>allow_failed_fit</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>export although the <code>fit</code> stage <code>failed</code>, for
+diagnosis only; see <code>BaseCalibration.require_exportable</code></p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CalibrationError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the robot has no closed loops, <code>solve()</code> has not
+run, or the fit failed.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/figaroh/tools/closed_loop_export.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 71</span>
+<span class="normal"> 72</span>
+<span class="normal"> 73</span>
+<span class="normal"> 74</span>
+<span class="normal"> 75</span>
+<span class="normal"> 76</span>
+<span class="normal"> 77</span>
+<span class="normal"> 78</span>
+<span class="normal"> 79</span>
+<span class="normal"> 80</span>
+<span class="normal"> 81</span>
+<span class="normal"> 82</span>
+<span class="normal"> 83</span>
+<span class="normal"> 84</span>
+<span class="normal"> 85</span>
+<span class="normal"> 86</span>
+<span class="normal"> 87</span>
+<span class="normal"> 88</span>
+<span class="normal"> 89</span>
+<span class="normal"> 90</span>
+<span class="normal"> 91</span>
+<span class="normal"> 92</span>
+<span class="normal"> 93</span>
+<span class="normal"> 94</span>
+<span class="normal"> 95</span>
+<span class="normal"> 96</span>
+<span class="normal"> 97</span>
+<span class="normal"> 98</span>
+<span class="normal"> 99</span>
+<span class="normal">100</span>
+<span class="normal">101</span>
+<span class="normal">102</span>
+<span class="normal">103</span>
+<span class="normal">104</span>
+<span class="normal">105</span>
+<span class="normal">106</span>
+<span class="normal">107</span>
+<span class="normal">108</span>
+<span class="normal">109</span>
+<span class="normal">110</span>
+<span class="normal">111</span>
+<span class="normal">112</span>
+<span class="normal">113</span>
+<span class="normal">114</span>
+<span class="normal">115</span>
+<span class="normal">116</span>
+<span class="normal">117</span>
+<span class="normal">118</span>
+<span class="normal">119</span>
+<span class="normal">120</span>
+<span class="normal">121</span>
+<span class="normal">122</span>
+<span class="normal">123</span>
+<span class="normal">124</span>
+<span class="normal">125</span>
+<span class="normal">126</span>
+<span class="normal">127</span>
+<span class="normal">128</span>
+<span class="normal">129</span>
+<span class="normal">130</span>
+<span class="normal">131</span>
+<span class="normal">132</span>
+<span class="normal">133</span>
+<span class="normal">134</span>
+<span class="normal">135</span>
+<span class="normal">136</span>
+<span class="normal">137</span>
+<span class="normal">138</span>
+<span class="normal">139</span>
+<span class="normal">140</span>
+<span class="normal">141</span>
+<span class="normal">142</span>
+<span class="normal">143</span>
+<span class="normal">144</span>
+<span class="normal">145</span>
+<span class="normal">146</span>
+<span class="normal">147</span>
+<span class="normal">148</span>
+<span class="normal">149</span>
+<span class="normal">150</span>
+<span class="normal">151</span>
+<span class="normal">152</span>
+<span class="normal">153</span>
+<span class="normal">154</span>
+<span class="normal">155</span>
+<span class="normal">156</span>
+<span class="normal">157</span>
+<span class="normal">158</span>
+<span class="normal">159</span>
+<span class="normal">160</span>
+<span class="normal">161</span>
+<span class="normal">162</span>
+<span class="normal">163</span>
+<span class="normal">164</span>
+<span class="normal">165</span>
+<span class="normal">166</span>
+<span class="normal">167</span>
+<span class="normal">168</span>
+<span class="normal">169</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_closed_loop_parameters</span><span class="p">(</span>
+    <span class="n">calibrator</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">allow_failed_fit</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The content of the parameter file, as plain Python types.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        calibrator: a solved ``BaseCalibration`` whose configuration has</span>
+<span class="sd">            ``kinematics.closed_loops``</span>
+<span class="sd">        allow_failed_fit: export although the ``fit`` stage ``failed``, for</span>
+<span class="sd">            diagnosis only; see ``BaseCalibration.require_exportable``</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        CalibrationError: the robot has no closed loops, ``solve()`` has not</span>
+<span class="sd">            run, or the fit failed.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.calibration._loop_solver</span><span class="w"> </span><span class="kn">import</span> <span class="n">AXES</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.utils.error_handling</span><span class="w"> </span><span class="kn">import</span> <span class="n">CalibrationError</span>
+
+    <span class="n">kin</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="s2">"_loop_kinematics"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">kin</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">CalibrationError</span><span class="p">(</span>
+            <span class="s2">"the parameter file is for robots with kinematics.closed_loops; "</span>
+            <span class="s2">"export an open chain to a URDF"</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="s2">"evaluation_metrics"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">CalibrationError</span><span class="p">(</span><span class="s2">"the parameter file requires solve() to have run first"</span><span class="p">)</span>
+    <span class="n">calibrator</span><span class="o">.</span><span class="n">require_exportable</span><span class="p">(</span><span class="n">allow_failed_fit</span><span class="p">)</span>
+
+    <span class="n">cfg</span><span class="p">,</span> <span class="n">evaluation</span> <span class="o">=</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">calib_config</span><span class="p">,</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">evaluation_metrics</span>
+    <span class="n">names</span><span class="p">,</span> <span class="n">x</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">cfg</span><span class="p">[</span><span class="s2">"param_name"</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">calibrator</span><span class="o">.</span><span class="n">var_</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">kin</span><span class="o">.</span><span class="n">corrected_model</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"closed_loops"</span><span class="p">]</span>
+    <span class="n">loop_frames</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">table</span><span class="p">[</span><span class="s2">"loops"</span><span class="p">]</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)]</span>
+    <span class="c1"># dict: each frame once, in order</span>
+    <span class="n">used</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">([</span><span class="o">*</span><span class="n">loop_frames</span><span class="p">,</span> <span class="n">kin</span><span class="o">.</span><span class="n">end</span><span class="p">]))</span>
+    <span class="n">joints</span> <span class="o">=</span> <span class="p">{</span><span class="n">j</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">used</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">model</span><span class="o">.</span><span class="n">supports</span><span class="p">[</span><span class="n">model</span><span class="o">.</span><span class="n">frames</span><span class="p">[</span><span class="n">f</span><span class="p">]</span><span class="o">.</span><span class="n">parentJoint</span><span class="p">]}</span>
+
+    <span class="n">errors</span><span class="p">,</span> <span class="n">setup</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">std</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">std_dev</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">kin</span><span class="o">.</span><span class="n">places</span><span class="p">:</span>
+            <span class="n">entries</span><span class="p">,</span> <span class="n">angle</span> <span class="o">=</span> <span class="n">errors</span><span class="p">,</span> <span class="n">kin</span><span class="o">.</span><span class="n">places</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="mi">2</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">3</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">entries</span><span class="p">,</span> <span class="n">angle</span> <span class="o">=</span> <span class="n">setup</span><span class="p">,</span> <span class="s2">"phi"</span> <span class="ow">in</span> <span class="n">name</span>
+        <span class="n">entries</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"value"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">),</span>
+            <span class="s2">"std_dev"</span><span class="p">:</span> <span class="n">_number</span><span class="p">(</span><span class="n">std</span><span class="p">),</span>
+            <span class="s2">"unit"</span><span class="p">:</span> <span class="s2">"rad"</span> <span class="k">if</span> <span class="n">angle</span> <span class="k">else</span> <span class="s2">"m"</span><span class="p">,</span>
+        <span class="p">}</span>
+
+    <span class="n">reference</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">joint</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">joints</span><span class="p">)[</span><span class="mi">1</span><span class="p">:]:</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="n">kin</span><span class="o">.</span><span class="n">solver</span><span class="o">.</span><span class="n">reference</span><span class="p">[</span><span class="n">joint</span><span class="o">.</span><span class="n">idx_q</span> <span class="p">:</span> <span class="n">joint</span><span class="o">.</span><span class="n">idx_q</span> <span class="o">+</span> <span class="n">joint</span><span class="o">.</span><span class="n">nq</span><span class="p">]</span>
+        <span class="n">reference</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">joint</span><span class="o">.</span><span class="n">id</span><span class="p">])]</span> <span class="o">=</span> <span class="n">q</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"format"</span><span class="p">:</span> <span class="n">FORMAT</span><span class="p">,</span>
+        <span class="s2">"version"</span><span class="p">:</span> <span class="n">VERSION</span><span class="p">,</span>
+        <span class="s2">"robot"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
+        <span class="s2">"tool_frame"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">frames</span><span class="p">[</span><span class="n">kin</span><span class="o">.</span><span class="n">end</span><span class="p">]</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
+        <span class="s2">"joints"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="nb">str</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">j</span><span class="p">]):</span> <span class="n">_placement</span><span class="p">(</span>
+                <span class="n">model</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">model</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="n">j</span><span class="p">]],</span> <span class="n">model</span><span class="o">.</span><span class="n">jointPlacements</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">joints</span> <span class="o">-</span> <span class="p">{</span><span class="mi">0</span><span class="p">})</span>
+        <span class="p">},</span>
+        <span class="s2">"frames"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="nb">str</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">frames</span><span class="p">[</span><span class="n">f</span><span class="p">]</span><span class="o">.</span><span class="n">name</span><span class="p">):</span> <span class="n">_placement</span><span class="p">(</span>
+                <span class="n">model</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">model</span><span class="o">.</span><span class="n">frames</span><span class="p">[</span><span class="n">f</span><span class="p">]</span><span class="o">.</span><span class="n">parentJoint</span><span class="p">],</span> <span class="n">model</span><span class="o">.</span><span class="n">frames</span><span class="p">[</span><span class="n">f</span><span class="p">]</span><span class="o">.</span><span class="n">placement</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">used</span>
+        <span class="p">},</span>
+        <span class="s2">"closed_loops"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"measured_joints"</span><span class="p">:</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">j</span><span class="p">])</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">table</span><span class="p">[</span><span class="s2">"measured"</span><span class="p">]],</span>
+            <span class="s2">"loops"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"name"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">),</span>
+                    <span class="s2">"frame_a"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">frames</span><span class="p">[</span><span class="n">a</span><span class="p">]</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
+                    <span class="s2">"frame_b"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">frames</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
+                    <span class="s2">"axes"</span><span class="p">:</span> <span class="p">[</span><span class="n">AXES</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">axes</span><span class="p">],</span>
+                <span class="p">}</span>
+                <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">axes</span> <span class="ow">in</span> <span class="n">table</span><span class="p">[</span><span class="s2">"loops"</span><span class="p">]</span>
+            <span class="p">],</span>
+            <span class="s2">"couplings"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="nb">str</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">j</span><span class="p">]):</span> <span class="p">{</span><span class="s2">"joint"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">other</span><span class="p">]),</span> <span class="s2">"ratio"</span><span class="p">:</span> <span class="n">ratio</span><span class="p">}</span>
+                <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">ratio</span><span class="p">)</span> <span class="ow">in</span> <span class="n">table</span><span class="p">[</span><span class="s2">"coupling"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="p">},</span>
+            <span class="s2">"nominal_reference_configuration"</span><span class="p">:</span> <span class="n">reference</span><span class="p">,</span>
+        <span class="p">},</span>
+        <span class="s2">"geometric_errors"</span><span class="p">:</span> <span class="n">errors</span><span class="p">,</span>
+        <span class="s2">"not_estimated"</span><span class="p">:</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">kin</span><span class="o">.</span><span class="n">places</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">errors</span><span class="p">],</span>
+        <span class="s2">"measurement_frames"</span><span class="p">:</span> <span class="n">setup</span><span class="p">,</span>
+        <span class="s2">"fit"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"method"</span><span class="p">:</span> <span class="nb">str</span><span class="p">((</span><span class="n">cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"estimation"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"method"</span><span class="p">,</span> <span class="s2">"structural"</span><span class="p">)),</span>
+            <span class="s2">"converged"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">evaluation</span><span class="p">[</span><span class="s2">"optimization_success"</span><span class="p">]),</span>
+            <span class="s2">"samples"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">cfg</span><span class="p">[</span><span class="s2">"NbSample"</span><span class="p">]),</span>
+            <span class="s2">"excluded_samples"</span><span class="p">:</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">evaluation</span><span class="p">[</span><span class="s2">"excluded_samples"</span><span class="p">]],</span>
+            <span class="s2">"condition_number"</span><span class="p">:</span> <span class="n">_number</span><span class="p">(</span><span class="n">evaluation</span><span class="p">[</span><span class="s2">"condition_number"</span><span class="p">]),</span>
+            <span class="s2">"closure"</span><span class="p">:</span> <span class="n">evaluation</span><span class="p">[</span><span class="s2">"closed_loops"</span><span class="p">],</span>
+        <span class="p">},</span>
+    <span class="p">}</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="figaroh.tools.closed_loop_export.export_closed_loop_parameters" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">export_closed_loop_parameters</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="n">output_path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">allow_failed_fit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
+
+<a href="#figaroh.tools.closed_loop_export.export_closed_loop_parameters" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>:func:<code>build_closed_loop_parameters</code> + write as YAML.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>output_path</code> as a string.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/figaroh/tools/closed_loop_export.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">172</span>
+<span class="normal">173</span>
+<span class="normal">174</span>
+<span class="normal">175</span>
+<span class="normal">176</span>
+<span class="normal">177</span>
+<span class="normal">178</span>
+<span class="normal">179</span>
+<span class="normal">180</span>
+<span class="normal">181</span>
+<span class="normal">182</span>
+<span class="normal">183</span>
+<span class="normal">184</span>
+<span class="normal">185</span>
+<span class="normal">186</span>
+<span class="normal">187</span>
+<span class="normal">188</span>
+<span class="normal">189</span>
+<span class="normal">190</span>
+<span class="normal">191</span>
+<span class="normal">192</span>
+<span class="normal">193</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">export_closed_loop_parameters</span><span class="p">(</span>
+    <span class="n">calibrator</span><span class="p">,</span> <span class="n">output_path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">allow_failed_fit</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">""":func:`build_closed_loop_parameters` + write as YAML.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        ``output_path`` as a string.</span>
+<span class="sd">    """</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">build_closed_loop_parameters</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="n">allow_failed_fit</span><span class="o">=</span><span class="n">allow_failed_fit</span><span class="p">)</span>
+    <span class="n">header</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="s2">"Calibrated geometry of a robot with closed loops, written by FIGAROH."</span><span class="p">,</span>
+        <span class="s2">"joints and frames: complete placements in the parent joint, in metres and"</span><span class="p">,</span>
+        <span class="s2">"as unit quaternions (x, y, z, w). They replace the nominal placements."</span><span class="p">,</span>
+        <span class="s2">"geometric_errors: the fitted values, already included in the placements."</span><span class="p">,</span>
+        <span class="s2">"Values of not_estimated are held at 0. Several parts can have the same effect"</span><span class="p">,</span>
+        <span class="s2">"on the marker, so a single value isn't necessarily the error of one part."</span><span class="p">,</span>
+    <span class="p">]</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">output_path</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">writelines</span><span class="p">(</span><span class="sa">f</span><span class="s2">"# </span><span class="si">{</span><span class="n">line</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">header</span><span class="p">)</span>
+        <span class="n">yaml</span><span class="o">.</span><span class="n">safe_dump</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">default_flow_style</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"closed-loop parameters written to </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">output_path</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="figaroh.tools.closed_loop_export.load_closed_loop_parameters" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">load_closed_loop_parameters</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span></code>
+
+<a href="#figaroh.tools.closed_loop_export.load_closed_loop_parameters" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Copy of <code>model</code> with the calibrated placements of a parameter file.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>path</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a file of :func:<code>export_closed_loop_parameters</code></p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>model</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the Pinocchio model of the same robot, nominal or already
+calibrated: the placements are replaced, so loading twice is safe</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A new <code>pinocchio.Model</code>. Create its data again; passive joints still</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>have to be solved.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the file has another format, or doesn't describe <code>model</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/figaroh/tools/closed_loop_export.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">196</span>
+<span class="normal">197</span>
+<span class="normal">198</span>
+<span class="normal">199</span>
+<span class="normal">200</span>
+<span class="normal">201</span>
+<span class="normal">202</span>
+<span class="normal">203</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span>
+<span class="normal">210</span>
+<span class="normal">211</span>
+<span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span>
+<span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span>
+<span class="normal">228</span>
+<span class="normal">229</span>
+<span class="normal">230</span>
+<span class="normal">231</span>
+<span class="normal">232</span>
+<span class="normal">233</span>
+<span class="normal">234</span>
+<span class="normal">235</span>
+<span class="normal">236</span>
+<span class="normal">237</span>
+<span class="normal">238</span>
+<span class="normal">239</span>
+<span class="normal">240</span>
+<span class="normal">241</span>
+<span class="normal">242</span>
+<span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_closed_loop_parameters</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">model</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Copy of ``model`` with the calibrated placements of a parameter file.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        path: a file of :func:`export_closed_loop_parameters`</span>
+<span class="sd">        model: the Pinocchio model of the same robot, nominal or already</span>
+<span class="sd">            calibrated: the placements are replaced, so loading twice is safe</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A new ``pinocchio.Model``. Create its data again; passive joints still</span>
+<span class="sd">        have to be solved.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: the file has another format, or doesn't describe ``model``.</span>
+<span class="sd">    """</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">yaml</span><span class="o">.</span><span class="n">safe_load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">or</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"format"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">FORMAT</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> is not a FIGAROH closed-loop parameter file"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"version"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">VERSION</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> has version </span><span class="si">{</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'version'</span><span class="p">)</span><span class="si">!r}</span><span class="s2">, expected </span><span class="si">{</span><span class="n">VERSION</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">problems</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">parent</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">parent</span> <span class="o">!=</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"parent_joint"</span><span class="p">]:</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> is on joint </span><span class="si">{</span><span class="n">parent</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">entry</span><span class="p">[</span><span class="s1">'parent_joint'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="n">rotation</span> <span class="o">=</span> <span class="n">pin</span><span class="o">.</span><span class="n">Quaternion</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">entry</span><span class="p">[</span><span class="s2">"quaternion_xyzw"</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+        <span class="n">rotation</span><span class="o">.</span><span class="n">normalize</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">pin</span><span class="o">.</span><span class="n">SE3</span><span class="p">(</span><span class="n">rotation</span><span class="o">.</span><span class="n">matrix</span><span class="p">(),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">entry</span><span class="p">[</span><span class="s2">"xyz"</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">data</span><span class="p">[</span><span class="s2">"joints"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">out</span><span class="o">.</span><span class="n">existJointName</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no joint </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">j</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">getJointId</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">jointPlacements</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">read</span><span class="p">(</span><span class="s2">"joint"</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">out</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">out</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="n">j</span><span class="p">]])</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">data</span><span class="p">[</span><span class="s2">"frames"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">out</span><span class="o">.</span><span class="n">existFrame</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no frame </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">frame</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">frames</span><span class="p">[</span><span class="n">out</span><span class="o">.</span><span class="n">getFrameId</span><span class="p">(</span><span class="n">name</span><span class="p">)]</span>
+        <span class="n">frame</span><span class="o">.</span><span class="n">placement</span> <span class="o">=</span> <span class="n">read</span><span class="p">(</span><span class="s2">"frame"</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">out</span><span class="o">.</span><span class="n">names</span><span class="p">[</span><span class="n">frame</span><span class="o">.</span><span class="n">parentJoint</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">problems</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> describes another robot: </span><span class="si">{</span><span class="s1">'; '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">problems</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">out</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

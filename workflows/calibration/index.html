@@ -1374,6 +1374,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../concepts/closed_loops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Robots with closed loops
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../concepts/backends/" class="md-nav__link">
         
   
@@ -2604,7 +2632,7 @@
 </div>
 <div class="fg-choice">
 <p><strong>Options to know before the first run</strong></p>
-<div class="tabbed-set tabbed-alternate" data-tabs="5:8"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><input id="__tabbed_5_3" name="__tabbed_5" type="radio" /><input id="__tabbed_5_4" name="__tabbed_5" type="radio" /><input id="__tabbed_5_5" name="__tabbed_5" type="radio" /><input id="__tabbed_5_6" name="__tabbed_5" type="radio" /><input id="__tabbed_5_7" name="__tabbed_5" type="radio" /><input id="__tabbed_5_8" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">outlier_threshold</label><label for="__tabbed_5_2">outlier_threshold_rotation</label><label for="__tabbed_5_3">include_non_geometric</label><label for="__tabbed_5_4">payloads</label><label for="__tabbed_5_5">sessions</label><label for="__tabbed_5_6">noise per posture</label><label for="__tabbed_5_7">eye_hand</label><label for="__tabbed_5_8">regularization_coefficient</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:9"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><input id="__tabbed_5_3" name="__tabbed_5" type="radio" /><input id="__tabbed_5_4" name="__tabbed_5" type="radio" /><input id="__tabbed_5_5" name="__tabbed_5" type="radio" /><input id="__tabbed_5_6" name="__tabbed_5" type="radio" /><input id="__tabbed_5_7" name="__tabbed_5" type="radio" /><input id="__tabbed_5_8" name="__tabbed_5" type="radio" /><input id="__tabbed_5_9" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">outlier_threshold</label><label for="__tabbed_5_2">outlier_threshold_rotation</label><label for="__tabbed_5_3">include_non_geometric</label><label for="__tabbed_5_4">payloads</label><label for="__tabbed_5_5">sessions</label><label for="__tabbed_5_6">noise per posture</label><label for="__tabbed_5_7">closed loops</label><label for="__tabbed_5_8">eye_hand</label><label for="__tabbed_5_9">regularization_coefficient</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p>Samples whose worst marker position error exceeds this many metres are dropped (default 0.05). With several markers the whole sample goes if one is an outlier. Lower it once the fit is stable.</p>
@@ -2623,6 +2651,9 @@
 </div>
 <div class="tabbed-block">
 <p>If you know that some postures are measured better than others, set <code>estimation.noise_std: per_posture</code> and add a column <code>std_&lt;name&gt;</code> for each measured column. See <a href="../../concepts/calibration_estimation/#noise-per-posture">Noise per posture</a>.</p>
+</div>
+<div class="tabbed-block">
+<p>If the mechanism has loops with passive joints, such as a parallelogram, describe them in <code>kinematics.closed_loops</code>. See <a href="../../concepts/closed_loops/">Robots with closed loops</a>.</p>
 </div>
 <div class="tabbed-block">
 <p>Set <code>eye_hand.enabled: true</code> with <code>camera_frame</code> and <code>reference_frame</code> when the sensor is a camera with an unknown 6-DOF mount. Use it with <code>map</code> and designed poses.</p>
@@ -2699,7 +2730,7 @@
 </div>
 <div data-fg-path="own">
 <p><span class="fg-path-tag">Your own robot</span></p>
-<p>Export the corrected URDF once the verdict passes, then reload it and compare predicted poses on a fresh session. The <a href="../../reporting_and_verification/">Reports &amp; verdicts</a> page covers the HTML report and the two-run compare page.</p>
+<p>Export the corrected URDF once the verdict passes, then reload it and compare predicted poses on a fresh session. The <a href="../../reporting_and_verification/">Reports &amp; verdicts</a> page covers the HTML report and the two-run compare page. A robot with closed loops gets a <a href="../../concepts/closed_loops/#use-the-result">parameter file</a> instead of a URDF.</p>
 </div>
 <div class="fg-done">
 <p><strong>Done when</strong> <code>verify()</code> passes in prediction scope on held-out data with limits you chose, and the exported URDF reproduces the validation poses.</p>

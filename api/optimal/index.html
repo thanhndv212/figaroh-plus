@@ -1262,6 +1262,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../concepts/closed_loops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Robots with closed loops
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../concepts/backends/" class="md-nav__link">
         
   
@@ -4775,8 +4803,7 @@ TiagoOptimalCalibration initialized</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">130</span>
-<span class="normal">131</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">131</span>
 <span class="normal">132</span>
 <span class="normal">133</span>
 <span class="normal">134</span>
@@ -4843,7 +4870,8 @@ TiagoOptimalCalibration initialized</p>
 <span class="normal">195</span>
 <span class="normal">196</span>
 <span class="normal">197</span>
-<span class="normal">198</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">robot</span><span class="p">,</span> <span class="n">config_file</span><span class="o">=</span><span class="s2">"config/robot_config.yaml"</span><span class="p">):</span>
+<span class="normal">198</span>
+<span class="normal">199</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">robot</span><span class="p">,</span> <span class="n">config_file</span><span class="o">=</span><span class="s2">"config/robot_config.yaml"</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Initialize optimal calibration with robot model and configuration.</span>
 
 <span class="sd">    Sets up the optimal calibration framework by loading robot parameters,</span>
@@ -5009,8 +5037,7 @@ calculate_detroot_whole: Information matrix analysis</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">200</span>
-<span class="normal">201</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">201</span>
 <span class="normal">202</span>
 <span class="normal">203</span>
 <span class="normal">204</span>
@@ -5042,7 +5069,8 @@ calculate_detroot_whole: Information matrix analysis</p>
 <span class="normal">230</span>
 <span class="normal">231</span>
 <span class="normal">232</span>
-<span class="normal">233</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">233</span>
+<span class="normal">234</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Initialize the optimization process by preparing all required data.</span>
 
 <span class="sd">    This method orchestrates the initialization sequence required before</span>
@@ -5251,8 +5279,7 @@ save_results: File output management</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">235</span>
-<span class="normal">236</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">236</span>
 <span class="normal">237</span>
 <span class="normal">238</span>
 <span class="normal">239</span>
@@ -5311,7 +5338,8 @@ save_results: File output management</p>
 <span class="normal">292</span>
 <span class="normal">293</span>
 <span class="normal">294</span>
-<span class="normal">295</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">save_file</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">selection_method</span><span class="o">=</span><span class="s2">"threshold"</span><span class="p">,</span> <span class="o">**</span><span class="n">selection_kwargs</span><span class="p">):</span>
+<span class="normal">295</span>
+<span class="normal">296</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">save_file</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">selection_method</span><span class="o">=</span><span class="s2">"threshold"</span><span class="p">,</span> <span class="o">**</span><span class="n">selection_kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Solve the optimal configuration selection problem.</span>
 
 <span class="sd">    This is the main entry point that orchestrates the complete optimal</span>
@@ -5443,8 +5471,7 @@ config raises an error naming <code>figaroh.utils.config_migration</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">297</span>
-<span class="normal">298</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">298</span>
 <span class="normal">299</span>
 <span class="normal">300</span>
 <span class="normal">301</span>
@@ -5471,7 +5498,9 @@ config raises an error naming <code>figaroh.utils.config_migration</code>.</p>
 <span class="normal">322</span>
 <span class="normal">323</span>
 <span class="normal">324</span>
-<span class="normal">325</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config_file</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">setting_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"calibration"</span><span class="p">):</span>
+<span class="normal">325</span>
+<span class="normal">326</span>
+<span class="normal">327</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config_file</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">setting_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"calibration"</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Load calibration parameters from YAML configuration file.</span>
 
 <span class="sd">    Only the unified configuration format is supported; a legacy flat</span>
@@ -5495,6 +5524,7 @@ config raises an error naming <code>figaroh.utils.config_migration</code>.</p>
         <span class="bp">self</span><span class="o">.</span><span class="n">calib_config</span> <span class="o">=</span> <span class="n">unified_to_legacy_config</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="p">,</span> <span class="n">unified_calib_config</span>
         <span class="p">)</span>
+        <span class="n">require_open_chain</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">calib_config</span><span class="p">,</span> <span class="s2">"optimal calibration"</span><span class="p">)</span>
 
     <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">CalibrationError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Configuration file not found: </span><span class="si">{</span><span class="n">config_file</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -5588,9 +5618,7 @@ print(opt_calib.q_measured.shape)  # (1000, 7) for TIAGo</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">327</span>
-<span class="normal">328</span>
-<span class="normal">329</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">329</span>
 <span class="normal">330</span>
 <span class="normal">331</span>
 <span class="normal">332</span>
@@ -5650,7 +5678,9 @@ print(opt_calib.q_measured.shape)  # (1000, 7) for TIAGo</p>
 <span class="normal">386</span>
 <span class="normal">387</span>
 <span class="normal">388</span>
-<span class="normal">389</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_candidate_configurations</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">389</span>
+<span class="normal">390</span>
+<span class="normal">391</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_candidate_configurations</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Load candidate joint configurations from external data files.</span>
 
 <span class="sd">    Reads robot joint configurations from CSV or YAML files that serve</span>
@@ -5798,9 +5828,7 @@ sub_info_matrix: Information matrix decomposition</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">391</span>
-<span class="normal">392</span>
-<span class="normal">393</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">393</span>
 <span class="normal">394</span>
 <span class="normal">395</span>
 <span class="normal">396</span>
@@ -5851,7 +5879,9 @@ sub_info_matrix: Information matrix decomposition</p>
 <span class="normal">441</span>
 <span class="normal">442</span>
 <span class="normal">443</span>
-<span class="normal">444</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calculate_regressor</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">444</span>
+<span class="normal">445</span>
+<span class="normal">446</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calculate_regressor</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Calculate kinematic regressors and information matrices.</span>
 
 <span class="sd">    Computes the kinematic regressor matrices that relate kinematic</span>
@@ -5994,9 +6024,7 @@ plot: Uses this value for performance comparison</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">446</span>
-<span class="normal">447</span>
-<span class="normal">448</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">448</span>
 <span class="normal">449</span>
 <span class="normal">450</span>
 <span class="normal">451</span>
@@ -6032,7 +6060,9 @@ plot: Uses this value for performance comparison</p>
 <span class="normal">481</span>
 <span class="normal">482</span>
 <span class="normal">483</span>
-<span class="normal">484</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calculate_detroot_whole</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">484</span>
+<span class="normal">485</span>
+<span class="normal">486</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calculate_detroot_whole</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Calculate determinant root of complete information matrix.</span>
 
 <span class="sd">    Computes the determinant root of the full Fisher Information Matrix</span>
@@ -6093,15 +6123,15 @@ plot: Uses this value for performance comparison</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">486</span>
-<span class="normal">487</span>
-<span class="normal">488</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">488</span>
 <span class="normal">489</span>
 <span class="normal">490</span>
 <span class="normal">491</span>
 <span class="normal">492</span>
 <span class="normal">493</span>
-<span class="normal">494</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">rearrange_rb</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">R_b</span><span class="p">,</span> <span class="n">calib_config</span><span class="p">):</span>
+<span class="normal">494</span>
+<span class="normal">495</span>
+<span class="normal">496</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">rearrange_rb</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">R_b</span><span class="p">,</span> <span class="n">calib_config</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""rearrange the kinematic regressor by sample numbered order"""</span>
     <span class="n">Rb_rearr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">R_b</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">calib_config</span><span class="p">[</span><span class="s2">"calibration_index"</span><span class="p">]):</span>
@@ -6229,9 +6259,7 @@ print(subX_dict[0].shape)  # (42, 42)</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">496</span>
-<span class="normal">497</span>
-<span class="normal">498</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">498</span>
 <span class="normal">499</span>
 <span class="normal">500</span>
 <span class="normal">501</span>
@@ -6272,7 +6300,9 @@ print(subX_dict[0].shape)  # (42, 42)</p>
 <span class="normal">536</span>
 <span class="normal">537</span>
 <span class="normal">538</span>
-<span class="normal">539</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">sub_info_matrix</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="n">calib_config</span><span class="p">):</span>
+<span class="normal">539</span>
+<span class="normal">540</span>
+<span class="normal">541</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">sub_info_matrix</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="n">calib_config</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Decompose regressor into individual configuration info matrices.</span>
 
 <span class="sd">    Creates separate information matrices for each configuration by</span>
@@ -6542,9 +6572,7 @@ _select_by_iroc: The O1-plateau automatic count selection</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">541</span>
-<span class="normal">542</span>
-<span class="normal">543</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">543</span>
 <span class="normal">544</span>
 <span class="normal">545</span>
 <span class="normal">546</span>
@@ -6671,7 +6699,9 @@ _select_by_iroc: The O1-plateau automatic count selection</p>
 <span class="normal">667</span>
 <span class="normal">668</span>
 <span class="normal">669</span>
-<span class="normal">670</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calculate_optimal_configurations</span><span class="p">(</span>
+<span class="normal">670</span>
+<span class="normal">671</span>
+<span class="normal">672</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calculate_optimal_configurations</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">selection_method</span><span class="o">=</span><span class="s2">"threshold"</span><span class="p">,</span>
     <span class="n">iroc_rel_tol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>
@@ -6902,9 +6932,7 @@ calculate_detroot_whole: Provides normalization reference</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">754</span>
-<span class="normal">755</span>
-<span class="normal">756</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">756</span>
 <span class="normal">757</span>
 <span class="normal">758</span>
 <span class="normal">759</span>
@@ -6990,7 +7018,9 @@ calculate_detroot_whole: Provides normalization reference</p>
 <span class="normal">839</span>
 <span class="normal">840</span>
 <span class="normal">841</span>
-<span class="normal">842</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">842</span>
+<span class="normal">843</span>
+<span class="normal">844</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Generate comprehensive visualization of optimization results.</span>
 
 <span class="sd">    Creates dual-panel plots that provide insight into the optimization</span>
@@ -7101,9 +7131,7 @@ calculate_detroot_whole: Provides normalization reference</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">844</span>
-<span class="normal">845</span>
-<span class="normal">846</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">846</span>
 <span class="normal">847</span>
 <span class="normal">848</span>
 <span class="normal">849</span>
@@ -7150,7 +7178,9 @@ calculate_detroot_whole: Provides normalization reference</p>
 <span class="normal">890</span>
 <span class="normal">891</span>
 <span class="normal">892</span>
-<span class="normal">893</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_results</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">893</span>
+<span class="normal">894</span>
+<span class="normal">895</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_results</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Plot optimal calibration results using unified results manager."""</span>
     <span class="k">if</span> <span class="p">(</span>
         <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"optimal_configurations"</span><span class="p">)</span>
@@ -7279,9 +7309,7 @@ so only the directory part of that setting is used.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">927</span>
-<span class="normal">928</span>
-<span class="normal">929</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">929</span>
 <span class="normal">930</span>
 <span class="normal">931</span>
 <span class="normal">932</span>
@@ -7296,7 +7324,9 @@ so only the directory part of that setting is used.</p>
 <span class="normal">941</span>
 <span class="normal">942</span>
 <span class="normal">943</span>
-<span class="normal">944</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_optimal_output_dir</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">"results"</span><span class="p">):</span>
+<span class="normal">944</span>
+<span class="normal">945</span>
+<span class="normal">946</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_optimal_output_dir</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">"results"</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Return the directory optimal-configuration results are written to.</span>
 
 <span class="sd">    Honours the directory component of the configured</span>
@@ -7361,9 +7391,7 @@ not configurations. Always go through this helper.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">946</span>
-<span class="normal">947</span>
-<span class="normal">948</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">948</span>
 <span class="normal">949</span>
 <span class="normal">950</span>
 <span class="normal">951</span>
@@ -7374,7 +7402,9 @@ not configurations. Always go through this helper.</p>
 <span class="normal">956</span>
 <span class="normal">957</span>
 <span class="normal">958</span>
-<span class="normal">959</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">count_optimal_configurations</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">959</span>
+<span class="normal">960</span>
+<span class="normal">961</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">count_optimal_configurations</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Return the number of selected configurations.</span>
 
 <span class="sd">    ``optimal_configurations`` is a *dict* holding the joint names alongside</span>
@@ -7444,9 +7474,7 @@ failing that <code>"results"</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 961</span>
-<span class="normal"> 962</span>
-<span class="normal"> 963</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 963</span>
 <span class="normal"> 964</span>
 <span class="normal"> 965</span>
 <span class="normal"> 966</span>
@@ -7515,7 +7543,9 @@ failing that <code>"results"</code>.</p>
 <span class="normal">1029</span>
 <span class="normal">1030</span>
 <span class="normal">1031</span>
-<span class="normal">1032</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_results</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">1032</span>
+<span class="normal">1033</span>
+<span class="normal">1034</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_results</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Save optimal configuration results using unified results manager.</span>
 
 <span class="sd">    Args:</span>
@@ -9701,8 +9731,7 @@ TiagoOptimalCalibration initialized</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">130</span>
-<span class="normal">131</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">131</span>
 <span class="normal">132</span>
 <span class="normal">133</span>
 <span class="normal">134</span>
@@ -9769,7 +9798,8 @@ TiagoOptimalCalibration initialized</p>
 <span class="normal">195</span>
 <span class="normal">196</span>
 <span class="normal">197</span>
-<span class="normal">198</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">robot</span><span class="p">,</span> <span class="n">config_file</span><span class="o">=</span><span class="s2">"config/robot_config.yaml"</span><span class="p">):</span>
+<span class="normal">198</span>
+<span class="normal">199</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">robot</span><span class="p">,</span> <span class="n">config_file</span><span class="o">=</span><span class="s2">"config/robot_config.yaml"</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Initialize optimal calibration with robot model and configuration.</span>
 
 <span class="sd">    Sets up the optimal calibration framework by loading robot parameters,</span>
@@ -9935,8 +9965,7 @@ calculate_detroot_whole: Information matrix analysis</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">200</span>
-<span class="normal">201</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">201</span>
 <span class="normal">202</span>
 <span class="normal">203</span>
 <span class="normal">204</span>
@@ -9968,7 +9997,8 @@ calculate_detroot_whole: Information matrix analysis</p>
 <span class="normal">230</span>
 <span class="normal">231</span>
 <span class="normal">232</span>
-<span class="normal">233</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">233</span>
+<span class="normal">234</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Initialize the optimization process by preparing all required data.</span>
 
 <span class="sd">    This method orchestrates the initialization sequence required before</span>
@@ -10177,8 +10207,7 @@ save_results: File output management</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">235</span>
-<span class="normal">236</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">236</span>
 <span class="normal">237</span>
 <span class="normal">238</span>
 <span class="normal">239</span>
@@ -10237,7 +10266,8 @@ save_results: File output management</p>
 <span class="normal">292</span>
 <span class="normal">293</span>
 <span class="normal">294</span>
-<span class="normal">295</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">save_file</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">selection_method</span><span class="o">=</span><span class="s2">"threshold"</span><span class="p">,</span> <span class="o">**</span><span class="n">selection_kwargs</span><span class="p">):</span>
+<span class="normal">295</span>
+<span class="normal">296</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">save_file</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">selection_method</span><span class="o">=</span><span class="s2">"threshold"</span><span class="p">,</span> <span class="o">**</span><span class="n">selection_kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Solve the optimal configuration selection problem.</span>
 
 <span class="sd">    This is the main entry point that orchestrates the complete optimal</span>
@@ -10369,8 +10399,7 @@ config raises an error naming <code>figaroh.utils.config_migration</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">297</span>
-<span class="normal">298</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">298</span>
 <span class="normal">299</span>
 <span class="normal">300</span>
 <span class="normal">301</span>
@@ -10397,7 +10426,9 @@ config raises an error naming <code>figaroh.utils.config_migration</code>.</p>
 <span class="normal">322</span>
 <span class="normal">323</span>
 <span class="normal">324</span>
-<span class="normal">325</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config_file</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">setting_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"calibration"</span><span class="p">):</span>
+<span class="normal">325</span>
+<span class="normal">326</span>
+<span class="normal">327</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config_file</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">setting_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"calibration"</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Load calibration parameters from YAML configuration file.</span>
 
 <span class="sd">    Only the unified configuration format is supported; a legacy flat</span>
@@ -10421,6 +10452,7 @@ config raises an error naming <code>figaroh.utils.config_migration</code>.</p>
         <span class="bp">self</span><span class="o">.</span><span class="n">calib_config</span> <span class="o">=</span> <span class="n">unified_to_legacy_config</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="p">,</span> <span class="n">unified_calib_config</span>
         <span class="p">)</span>
+        <span class="n">require_open_chain</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">calib_config</span><span class="p">,</span> <span class="s2">"optimal calibration"</span><span class="p">)</span>
 
     <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">CalibrationError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Configuration file not found: </span><span class="si">{</span><span class="n">config_file</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -10514,9 +10546,7 @@ print(opt_calib.q_measured.shape)  # (1000, 7) for TIAGo</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">327</span>
-<span class="normal">328</span>
-<span class="normal">329</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">329</span>
 <span class="normal">330</span>
 <span class="normal">331</span>
 <span class="normal">332</span>
@@ -10576,7 +10606,9 @@ print(opt_calib.q_measured.shape)  # (1000, 7) for TIAGo</p>
 <span class="normal">386</span>
 <span class="normal">387</span>
 <span class="normal">388</span>
-<span class="normal">389</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_candidate_configurations</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">389</span>
+<span class="normal">390</span>
+<span class="normal">391</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_candidate_configurations</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Load candidate joint configurations from external data files.</span>
 
 <span class="sd">    Reads robot joint configurations from CSV or YAML files that serve</span>
@@ -10724,9 +10756,7 @@ sub_info_matrix: Information matrix decomposition</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">391</span>
-<span class="normal">392</span>
-<span class="normal">393</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">393</span>
 <span class="normal">394</span>
 <span class="normal">395</span>
 <span class="normal">396</span>
@@ -10777,7 +10807,9 @@ sub_info_matrix: Information matrix decomposition</p>
 <span class="normal">441</span>
 <span class="normal">442</span>
 <span class="normal">443</span>
-<span class="normal">444</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calculate_regressor</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">444</span>
+<span class="normal">445</span>
+<span class="normal">446</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calculate_regressor</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Calculate kinematic regressors and information matrices.</span>
 
 <span class="sd">    Computes the kinematic regressor matrices that relate kinematic</span>
@@ -10920,9 +10952,7 @@ plot: Uses this value for performance comparison</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">446</span>
-<span class="normal">447</span>
-<span class="normal">448</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">448</span>
 <span class="normal">449</span>
 <span class="normal">450</span>
 <span class="normal">451</span>
@@ -10958,7 +10988,9 @@ plot: Uses this value for performance comparison</p>
 <span class="normal">481</span>
 <span class="normal">482</span>
 <span class="normal">483</span>
-<span class="normal">484</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calculate_detroot_whole</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">484</span>
+<span class="normal">485</span>
+<span class="normal">486</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calculate_detroot_whole</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Calculate determinant root of complete information matrix.</span>
 
 <span class="sd">    Computes the determinant root of the full Fisher Information Matrix</span>
@@ -11019,15 +11051,15 @@ plot: Uses this value for performance comparison</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">486</span>
-<span class="normal">487</span>
-<span class="normal">488</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">488</span>
 <span class="normal">489</span>
 <span class="normal">490</span>
 <span class="normal">491</span>
 <span class="normal">492</span>
 <span class="normal">493</span>
-<span class="normal">494</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">rearrange_rb</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">R_b</span><span class="p">,</span> <span class="n">calib_config</span><span class="p">):</span>
+<span class="normal">494</span>
+<span class="normal">495</span>
+<span class="normal">496</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">rearrange_rb</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">R_b</span><span class="p">,</span> <span class="n">calib_config</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""rearrange the kinematic regressor by sample numbered order"""</span>
     <span class="n">Rb_rearr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">R_b</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">calib_config</span><span class="p">[</span><span class="s2">"calibration_index"</span><span class="p">]):</span>
@@ -11155,9 +11187,7 @@ print(subX_dict[0].shape)  # (42, 42)</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">496</span>
-<span class="normal">497</span>
-<span class="normal">498</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">498</span>
 <span class="normal">499</span>
 <span class="normal">500</span>
 <span class="normal">501</span>
@@ -11198,7 +11228,9 @@ print(subX_dict[0].shape)  # (42, 42)</p>
 <span class="normal">536</span>
 <span class="normal">537</span>
 <span class="normal">538</span>
-<span class="normal">539</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">sub_info_matrix</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="n">calib_config</span><span class="p">):</span>
+<span class="normal">539</span>
+<span class="normal">540</span>
+<span class="normal">541</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">sub_info_matrix</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="n">calib_config</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Decompose regressor into individual configuration info matrices.</span>
 
 <span class="sd">    Creates separate information matrices for each configuration by</span>
@@ -11468,9 +11500,7 @@ _select_by_iroc: The O1-plateau automatic count selection</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">541</span>
-<span class="normal">542</span>
-<span class="normal">543</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">543</span>
 <span class="normal">544</span>
 <span class="normal">545</span>
 <span class="normal">546</span>
@@ -11597,7 +11627,9 @@ _select_by_iroc: The O1-plateau automatic count selection</p>
 <span class="normal">667</span>
 <span class="normal">668</span>
 <span class="normal">669</span>
-<span class="normal">670</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calculate_optimal_configurations</span><span class="p">(</span>
+<span class="normal">670</span>
+<span class="normal">671</span>
+<span class="normal">672</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calculate_optimal_configurations</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">selection_method</span><span class="o">=</span><span class="s2">"threshold"</span><span class="p">,</span>
     <span class="n">iroc_rel_tol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>
@@ -11828,9 +11860,7 @@ calculate_detroot_whole: Provides normalization reference</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">754</span>
-<span class="normal">755</span>
-<span class="normal">756</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">756</span>
 <span class="normal">757</span>
 <span class="normal">758</span>
 <span class="normal">759</span>
@@ -11916,7 +11946,9 @@ calculate_detroot_whole: Provides normalization reference</p>
 <span class="normal">839</span>
 <span class="normal">840</span>
 <span class="normal">841</span>
-<span class="normal">842</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">842</span>
+<span class="normal">843</span>
+<span class="normal">844</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Generate comprehensive visualization of optimization results.</span>
 
 <span class="sd">    Creates dual-panel plots that provide insight into the optimization</span>
@@ -12027,9 +12059,7 @@ calculate_detroot_whole: Provides normalization reference</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">844</span>
-<span class="normal">845</span>
-<span class="normal">846</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">846</span>
 <span class="normal">847</span>
 <span class="normal">848</span>
 <span class="normal">849</span>
@@ -12076,7 +12106,9 @@ calculate_detroot_whole: Provides normalization reference</p>
 <span class="normal">890</span>
 <span class="normal">891</span>
 <span class="normal">892</span>
-<span class="normal">893</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_results</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">893</span>
+<span class="normal">894</span>
+<span class="normal">895</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">plot_results</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Plot optimal calibration results using unified results manager."""</span>
     <span class="k">if</span> <span class="p">(</span>
         <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"optimal_configurations"</span><span class="p">)</span>
@@ -12205,9 +12237,7 @@ so only the directory part of that setting is used.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">927</span>
-<span class="normal">928</span>
-<span class="normal">929</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">929</span>
 <span class="normal">930</span>
 <span class="normal">931</span>
 <span class="normal">932</span>
@@ -12222,7 +12252,9 @@ so only the directory part of that setting is used.</p>
 <span class="normal">941</span>
 <span class="normal">942</span>
 <span class="normal">943</span>
-<span class="normal">944</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_optimal_output_dir</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">"results"</span><span class="p">):</span>
+<span class="normal">944</span>
+<span class="normal">945</span>
+<span class="normal">946</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_optimal_output_dir</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">"results"</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Return the directory optimal-configuration results are written to.</span>
 
 <span class="sd">    Honours the directory component of the configured</span>
@@ -12287,9 +12319,7 @@ not configurations. Always go through this helper.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">946</span>
-<span class="normal">947</span>
-<span class="normal">948</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">948</span>
 <span class="normal">949</span>
 <span class="normal">950</span>
 <span class="normal">951</span>
@@ -12300,7 +12330,9 @@ not configurations. Always go through this helper.</p>
 <span class="normal">956</span>
 <span class="normal">957</span>
 <span class="normal">958</span>
-<span class="normal">959</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">count_optimal_configurations</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">959</span>
+<span class="normal">960</span>
+<span class="normal">961</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">count_optimal_configurations</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Return the number of selected configurations.</span>
 
 <span class="sd">    ``optimal_configurations`` is a *dict* holding the joint names alongside</span>
@@ -12370,9 +12402,7 @@ failing that <code>"results"</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 961</span>
-<span class="normal"> 962</span>
-<span class="normal"> 963</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 963</span>
 <span class="normal"> 964</span>
 <span class="normal"> 965</span>
 <span class="normal"> 966</span>
@@ -12441,7 +12471,9 @@ failing that <code>"results"</code>.</p>
 <span class="normal">1029</span>
 <span class="normal">1030</span>
 <span class="normal">1031</span>
-<span class="normal">1032</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_results</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">1032</span>
+<span class="normal">1033</span>
+<span class="normal">1034</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_results</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Save optimal configuration results using unified results manager.</span>
 
 <span class="sd">    Args:</span>
@@ -12659,14 +12691,14 @@ print(f"Optimization status: {optimizer.solution.status}")</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1072</span>
-<span class="normal">1073</span>
-<span class="normal">1074</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1074</span>
 <span class="normal">1075</span>
 <span class="normal">1076</span>
 <span class="normal">1077</span>
 <span class="normal">1078</span>
-<span class="normal">1079</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subX_dict</span><span class="p">,</span> <span class="n">calib_config</span><span class="p">):</span>
+<span class="normal">1079</span>
+<span class="normal">1080</span>
+<span class="normal">1081</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subX_dict</span><span class="p">,</span> <span class="n">calib_config</span><span class="p">):</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">picos</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pc</span>
 
     <span class="bp">self</span><span class="o">.</span><span class="n">pool</span> <span class="o">=</span> <span class="n">subX_dict</span>
@@ -12984,9 +13016,7 @@ optimizer = Detmax(info_matrices, NbChosen=10)</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1175</span>
-<span class="normal">1176</span>
-<span class="normal">1177</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1177</span>
 <span class="normal">1178</span>
 <span class="normal">1179</span>
 <span class="normal">1180</span>
@@ -13018,7 +13048,9 @@ optimizer = Detmax(info_matrices, NbChosen=10)</p>
 <span class="normal">1206</span>
 <span class="normal">1207</span>
 <span class="normal">1208</span>
-<span class="normal">1209</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">candidate_pool</span><span class="p">,</span> <span class="n">NbChosen</span><span class="p">):</span>
+<span class="normal">1209</span>
+<span class="normal">1210</span>
+<span class="normal">1211</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">candidate_pool</span><span class="p">,</span> <span class="n">NbChosen</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Initialize DetMax optimizer with candidate pool and target size.</span>
 
 <span class="sd">    Sets up the determinant maximization optimizer with the candidate</span>
@@ -13186,9 +13218,7 @@ print(f"D-optimality: {criterion:.6f}")</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1211</span>
-<span class="normal">1212</span>
-<span class="normal">1213</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1213</span>
 <span class="normal">1214</span>
 <span class="normal">1215</span>
 <span class="normal">1216</span>
@@ -13221,7 +13251,9 @@ print(f"D-optimality: {criterion:.6f}")</p>
 <span class="normal">1243</span>
 <span class="normal">1244</span>
 <span class="normal">1245</span>
-<span class="normal">1246</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_critD</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">set</span><span class="p">):</span>
+<span class="normal">1246</span>
+<span class="normal">1247</span>
+<span class="normal">1248</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_critD</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">set</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Calculate D-optimality criterion for configuration subset.</span>
 
 <span class="sd">    Computes the determinant root of the Fisher Information Matrix</span>
@@ -13421,9 +13453,7 @@ running it from several starting subsets.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/figaroh/optimal/base_optimal_calibration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1248</span>
-<span class="normal">1249</span>
-<span class="normal">1250</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1250</span>
 <span class="normal">1251</span>
 <span class="normal">1252</span>
 <span class="normal">1253</span>
@@ -13528,7 +13558,9 @@ running it from several starting subsets.</p>
 <span class="normal">1352</span>
 <span class="normal">1353</span>
 <span class="normal">1354</span>
-<span class="normal">1355</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">main_algo</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">init_set</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">1355</span>
+<span class="normal">1356</span>
+<span class="normal">1357</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">main_algo</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">init_set</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Execute the main determinant maximization algorithm.</span>
 
 <span class="sd">    Implements the DETMAX single-exchange algorithm for D-optimal</span>

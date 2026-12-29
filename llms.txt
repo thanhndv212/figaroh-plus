@@ -33,6 +33,7 @@ FIGAROH is a Python toolbox for geometric calibration, dynamic parameter identif
 - [Architecture](https://thanhndv212.github.io/figaroh-plus/concepts/architecture/index.md)
 - [Backends](https://thanhndv212.github.io/figaroh-plus/concepts/backends/index.md)
 - [Calibration estimation methods](https://thanhndv212.github.io/figaroh-plus/concepts/calibration_estimation/index.md)
+- [Robots with closed loops](https://thanhndv212.github.io/figaroh-plus/concepts/closed_loops/index.md)
 - [Config keys](https://thanhndv212.github.io/figaroh-plus/concepts/config_parameters/index.md)
 - [Configuration system](https://thanhndv212.github.io/figaroh-plus/concepts/configuration/index.md)
 - [Integration API](https://thanhndv212.github.io/figaroh-plus/concepts/integration/index.md)

@@ -65,7 +65,7 @@ Cross-repository work uses linked PRs and records the exact core/examples revisi
 
 ### Merge and release gates
 
-Required core checks are `Tests (core)`, `Tests (pinocchio-4.1)`, `Tests (mujoco-3.9)`, `Tests (mujoco-current)`, `Lint`, and `Docs`. `Lint` runs every pre-commit hook on the full tree (the legacy debt was cleared in #81-#85). These names describe workflow jobs; a maintainer must select them in GitHub branch protection/rulesets for server-enforced merge blocking.
+Required core checks are `Tests`, `Lint`, and `Docs`. `Tests` passes when every `Tests (<profile>)` job passes. A pull request that only adds or edits Markdown skips those jobs, and `Tests` passes without them; `ci/docs_only.sh` decides, and `docs/source/api/stability.md` counts as code because a test reads it. Pushes to `devel` and `main` always run the full suite. `Lint` runs every pre-commit hook on the full tree (the legacy debt was cleared in #81-#85). The `devel-required-checks` ruleset enforces these three checks on `devel`; repository admins can bypass it. `main` is not covered until a release brings the `Tests` job there; add it to the ruleset after that release.
 
 Release sequence:
 

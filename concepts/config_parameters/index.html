@@ -1262,6 +1262,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../closed_loops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Robots with closed loops
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../backends/" class="md-nav__link">
         
   
@@ -1469,6 +1497,17 @@
     <span class="md-ellipsis">
       
         Several points on the tool
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#closed-loops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Closed loops
       
     </span>
   </a>
@@ -2479,6 +2518,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#closed-loops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Closed loops
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2820,6 +2870,41 @@ are ordered marker, then component, then sample.</p>
 <p>Decide per robot and dataset: compare held-out errors per point (the
 validation report lists them) with a one-point fit before adopting more
 points.</p>
+<h3 id="closed-loops">Closed loops<a class="headerlink" href="#closed-loops" title="Permanent link">&para;</a></h3>
+<p><code>tasks.calibration.kinematics.closed_loops</code> describes the loops of a mechanism
+with passive joints. <code>joints.active_joints</code> then lists the measured joints.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reference_posture</code></td>
+<td><code>{joint: position}</code> where the loops nearly close</td>
+</tr>
+<tr>
+<td><code>loops</code></td>
+<td>list of <code>{name, frame_a, frame_b, axes}</code></td>
+</tr>
+<tr>
+<td><code>couplings</code></td>
+<td>optional <code>{measured: {joint, ratio}}</code>, for a sensor that reads the sum of two joints</td>
+</tr>
+<tr>
+<td><code>parameters</code></td>
+<td>optional list of candidate parameter names</td>
+</tr>
+<tr>
+<td><code>joint_noise_std</code></td>
+<td>optional noise of the measured joints, in rad or m</td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="../closed_loops/">Robots with closed loops</a> for an example, the choice of the
+reference posture and the errors.</p>
 <div class="admonition note">
 <p class="admonition-title">Eye-hand / camera calibration now has a unified-format equivalent</p>
 <p><code>base_to_ref_frame</code>/<code>ref_frame</code> map to
