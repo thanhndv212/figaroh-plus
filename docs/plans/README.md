@@ -1,14 +1,21 @@
 # Delivery plans
 
+**Document version: 2026-12-29** · checked against core `devel` `8429ed9` and examples `main` `a91a6e3`
+
 The [roadmap](../../ROADMAP.md) owns priorities and milestone outcomes.
 Active plans describe proposed execution order and review gates; task status
 belongs in GitHub issues and design contracts in `docs/decisions/`.
 
-| Plan | Status |
-| --- | --- |
-| [Identification and calibration delivery](identification-calibration-delivery.md) | Revision 4, 2026-10-02; tracker setup approved; execution details under review. Status refreshed 2026-10-09; code-quality packages Q1–Q5, the core/examples pairing rule and the release order (log-Cholesky first) added 2026-11-12 |
-| [Calibration studies](calibration-studies-plan.md) | Done; proposed 2026-10-09, tracker core #167 (C5). All studies done and the package accepted 2026-10-26 (last: TALOS motion capture, examples #172) |
-| [Archived roadmap v2](archive/roadmap-v2.md) | Historical; dates/completion claims are not current commitments |
+| Plan | Version | Status |
+| --- | --- | --- |
+| [Identification and calibration delivery](identification-calibration-delivery.md) | 2026-12-29 | Active. M1 accepted, 1.5.0 released; closed loops (F4) in progress for 1.6.0 |
+| [Calibration studies](calibration-studies-plan.md) | 2026-12-29 | Done; package C5 accepted 2026-10-26 (tracker core #167) |
+| [Archived roadmap v2](archive/roadmap-v2.md) | 2026-09-28 | Historical; dates/completion claims are not current commitments |
+
+**Versions.** The date at the top of a plan is its version. When a plan changes,
+set that date, name the core and examples commits it was checked against, add a
+row to its version table and update the table above. Status refers to what is
+merged at those commits, not to open branches.
 
 ## How to read delivery issues
 
@@ -36,9 +43,10 @@ name in each repository that has work for it.
 | S | Shared reporting, diagnostics, experiment design, composition | S1 — minimum reporting contract |
 | U | User onboarding | U1 — general robot/dataset guide |
 | B | Backends | B1 — backend capability review |
-| LC | Conditional log-Cholesky production (outside baseline M1) | LC1 |
+| LC | Log-Cholesky production (outside baseline M1; released in 1.2.0) | LC1 |
 | C5 / D8 | Calibration studies / identification studies (research follow-ups, outside baseline M1) | C5 — calibration studies |
-| Q | Code quality and reliability from the 2026-11-12 review (planned, no trackers yet) | Q1 — correctness fixes |
+| Q | Code quality and reliability from the 2026-11-12 review (Q1–Q3 released; Q4 and Q5 planned) | Q1 — correctness fixes |
+| F | Field requests of 2026-12-24 (F1–F3 released; F4–F6 open) | F4 — closed kinematic loops |
 
 A core issue that affects an example is paired with a figaroh-examples issue; see the
 [pairing rule](identification-calibration-delivery.md#coreexamples-pairing-rule).
