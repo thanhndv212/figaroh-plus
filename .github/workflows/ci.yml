@@ -19,8 +19,27 @@ env:
   EXAMPLES_REVISION: 3a2c8e9b07e10b397cda79dbb04a5e88469bcc22
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.diff.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The pull request merge commit and its first parent, the base.
+          fetch-depth: 2
+      - name: Check whether only Markdown changed
+        id: diff
+        if: github.event_name == 'pull_request'
+        run: bash ci/docs_only.sh HEAD^1 HEAD >> "$GITHUB_OUTPUT"
+
   tests:
     name: Tests (${{ matrix.profile }})
+    needs: changes
+    # Skip only on a positive answer: pushes and a failed detection run the suite.
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     env:
       PIP_CONSTRAINT: ${{ github.workspace }}/ci-constraints.txt
     runs-on: ubuntu-latest
@@ -145,6 +164,22 @@ jobs:
             installed-versions.txt
             examples-revision.txt
             ci-constraints.txt
+
+  tests-result:
+    # One name to require: a skipped matrix does not report its profile names.
+    name: Tests
+    needs: [changes, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every profile to pass, or a Markdown-only change
+        env:
+          TESTS: ${{ needs.tests.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+        run: |
+          echo "tests: $TESTS, docs_only: ${DOCS_ONLY:-not set}"
+          [ "$TESTS" = success ] || { [ "$TESTS" = skipped ] && [ "$DOCS_ONLY" = true ]; }
 
   lint:
     name: Lint
