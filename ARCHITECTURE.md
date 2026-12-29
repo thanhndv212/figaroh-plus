@@ -122,7 +122,12 @@ Important contracts:
 
 The internal `calibration/_loop_solver.py` solves passive joints on a cut
 Pinocchio tree and differentiates closed frame poses with respect to placements
-and readings. The calibration workflow does not yet call it.
+and readings. Data loading calls it; the fit does not yet.
+
+`calibration/closed_loops.py` reads `kinematics.closed_loops`, closes every
+posture when the data are loaded and names the CSV rows that cannot be used.
+Fitting such a configuration is not implemented: the open-chain functions refuse
+it.
 
 Calibration fits geometric parameters through the workflow and helpers in
 `calibration/`. Model edits still use Pinocchio types. A held-out measurement
