@@ -133,8 +133,9 @@ skips those jobs, and `Tests` passes without them; `ci/docs_only.sh` decides, an
 `docs/source/api/stability.md` counts as code because a test reads it. Pushes to
 `devel` and `main` always run the full suite.
 `Lint` runs every pre-commit hook on the full tree (the legacy debt was cleared
-in #81-#85). These names describe workflow jobs; a maintainer must select them in
-GitHub branch protection/rulesets for server-enforced merge blocking.
+in #81-#85). The `devel-required-checks` ruleset enforces these three
+checks on `devel`; repository admins can bypass it. `main` is not covered until a
+release brings the `Tests` job there; add it to the ruleset after that release.
 
 Release sequence:
 
