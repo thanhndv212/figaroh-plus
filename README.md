@@ -14,7 +14,7 @@
 FIGAROH is a Python toolbox for geometric calibration and dynamic parameter
 identification of rigid multi-body systems described by a URDF. It handles
 serial manipulators and tree-structured systems such as humanoids and mobile
-manipulators, and covers the whole loop: design the experiment, fit the
+manipulators, calibrates robots with closed loops, and covers the whole loop: design the experiment, fit the
 parameters, validate them on held-out data, and export an updated model.
 
 <p align="center">
@@ -138,6 +138,9 @@ PAL's `geometric_calibration` YAML (`export_geometric_calibration_yaml`) or the
 kinematics file of the Universal Robots ROS 2 driver
 (`export_ur_kinematics_yaml`).
 
+A robot with closed loops is the exception: a URDF can't describe its result, so
+`export_closed_loop_parameters` writes a parameter file instead.
+
 Every run can also write:
 
 - the estimated parameters as YAML, CSV or NPZ (`save_results()`);
@@ -145,24 +148,25 @@ Every run can also write:
 - a JSON verdict with the scope, per-stage status and each check
   (`export_verification_report()`).
 
-## What's new in 1.5
+## What's new in 1.6
 
-1.5 brings the result of a calibration to a Universal Robots arm, and corrects
-the MuJoCo backend and trajectory design.
+1.6 calibrates robots with closed loops, and corrects three bugs in calibration.
 
-- **Universal Robots export.** `export_ur_kinematics_yaml` writes a calibrated
-  arm as the kinematics file that the ROS 2 driver reads, and
-  `verify_calibration_export` checks that file against the fit. It was checked
-  against the manufacturer's description package, not on a robot yet (#298).
-- **MuJoCo Jacobian.** It works for robots with two or more joints and uses the
-  same axes as Pinocchio (#312).
-- **Calibration with `backend=`.** The kinematics functions return the same
-  values as without it. They could return zero poses before (#313).
-- **Trajectory design.** One `rng=` seed fixes every random draw (#266), and a
-  trajectory no longer starts from a posture the robot cannot hold (#327).
+- **Closed loops.** A robot with a four-bar, a parallelogram or parallel legs can
+  be calibrated from the measured poses of a marker. You describe the loops in
+  the configuration, and the result is written to a parameter file. It was
+  tested on simulated mechanisms, not on a real robot yet (#299). See
+  [Robots with closed loops](https://thanhndv212.github.io/figaroh-plus/concepts/closed_loops/).
+- **Uncertainty in percent.** Calibration reports showed it 100 times too small
+  (#351).
+- **Saved results.** `save_results()` and `solve(save_results=True)` write the
+  files of a calibration. They wrote nothing before (#352).
+- **Joint names with `EE`.** A joint such as `KNEE` gets its prior in `map` and
+  `map_cv` fits (#348).
 
-Upgrade notes: with `BaseOptimalTrajectory(rng=...)`, a given seed gives another
-trajectory than in 1.4. The
+Upgrade notes: the same calibration shows larger uncertainty percentages than in
+1.5, and more parameters may be flagged as poorly identified. The fit itself is
+the same. The
 [changelog](https://github.com/thanhndv212/figaroh-plus/blob/main/CHANGELOG.md)
 lists the other cases.
 
