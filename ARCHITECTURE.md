@@ -1,6 +1,6 @@
 # FIGAROH Architecture
 
-**Source audit: 2026-09-28.** This document describes the current source tree.
+**Source audit: 2026-12-29**, against `devel` `16b2b75`. This document describes the current source tree.
 Future capabilities belong in the [roadmap](https://github.com/thanhndv212/figaroh-plus/blob/main/ROADMAP.md) and
 [design decisions](https://github.com/thanhndv212/figaroh-plus/blob/main/docs/decisions/README.md). The docs site embeds this file;
 API details are generated from docstrings under `docs/source/api/`.
@@ -36,11 +36,12 @@ Robot-specific script + YAML + measurements + URDF
 
 | Module | Owns | Reference |
 |---|---|---|
-| `calibration/` | Config, measured poses, kinematic residuals, fitting and validation | [BaseCalibration](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/calibration/base_calibration.py) |
-| `identification/` | Signal processing, dynamic regressors, identifiable parameters, optional physical projection/reconstruction | [BaseIdentification](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/identification/base_identification.py) |
+| `calibration/` | Config, measured poses, kinematic residuals, parameter selection and priors, sessions, payloads, closed-loop data, fitting and validation | [BaseCalibration](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/calibration/base_calibration.py) |
+| `identification/` | Signal processing, dynamic regressors, identifiable parameters, optional physical fit, projection and reconstruction, result-stage selection | [BaseIdentification](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/identification/base_identification.py) |
 | `optimal/` | Excitation trajectories and calibration posture selection | [trajectory workflow](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/optimal/base_optimal_trajectory.py), [configuration workflow](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/optimal/base_optimal_calibration.py) |
+| `data/` | Typed samples and provenance: `TrajectoryData`, `PoseObservations`, `DataSource`, `Protocol`; the dictionary interfaces remain | [contract](https://github.com/thanhndv212/figaroh-plus/blob/main/docs/decisions/data-result-contract.md) |
 | `backends/` | Common dynamics operations and Pinocchio/MuJoCo implementations | [DynamicsBackend](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/backends/base.py) |
-| `tools/` | Robot loading, QR/linear solvers, collisions, export, reports and archives | [Robot](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/tools/robot.py), [regressor](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/tools/regressor.py), [QR](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/tools/qrdecomposition.py) |
+| `tools/` | Robot loading, QR/linear solvers, collisions, export and export checks, result stages, reports and archives | [Robot](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/tools/robot.py), [regressor](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/tools/regressor.py), [QR](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/tools/qrdecomposition.py) |
 | `utils/` | Config inheritance/migration, result handling and error types | [config parser](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/utils/config_parser.py), [results](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/utils/results_manager.py) |
 | `integration/` | Convenience wrapper around the identification workflow | [API](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/integration/api.py) |
 | `measurements/`, `visualisation/` | Measurement and viewer utilities | Generated API reference |
@@ -89,8 +90,9 @@ Optional dependency skips are reported as missing coverage.
 Important contracts:
 
 - Joint order, units and the provenance of torque measurements belong to the data
-  boundary. The convenience CSV loader creates sample-index timestamps; it is
-  not a universal timestamped log-ingestion API.
+  boundary. The convenience CSV loader builds timestamps from the row number and
+  the configured sample period and marks the clock as `assumed`; it is not a
+  universal timestamped log-ingestion API.
 - Regressor rows are joint-major. Enabled friction, actuator-inertia and offset
   blocks must match parameter key order; see the
   [identification regressions](https://github.com/thanhndv212/figaroh-plus/blob/main/tests/unit/test_identification_regressions.py).
@@ -130,7 +132,11 @@ Fitting such a configuration is not implemented: the open-chain functions refuse
 it.
 
 Calibration fits geometric parameters through the workflow and helpers in
-`calibration/`. Model edits still use Pinocchio types. A held-out measurement
+`calibration/`. `estimation.method` selects how parameters are chosen:
+`structural` (default), `map`, `map_cv`, `excitation` or `cv_subset`, all in
+`calibration/estimation.py`. `sessions.py` gives each measurement session its own
+base and tool frames; `payload.py` sets the payload per posture for joint
+compliance. Model edits still use Pinocchio types. A held-out measurement
 comparison assesses fit quality; an exported-model FK consistency check assesses
 whether a file represents the intended calibrated model. They answer different
 questions and are reported separately.
