@@ -40,6 +40,7 @@ from figaroh.tools._report_common import (
     _provenance_section,
     _stages_section,
     excluded_samples,
+    closed_loops_text,
     noise_ratio_text,
     _run_title,
     _series_panel_section,
@@ -98,6 +99,26 @@ def _build_insights(
                 "level": "info",
                 "text": f"Condition number {cond_num:.1f} is moderately "
                 "conditioned — usable, but not optimal.",
+            }
+        )
+
+    loops = eval_.get("closed_loops") or {}
+    if loops.get("other_assembly_rows"):
+        insights.append(
+            {
+                "level": "warn",
+                "text": f"CSV rows {loops['other_assembly_rows']} are on the other "
+                "side of a singular posture from the reference with the fitted "
+                "geometry — check their measurements and the fitted values.",
+            }
+        )
+    elif loops and loops["smallest_regularity"] < loops["nearly_singular"]:
+        insights.append(
+            {
+                "level": "warn",
+                "text": f"The posture of CSV row {loops['smallest_regularity_row']} is "
+                "nearly singular with the fitted geometry — small errors move its "
+                "passive joints a lot.",
             }
         )
 
@@ -202,6 +223,8 @@ def _summary_section(eval_: Dict[str, Any], n_samples: int) -> str:
     noise_line = (
         f'<p class="muted">Measurement noise: {_esc(noise)}</p>' if noise else ""
     )
+    loops = closed_loops_text(eval_)
+    loops_line = f'<p class="muted">Closed loops: {_esc(loops)}</p>' if loops else ""
     return f"""
     <div class="stat-row">
       <div class="stat">
@@ -231,6 +254,7 @@ def _summary_section(eval_: Dict[str, Any], n_samples: int) -> str:
       </div>
     </div>
     {noise_line}
+    {loops_line}
     """
 
 
@@ -420,13 +444,22 @@ def _validation_section(validation: Optional[Dict[str, Any]]) -> str:
     """
 
 
-def _redistributed_section(redistributed: Optional[Dict[str, Dict[str, float]]]) -> str:
+def _redistributed_section(
+    redistributed: Optional[Dict[str, Dict[str, float]]], closed_loops: bool = False
+) -> str:
     """Render the minimum-norm-redistributed standard-parameter table.
 
     Shares ``_param_uncertainty_section`` verbatim with the base-only
     "Parameter uncertainty" section above it — same table/tier-bar
     rendering, different (larger, redistributed) parameter set.
     """
+    if closed_loops:
+        return (
+            '<p class="muted">Not available for robots with closed loops. Write '
+            "the fitted geometry with "
+            "figaroh.tools.closed_loop_export.export_closed_loop_parameters()."
+            "</p>"
+        )
     if not redistributed:
         return (
             '<p class="muted">Redistribution not available for this run '
@@ -630,7 +663,9 @@ def generate_calibration_report(
 
   <section>
     <h2>Redistributed standard parameters</h2>
-    <div class="card">{_redistributed_section(redistributed)}</div>
+    <div class="card">{_redistributed_section(
+        redistributed, "closed_loops" in eval_
+    )}</div>
   </section>
 
   <section>

@@ -29,7 +29,7 @@ from scipy.optimize import least_squares
 
 from ..utils.error_handling import CalibrationError
 from . import estimation
-from ._loop_solver import LoopError
+from ._loop_solver import AXES, SINGULAR, LoopError
 from .calibration_tools import cartesian_to_SE3
 from .closed_loops import listed_problems
 from .parameter import BASE_TPL, EE_TPL
@@ -160,6 +160,50 @@ class ClosedLoopKinematics:
         if derivatives:
             cache["Jx"], cache["Jm"] = np.array(Jx), np.array(Jm)
         return cache
+
+    def corrected_model(self, names, x):
+        """Copy of the model with the fitted joint and loop-frame errors.
+
+        Its passive joints are not solved; base and tool frames are left out.
+        """
+        with self._geometry(self._split(names, x)[0]):
+            return self.solver.model.copy()
+
+    def closure(self, names, x, q, rows):
+        """How well the loops close at a solution, for the reports.
+
+        Returns:
+            dict: ``loops``, their names; ``worst_error`` with its ``unit``
+            (m or rad), ``worst_error_loop``, ``worst_error_axis`` and
+            ``worst_error_row``; ``smallest_regularity``, the smallest singular
+            value of the passive joints relative to the reference posture, with
+            ``smallest_regularity_row`` and the limit ``nearly_singular``; and
+            ``other_assembly_rows``, the postures that are on the other side of
+            a singular posture from the reference.
+        """
+        values = self._split(names, x)[0]
+        closed = self._solve(values, q, rows, False)["q"]
+        with self._geometry(values):
+            errors = np.array([np.abs(self.solver.error(p)) for p in closed])
+            quality = [self.solver.quality(p) for p in closed]
+        components = [(name, k) for name, _, _, axes in self.solver.loops for k in axes]
+        posture, c = np.unravel_index(errors.argmax(), errors.shape)
+        loop, axis = components[c]
+        regularity = np.array([s for s, _ in quality])
+        return {
+            "loops": [str(name) for name, *_ in self.solver.loops],
+            "worst_error": float(errors[posture, c]),
+            "unit": "m" if axis < 3 else "rad",
+            "worst_error_loop": str(loop),
+            "worst_error_axis": AXES[axis],
+            "worst_error_row": int(rows[posture]),
+            "smallest_regularity": float(regularity.min()),
+            "smallest_regularity_row": int(rows[regularity.argmin()]),
+            "nearly_singular": SINGULAR,
+            "other_assembly_rows": [
+                int(row) for row, (_, same) in zip(rows, quality) if not same
+            ],
+        }
 
     # ── the measured marker ──
 

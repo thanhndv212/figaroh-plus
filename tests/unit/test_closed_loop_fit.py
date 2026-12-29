@@ -600,6 +600,8 @@ def test_exports_are_refused_and_reports_are_written(tmp_path):
         for args in ({}, {"lift": False})[: 1 + (export == calib.joint_corrections)]:
             with pytest.raises(CalibrationError, match="closed_loops"):
                 export(**args)
+        with pytest.raises(CalibrationError, match="export_closed_loop_parameters"):
+            export()
     calib.print_quality_report()
     assert calib.export_html_report(str(tmp_path / "report.html"))
 

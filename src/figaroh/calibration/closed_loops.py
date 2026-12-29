@@ -37,16 +37,24 @@ logger.addHandler(logging.NullHandler())
 
 WHERE = "kinematics.closed_loops"
 _LISTED = 10  # postures explained one by one in an error
+#: what to do with a result that no URDF can describe
+PARAMETER_FILE = (
+    "write the parameter file with "
+    "figaroh.tools.closed_loop_export.export_closed_loop_parameters()"
+)
 
 
-def require_open_chain(calib_config, what) -> None:
+def require_open_chain(calib_config, what, instead=None) -> None:
     """Refuse a closed-loop configuration where only open chains work.
+
+    ``instead`` tells the user what to do.
 
     Raises:
         CalibrationError: the configuration has closed loops.
     """
     if calib_config.get("closed_loops"):
-        raise CalibrationError(f"{what} does not support {WHERE} yet")
+        advice = f": {instead}" if instead else ""
+        raise CalibrationError(f"{what} does not support {WHERE}{advice}")
 
 
 def _mapping(value, where, required, optional=()):

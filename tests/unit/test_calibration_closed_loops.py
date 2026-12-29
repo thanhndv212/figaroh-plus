@@ -19,6 +19,7 @@ An invented planar four-bar, loaded from a URDF cut at the rocker's tip.
 
 import copy
 import logging
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -298,3 +299,16 @@ def test_axes_belong_to_frame_a():
     ids = [model.getFrameId(name) for name in ("tip_a", "tip_b")]
     assert parsed["loops"] == [("bar", *ids, [1, 5])]
     assert parsed["measured"] == [model.getJointId("crank")]
+
+
+def test_the_documented_example_loads(tmp_path):
+    page = Path(__file__).parents[2] / "docs/source/concepts/closed_loops.md"
+    example = yaml.safe_load(page.read_text().split("```yaml\n")[1].split("```")[0])
+    config = _config()
+    task = config["tasks"]["calibration"]
+    documented = example["tasks"]["calibration"]
+    task["joints"], task["kinematics"] = documented["joints"], documented["kinematics"]
+    calib = _calibrator(tmp_path, config=config)
+    calib.load_data_set()
+    rocker = _angles(calib.model, calib.q_measured)["rocker"]
+    np.testing.assert_allclose(rocker, [0.8, 1.2], atol=1e-9)

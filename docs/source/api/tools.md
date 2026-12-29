@@ -139,6 +139,16 @@ the original URDF, not a modified URDF file).
     options:
       show_root_heading: false
 
+## Closed-Loop Parameter File
+
+Writes the calibrated placements of a robot with closed loops, which a URDF can't
+describe, and loads them into a model. See
+[Robots with closed loops](../concepts/closed_loops.md#use-the-result).
+
+::: figaroh.tools.closed_loop_export
+    options:
+      show_root_heading: false
+
 ## UR Kinematics Export
 
 Writes a calibrated Universal Robots arm as the kinematics YAML file that the
