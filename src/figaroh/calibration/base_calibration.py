@@ -44,6 +44,7 @@ from figaroh.calibration.calibration_tools import (
     drop_calibration_parameters,
 )
 from figaroh.calibration import estimation
+from figaroh.calibration import closed_loop_kinematics as loop_kinematics
 from figaroh.calibration._loop_solver import LoopError
 from figaroh.calibration.closed_loops import (
     build_solver,
@@ -243,6 +244,13 @@ class BaseCalibration(ABC):
 
     # solver of kinematics.closed_loops (#299); None for an open chain
     _loop_solver = None
+    _loop_kinematics = None
+    _loop_frames: Optional[Dict[str, float]] = None
+    _joint_noise_applied = False
+    #: CSV row of each posture, with closed loops; sliced like ``q_measured``
+    loop_rows: Optional[np.ndarray] = None
+    #: trial steps of the fit refused because a loop could not close
+    rejected_loop_steps = 0
 
     @handle_calibration_errors
     def __init__(self, robot, config_file: str, del_list: List[int] = None):
@@ -424,6 +432,11 @@ class BaseCalibration(ABC):
                 "rmse": (float(evaluation.get("rmse", float("nan"))), "m"),
                 "parameters": len(result.x),
                 "excluded_outliers": len(outlier_indices),
+                **(
+                    {"rejected_loop_steps": self.rejected_loop_steps}
+                    if self._loop_solver is not None
+                    else {}
+                ),
             },
         )
         self._run_finished_at = datetime.now(timezone.utc).isoformat()
@@ -530,6 +543,15 @@ class BaseCalibration(ABC):
             self._loop_solver = (
                 build_solver(self.model, closed_loops) if closed_loops else None
             )
+            if closed_loops:
+                self._loop_kinematics = loop_kinematics.ClosedLoopKinematics(
+                    self._loop_solver,
+                    closed_loops["parameters"],
+                    self.calib_config["IDX_TOOL"],
+                )
+                # a calibrator that knows a frame sets these to True
+                self.calib_config.setdefault("known_baseframe", False)
+                self.calib_config.setdefault("known_tipframe", False)
 
         except FileNotFoundError:
             raise CalibrationError(f"Configuration file not found: {config_file}")
@@ -585,7 +607,6 @@ class BaseCalibration(ABC):
         else:
             q_ = q
 
-        require_open_chain(self.calib_config, "the parameter list")
         self._check_sessions()
         if estimation.settings(self.calib_config)["method"] != "structural":
             try:
@@ -595,6 +616,9 @@ class BaseCalibration(ABC):
                 raise CalibrationError(f"Parameter list creation failed: {e}")
 
         try:
+            if self._loop_solver is not None:
+                estimation.configure_structural_loops(self)
+                return True
             (
                 Rrand_b,
                 R_b,
@@ -684,7 +708,12 @@ class BaseCalibration(ABC):
         with ``param_name`` set to ``names``. Override it with an exact
         derivative when one is available, e.g. chaining the measurement's
         derivative onto :func:`chain_jacobian` (figaroh-plus#210).
+
+        With closed loops it is exact, and in the axes of
+        :meth:`_compute_logmap_residuals` (figaroh-plus#299).
         """
+        if self._loop_solver is not None:
+            return loop_kinematics.measurement_jacobian(self, list(names), x)
         cfg = self.calib_config
         saved = cfg["param_name"]
         cfg["param_name"] = list(names)
@@ -798,7 +827,12 @@ class BaseCalibration(ABC):
         See :func:`estimate_frames_closed_form`. Empty when the frames are
         known or the measurement does not determine them (partial position
         measurability, several markers, camera anchor).
+
+        With closed loops, the frames fitted when the data were loaded: a
+        partial pose too then selects its parameters at the real marker offset.
         """
+        if self._loop_frames is not None:
+            return dict(self._loop_frames)
         return estimate_frames_closed_form(
             self.model,
             self.data,
@@ -911,13 +945,21 @@ class BaseCalibration(ABC):
                 )
             regularity = None
             if self._loop_solver is not None:
-                self.q_measured, regularity = close_postures(
-                    self._loop_solver,
-                    self.q_measured,
-                    self.observations.sample_index[self.observations.mask],
+                self.loop_rows = self.observations.sample_index[self.observations.mask]
+                where = (
+                    self.loop_rows,
                     self._data_path,
                     "exclude them with del_list",
                 )
+                self.q_measured, regularity = close_postures(
+                    self._loop_solver, self.q_measured, *where
+                )
+                self.calib_config["NbSample"] = len(self.q_measured)
+                self._loop_frames = None  # fit the frames again
+                self._loop_frames = loop_kinematics.check_poses(
+                    self, self.q_measured, self.PEE_measured, *where
+                )
+                loop_kinematics.propagate_joint_noise(self, self._loop_frames)
         except Exception as e:
             record_stage(self, "data", "failed", f"{type(e).__name__}: {e}")
             raise CalibrationError(f"Data loading failed: {e}")
@@ -1008,12 +1050,13 @@ class BaseCalibration(ABC):
                 self._val_observations, self._session_val, self.calib_config, path
             )
             if self._loop_solver is not None:
-                self._q_val, _ = close_postures(
-                    self._loop_solver,
-                    self._q_val,
-                    self._val_observations.sample_index[self._val_observations.mask],
-                    path,
-                    "remove them from the file",
+                self._loop_rows_val = self._val_observations.sample_index[
+                    self._val_observations.mask
+                ]
+                where = (self._loop_rows_val, path, "remove them from the file")
+                self._q_val, _ = close_postures(self._loop_solver, self._q_val, *where)
+                loop_kinematics.check_poses(
+                    self, self._q_val, self._PEE_val, *where, frames=self._loop_frames
                 )
             self._val_available = True
         except (PayloadError, SessionError, LoopError):
@@ -1048,6 +1091,7 @@ class BaseCalibration(ABC):
             session_val = getattr(self, "_session_val", None)
             frame_postures = getattr(self, "_val_frame_postures", {})
             validation_source = "validation_data"
+            loop_rows = getattr(self, "_loop_rows_val", None)
         elif hasattr(self, "q_measured") and hasattr(self, "PEE_measured"):
             logger.warning(
                 "No separate validation data available "
@@ -1061,6 +1105,7 @@ class BaseCalibration(ABC):
             session_val = self.calib_config.get("sample_session")
             frame_postures = {}
             validation_source = "calibration_data_fallback"
+            loop_rows = self.loop_rows
         else:
             return None
 
@@ -1089,8 +1134,12 @@ class BaseCalibration(ABC):
         )
 
         # FK for nominal and calibrated on validation set
-        PEE_nom = calc_updated_fkm(self.model, self.data, zeros, q_val, val_config)
-        PEE_cal = calc_updated_fkm(self.model, self.data, x_cal, q_val, val_config)
+        if self._loop_solver is not None:
+            PEE_nom = self._closed_loop_poses(zeros, q_val, loop_rows)
+            PEE_cal = self._closed_loop_poses(x_cal, q_val, loop_rows)
+        else:
+            PEE_nom = calc_updated_fkm(self.model, self.data, zeros, q_val, val_config)
+            PEE_cal = calc_updated_fkm(self.model, self.data, x_cal, q_val, val_config)
 
         # Log-map residuals
         n_val = len(q_val)
@@ -1208,6 +1257,13 @@ class BaseCalibration(ABC):
             **({"validation_session_frames": session_frames} if session_frames else {}),
         }
 
+    def _closed_loop_poses(self, x, q, rows) -> np.ndarray:
+        """Poses at closed postures ``q``, laid out as ``PEE_measured`` (#299)."""
+        poses = self._loop_kinematics.pose_vectors(
+            self.calib_config["param_name"], x, q, rows
+        )
+        return poses[:, np.flatnonzero(self.calib_config["measurability"])].T.flatten()
+
     def get_pose_from_measure(self, res_: np.ndarray) -> np.ndarray:
         """Calculate forward kinematics with calibrated parameters.
 
@@ -1241,6 +1297,8 @@ class BaseCalibration(ABC):
         See Also:
             calc_updated_fkm: Core forward kinematics computation function
         """
+        if self._loop_solver is not None:
+            return self._closed_loop_poses(res_, self.q_measured, self.loop_rows)
         return calc_updated_fkm(
             self.model, self.data, res_, self.q_measured, self.calib_config
         )
@@ -1402,9 +1460,12 @@ class BaseCalibration(ABC):
         )
 
         # Default implementation: basic residual calculation using SE3 log map
-        PEEe = calc_updated_fkm(
-            self.model, self.data, var, self.q_measured, self.calib_config
-        )
+        if self._loop_solver is not None:
+            PEEe = self.get_pose_from_measure(var)
+        else:
+            PEEe = calc_updated_fkm(
+                self.model, self.data, var, self.q_measured, self.calib_config
+            )
         raw_residuals = self._compute_logmap_residuals(self.PEE_measured, PEEe)
 
         # Apply basic measurement weighting if configuration is available
@@ -1497,6 +1558,17 @@ class BaseCalibration(ABC):
             return residuals
         return np.append(residuals, np.asarray(weights) * var)
 
+    def _minimise(self, x0, method: str, max_nfev: int):
+        """Least squares of :meth:`_objective` from ``x0``.
+
+        With closed loops, with exact derivatives and trial steps that cannot
+        close a loop rejected
+        (:func:`~figaroh.calibration.closed_loop_kinematics.minimise`).
+        """
+        if self._loop_solver is not None:
+            return loop_kinematics.minimise(self, x0, method, max_nfev)
+        return least_squares(self._objective, x0, method=method, max_nfev=max_nfev)
+
     def _setup_logging(self):
         """Attach a console handler to this module's logger.
 
@@ -1581,9 +1653,7 @@ class BaseCalibration(ABC):
         current_var = var_init.copy()
 
         for iteration in range(max(1, max_iterations)):
-            result = least_squares(
-                self._objective, current_var, method=method, max_nfev=1000
-            )
+            result = self._minimise(current_var, method, max_nfev=1000)
             PEE_est = self.get_pose_from_measure(result.x)
             residuals = self._compute_logmap_residuals(self.PEE_measured, PEE_est)
             if not result.success:
@@ -2205,7 +2275,6 @@ class BaseCalibration(ABC):
             - Sets up logging if enabled
         """
         # Verify prerequisites
-        require_open_chain(self.calib_config, "the fit")
         if not hasattr(self, "PEE_measured"):
             raise CalibrationError("Call load_data_set() first")
         if not hasattr(self, "q_measured"):
@@ -2232,6 +2301,7 @@ class BaseCalibration(ABC):
 
         try:
             estimation.weight_structural(self)
+            self.rejected_loop_steps = 0
             # Run optimization with outlier removal
             result, outlier_indices, final_residuals = (
                 self._optimize_with_outlier_removal(
@@ -2363,6 +2433,7 @@ class BaseCalibration(ABC):
                 `self.var_`), or `create_param_list()` didn't populate the
                 base-mapping keys in `calib_config`.
         """
+        require_open_chain(self.calib_config, "redistribute_parameters()")
         C_param = getattr(self, "_C_param", None)
         var_ = getattr(self, "var_", None)
         if C_param is None or var_ is None:
@@ -2475,6 +2546,8 @@ class BaseCalibration(ABC):
         """
         from figaroh.tools.urdf_exporter import is_kinematic_correction
 
+        # a URDF cannot describe the loop, so its reload could not reproduce the fit
+        require_open_chain(self.calib_config, "URDF export")
         self.require_exportable(allow_failed_fit)
         if lift:
             values = {n: v["value"] for n, v in self.redistribute_parameters().items()}

@@ -19,8 +19,9 @@ measured joints are ``joints.active_joints``; the passive joints of each
 posture are solved when the data are loaded. See
 docs/decisions/closed-loop-calibration.md.
 
-Estimating parameters with loops is not implemented yet: the open-chain
-functions refuse such a configuration (:func:`require_open_chain`).
+Poses, derivatives and fits are in :mod:`.closed_loop_kinematics`. Functions
+that work only on open chains refuse such a configuration
+(:func:`require_open_chain`).
 """
 
 import logging
@@ -128,6 +129,73 @@ def _reference(model, table):
     return q
 
 
+def _candidates(model, loops, end, wanted):
+    """Every place that can carry an error: ``{name: (kind, id, axis)}``.
+
+    ``d_<axis>_<joint>`` for the joints that carry the marker or a loop, as for
+    an open chain, then ``d_<axis>_loop_a_<loop>`` and ``..._loop_b_...`` for
+    the frames of each loop, with rotations when the loop constrains one. A
+    floating joint has no fixed geometry. ``wanted`` restricts the list.
+    """
+    from .parameter import FULL_PARAMTPL  # it imports .config, which imports this
+
+    where = f"{WHERE}.parameters"
+    used = [end] + [f for _, a, b, _ in loops for f in (a, b)]
+    joints = {j for f in used for j in model.supports[_parent_joint(model, f)]}
+    places = {}
+
+    def add(name, place):
+        if name in places:
+            raise ConfigurationError(
+                f"{WHERE}: parameter {name} is ambiguous, rename the loop"
+            )
+        places[name] = place
+
+    for j in sorted(joints - {0}):
+        if "FreeFlyer" not in model.joints[j].shortname():
+            for k, axis in enumerate(FULL_PARAMTPL):
+                add(f"{axis}_{model.names[j]}", ("joint", j, k))
+    for name, a, b, axes in loops:
+        for side, f in (("a", a), ("b", b)):
+            for k, axis in enumerate(FULL_PARAMTPL[: 6 if max(axes) > 2 else 3]):
+                add(f"{axis}_loop_{side}_{name}", ("frame", f, k))
+    if wanted is None:
+        return places
+    if not isinstance(wanted, (list, tuple)) or not wanted:
+        raise ConfigurationError(f"{where} must be a list of parameter names")
+    unknown = [n for n in wanted if n not in list(places)]
+    if unknown:
+        raise ConfigurationError(f"{where}: unknown parameters {unknown}")
+    return {n: place for n, place in places.items() if n in wanted}
+
+
+def _parent_joint(model, frame):
+    f = model.frames[frame]
+    return f.parentJoint if hasattr(f, "parentJoint") else f.parent
+
+
+def _joint_noise(config, model, value, measured):
+    """Standard deviation of each measured joint, or None."""
+    if value is None:
+        return None
+    where = f"{WHERE}.joint_noise_std"
+    if isinstance(value, dict):
+        names = [model.names[j] for j in measured]
+        _mapping(value, where, names)
+        value = [value[n] for n in names]
+    noise = _numbers(value, where)
+    if len(noise) not in (1, len(measured)) or (noise < 0).any():
+        raise ConfigurationError(
+            f"{where} must be one number, or one per measured joint, not negative"
+        )
+    estimation = (config.get("parameters") or {}).get("estimation") or {}
+    if estimation.get("noise_std") != "per_posture":
+        raise ConfigurationError(
+            f"{where} needs parameters.estimation.noise_std: per_posture"
+        )
+    return np.broadcast_to(noise, len(measured)).tolist()
+
+
 def parse_closed_loops(config, model):
     """Validate ``kinematics.closed_loops``; ``None`` when it is absent.
 
@@ -138,7 +206,9 @@ def parse_closed_loops(config, model):
     Returns:
         ``loops`` (name, frame ids, axis indices), ``measured`` joint ids,
         ``coupling`` and ``reference`` configuration, as
-        :class:`~figaroh.calibration._loop_solver.LoopSolver` takes them.
+        :class:`~figaroh.calibration._loop_solver.LoopSolver` takes them;
+        ``parameters``, the candidates ``{name: (kind, id, axis)}``; and
+        ``joint_noise_std``, one value per measured joint or None.
 
     Raises:
         ConfigurationError: naming the key, or the unsupported option.
@@ -146,7 +216,12 @@ def parse_closed_loops(config, model):
     table = (config.get("kinematics") or {}).get("closed_loops")
     if table is None:
         return None
-    _mapping(table, WHERE, ("reference_posture", "loops"), ("couplings",))
+    _mapping(
+        table,
+        WHERE,
+        ("reference_posture", "loops"),
+        ("couplings", "parameters", "joint_noise_std"),
+    )
     _refuse_unsupported(config)
 
     # A misspelt name must not turn a measured joint into a passive one
@@ -198,11 +273,20 @@ def parse_closed_loops(config, model):
             raise ConfigurationError(f"{where}.ratio must be one number")
         coupling[joint] = (_joint(model, value["joint"], where), float(ratio[0]))
 
+    tool = (config.get("kinematics") or {}).get("tool_frame")
+    if not isinstance(tool, str) or not model.existFrame(tool):
+        raise ConfigurationError(f"kinematics.tool_frame: unknown frame {tool!r}")
     return {
         "loops": loops,
         "measured": measured,
         "coupling": coupling,
         "reference": _reference(model, table["reference_posture"]),
+        "parameters": _candidates(
+            model, loops, model.getFrameId(tool), table.get("parameters")
+        ),
+        "joint_noise_std": _joint_noise(
+            config, model, table.get("joint_noise_std"), measured
+        ),
     }
 
 
@@ -221,6 +305,19 @@ def build_solver(model, closed_loops) -> LoopSolver:
     )
     solver.set_reference(closed_loops["reference"])
     return solver
+
+
+def listed_problems(problems, path, remedy, advice=None) -> str:
+    """Message that names the CSV row of every unusable posture."""
+    lines = [f"  row {r}: {why}" for r, why in list(problems.items())[:_LISTED]]
+    if len(problems) > _LISTED:
+        lines.append(f"  and {len(problems) - _LISTED} more")
+    if advice:
+        lines.append(advice)
+    return (
+        f"{path}: unusable postures in CSV rows {list(problems)} (counted "
+        f"from 0 after the header); {remedy}\n" + "\n".join(lines)
+    )
 
 
 def close_postures(solver, q, rows, path, remedy):
@@ -250,18 +347,13 @@ def close_postures(solver, q, rows, path, remedy):
         worst.append(smallest)
         end.append(solver.quality(new)[0])
     if problems:
-        lines = [f"  row {r}: {why}" for r, why in list(problems.items())[:_LISTED]]
-        if len(problems) > _LISTED:
-            lines.append(f"  and {len(problems) - _LISTED} more")
+        advice = None
         if len(problems) == len(q):
-            lines.append(
+            advice = (
                 "No posture can be used: check the reference posture, and the "
                 "units, signs and zeros of the measured joints."
             )
-        raise LoopError(
-            f"{path}: unusable postures in CSV rows {list(problems)} (counted "
-            f"from 0 after the header); {remedy}\n" + "\n".join(lines)
-        )
+        raise LoopError(listed_problems(problems, path, remedy, advice))
     # The limit on singular postures is relative to the reference. If that is
     # itself nearly singular next to the data, the limit means little.
     if end and np.median(end) > 1 / SINGULAR:

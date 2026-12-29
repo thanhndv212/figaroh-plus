@@ -36,7 +36,7 @@ Robot-specific script + YAML + measurements + URDF
 
 | Module | Owns | Reference |
 |---|---|---|
-| `calibration/` | Config, measured poses, kinematic residuals, parameter selection and priors, sessions, payloads, closed-loop data, fitting and validation | [BaseCalibration](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/calibration/base_calibration.py) |
+| `calibration/` | Config, measured poses, kinematic residuals, parameter selection and priors, sessions, payloads, closed loops, fitting and validation | [BaseCalibration](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/calibration/base_calibration.py) |
 | `identification/` | Signal processing, dynamic regressors, identifiable parameters, optional physical fit, projection and reconstruction, result-stage selection | [BaseIdentification](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/identification/base_identification.py) |
 | `optimal/` | Excitation trajectories and calibration posture selection | [trajectory workflow](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/optimal/base_optimal_trajectory.py), [configuration workflow](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/optimal/base_optimal_calibration.py) |
 | `data/` | Typed samples and provenance: `TrajectoryData`, `PoseObservations`, `DataSource`, `Protocol`; the dictionary interfaces remain | [contract](https://github.com/thanhndv212/figaroh-plus/blob/main/docs/decisions/data-result-contract.md) |
@@ -124,12 +124,13 @@ Important contracts:
 
 The internal `calibration/_loop_solver.py` solves passive joints on a cut
 Pinocchio tree and differentiates closed frame poses with respect to placements
-and readings. Data loading calls it; the fit does not yet.
+and readings. Data loading and the fit call it.
 
 `calibration/closed_loops.py` reads `kinematics.closed_loops`, closes every
 posture when the data are loaded and names the CSV rows that cannot be used.
-Fitting such a configuration is not implemented: the open-chain functions refuse
-it.
+`calibration/closed_loop_kinematics.py` gives the fit its poses and exact
+derivatives, checks the measured poses, and propagates the noise of the measured
+joints. Functions that work only on open chains refuse such a configuration.
 
 Calibration fits geometric parameters through the workflow and helpers in
 `calibration/`. `estimation.method` selects how parameters are chosen:

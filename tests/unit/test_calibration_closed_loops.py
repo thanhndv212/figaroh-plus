@@ -99,7 +99,10 @@ def _config(crank=1.0):
 
 
 def _csv(path, angles):
+    # the coupler of this parallelogram moves without turning
     data = pd.DataFrame(np.zeros((len(angles), 6)), columns=POSE)
+    data["x1"] = LENGTHS["crank"] * np.cos(angles) + 0.25
+    data["y1"] = LENGTHS["crank"] * np.sin(angles)
     data["crank"] = angles
     data.to_csv(path, index=False)
     return str(path)
@@ -204,10 +207,7 @@ def test_nearly_singular_reference_warns(tmp_path, caplog, crank, warned):
 
 def test_open_chain_functions_refuse(tmp_path):
     calib = _calibrator(tmp_path)
-    with pytest.raises(CalibrationError, match="parameter list does not support"):
-        calib.initialize()
-    with pytest.raises(CalibrationError, match="fit does not support"):
-        calib.solve_optimisation()
+    calib.load_data_set()
     with pytest.raises(CalibrationError, match="calc_updated_fkm"):
         calc_updated_fkm(
             calib.model, calib.data, [], calib.q_measured, calib.calib_config
@@ -246,7 +246,7 @@ LOOPS = "kinematics.closed_loops"
         (LOOPS, [], "must be a mapping"),
         (LOOPS, {}, "missing keys"),
         (f"{LOOPS}.typo", 1, r"unknown keys \['typo'\]"),
-        (f"{LOOPS}.parameters", ["d_px_crank"], "unknown keys"),
+        (f"{LOOPS}.parameter", ["d_px_crank"], "unknown keys"),
         (f"{LOOPS}.loops", [], "list of loops"),
         (f"{LOOPS}.loops.0.frame_a", "nowhere", "frame_a: unknown frame 'nowhere'"),
         (f"{LOOPS}.loops.0.axes", ["x", "x"], "distinct axes"),
