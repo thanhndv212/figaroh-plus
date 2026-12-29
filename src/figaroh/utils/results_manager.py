@@ -784,7 +784,10 @@ class ResultsManager:
             yaml.dump(yaml_data, f, default_flow_style=False, indent=2)
 
     def _save_csv(self, results, file_path):
-        """Save results to CSV format."""
+        """Save arrays and single values as CSV columns.
+
+        Columns have different lengths; the shorter ones end with empty cells.
+        """
         # Extract tabular data for CSV
         df_data = {}
 
@@ -799,7 +802,7 @@ class ResultsManager:
                 df_data[key] = [value]  # Single value as list
 
         if df_data:
-            df = pd.DataFrame(df_data)
+            df = pd.DataFrame({key: pd.Series(v) for key, v in df_data.items()})
             df.to_csv(file_path, index=False)
 
     def _save_json(self, results, file_path):
@@ -852,7 +855,7 @@ class ResultsManager:
                 key: self._convert_for_serialization(value)
                 for key, value in data.items()
             }
-        elif isinstance(data, list):
+        elif isinstance(data, (list, tuple)):
             return [self._convert_for_serialization(item) for item in data]
         elif isinstance(data, np.ndarray):
             return data.tolist()

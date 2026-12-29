@@ -2809,7 +2809,7 @@ class BaseCalibration(ABC):
             Exception: Whatever the writer raised. A failed save is not
                 reported as a return value.
         """
-        if not hasattr(self, "result") or self.results_data is None:
+        if getattr(self, "results_data", None) is None:
             logger.warning("No calibration results to save. Run solve() first.")
             return
 
@@ -2819,7 +2819,7 @@ class BaseCalibration(ABC):
                 "No results manager available; calibration results were not saved."
             )
 
-        # Save using unified manager with self.result data
+        # The manager holds self.results_data
         saved_files = self.results_manager.save_results(
             output_dir=output_dir, save_formats=["yaml", "csv", "npz"]
         )
