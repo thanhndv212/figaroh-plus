@@ -277,7 +277,7 @@ Status as of 2026-12-29. The trackers and the
 
 | Order | Release | Work | State | Next action |
 | --- | --- | --- | --- | --- |
-| 1 | 1.7.0 | F5 ([#302](https://github.com/thanhndv212/figaroh-plus/issues/302), then [#301](https://github.com/thanhndv212/figaroh-plus/issues/301)) with Q4.1 and Q4.2 | Unblocked | ADR for the result file and typed results, designed with S4 |
+| 1 | 1.7.0 | F5 ([#302](https://github.com/thanhndv212/figaroh-plus/issues/302), then [#301](https://github.com/thanhndv212/figaroh-plus/issues/301)) with Q4.1 and Q4.2 | Unblocked; ADR proposed 2026-12-30 | Maintainer decision on the [ADR for the result file, typed results and script API](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/result-file-and-script-api.md) |
 | 2 | 1.8.0 | F6 ([#303](https://github.com/thanhndv212/figaroh-plus/issues/303), [#304](https://github.com/thanhndv212/figaroh-plus/issues/304)) with S4 (core #67) | Unblocked | Shared single-body regressor; pairing check |
 | 3 | 1.9.0 | S2 (core #64, examples #31), then S3 (core #65, examples #32); Q4.3, Q4.4 | S2 unblocked, S3 waits on S2 | S2 benchmark on both reference workflows |
 | 4 | 2.0.0 | Q5 and B1 (core #68, examples #34) | Q5 waits on Q4 | Backend capability audit |
@@ -875,7 +875,7 @@ the physical comparison (D4) cleared on 2026-10-09.
 For the remaining releases:
 
 1. Q4.2 and F5: the schema of the result file and of the typed results, in one
-   ADR designed with S4.
+   ADR designed with S4. Proposed 2026-12-30: [record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/result-file-and-script-api.md).
 2. F6: whether its single-body regressor is the second consumer S4 needs.
 3. B1: whether `from_urdf(backend=...)` enforces the choice or rejects it.
 
