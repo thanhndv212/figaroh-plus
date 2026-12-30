@@ -145,9 +145,7 @@ def test_before_solve(model):
         _Ident(model).estimation_result()
 
 
-def test_archive_adds_the_file_and_changes_no_other(
-    model, traj, tmp_path, monkeypatch, caplog
-):
+def test_archive_adds_the_file_and_changes_no_other(model, traj, tmp_path, monkeypatch):
     ident = _run(model, traj)
 
     def archive(name):
@@ -163,9 +161,14 @@ def test_archive_adds_the_file_and_changes_no_other(
         raise ResultError("no unit")
 
     monkeypatch.setattr(type(ident), "estimation_result", refuse)
-    with caplog.at_level("WARNING"):
+    # visible without any logging configuration, and kept in the archive
+    with pytest.warns(UserWarning, match="result.json not written: no unit"):
         old = archive("old")
-    assert "result.json not written: no unit" in caplog.text
+    reasons = [
+        json.loads((tmp_path / name / "index.jsonl").read_text())["no_result_file"]
+        for name in ("new", "old")
+    ]
+    assert reasons == [None, "no unit"]
     names = {p.name for p in old.iterdir()}
     assert {p.name for p in new.iterdir()} == names | {"result.json"}
     for name in ("parameters.csv", "stages.json"):

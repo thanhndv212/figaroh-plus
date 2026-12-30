@@ -59,8 +59,9 @@ class TableCalibration(BaseCalibration):
 ```
 
 Without this, `solve()` still works, `estimation_result()` raises an error that
-names the parameter, and `archive_run()` logs a warning and writes no
-`result.json`.
+names the parameter, and `archive_run()` raises a `UserWarning` and writes no
+`result.json`. The archive keeps the reason: `no_result_file` in the run's
+entry of `index.jsonl`, `null` when the file was written.
 
 ## Types and functions
 
