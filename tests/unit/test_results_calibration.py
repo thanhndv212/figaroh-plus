@@ -12,7 +12,10 @@ import test_calibration_sessions as sessions
 import test_closed_loop_fit as loops
 from test_calibration_compliance_methods import NOISE
 
-from figaroh.calibration.base_calibration import BaseCalibration
+from figaroh.calibration.base_calibration import (
+    BaseCalibration,
+    _fit_rmse_metrics,
+)
 from figaroh.results import (
     InvalidResultError,
     ResultError,
@@ -210,6 +213,29 @@ def test_closed_loops(tmp_path, mechanism):
 @pytest.fixture
 def solved(tiago_model):
     return points._fit(tiago_model, 1, points._postures(tiago_model))[0]
+
+
+def test_rmse_units_follow_the_measured_components(tiago_model):
+    calib = sessions._blank(tiago_model, labels=sessions._labels(A=20, B=17))
+    sessions._measure(calib, sessions._joint_errors(calib), NOISE)
+    solved = sessions._solve(calib)
+    quality = {m.name: m for m in solved.estimation_result().quality}
+    residuals = solved._compute_logmap_residuals(
+        solved.PEE_measured, solved.get_pose_from_measure(solved.LM_result.x)
+    ).reshape(6, -1)
+    position = np.sqrt(np.mean(np.sum(residuals[:3] ** 2, axis=0)))
+    orientation = np.sqrt(np.mean(np.sum(residuals[3:] ** 2, axis=0)))
+    for name, unit, value in (
+        ("fit.rmse", "m and rad", np.hypot(position, orientation)),
+        ("fit.position_rmse", "m", position),
+        ("fit.orientation_rmse", "rad", orientation),
+    ):
+        assert quality[name].unit == unit
+        assert quality[name].value == pytest.approx(value, rel=1e-9)
+
+    for measured, unit in (([1, 1, 1, 0, 0, 0], "m"), ([0, 0, 0, 1, 1, 1], "rad")):
+        config = {"measurability": measured, "calibration_index": 3}
+        assert _fit_rmse_metrics({"rmse": 0.5}, config) == {"rmse": (0.5, unit)}
 
 
 def test_a_failed_fit_has_no_numbers(solved, tmp_path, monkeypatch):
