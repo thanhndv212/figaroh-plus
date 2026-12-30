@@ -194,10 +194,23 @@ def compute_run_dir(obj: Any, root: str = "results/runs") -> Path:
     return run_dir
 
 
+def _write_result_file(obj: Any, run_dir: Path) -> None:
+    """Write ``result.json`` (#302), if the result can be described."""
+    if not hasattr(obj, "estimation_result"):
+        return
+    from figaroh.results import ResultError, write_result
+
+    try:
+        write_result(obj.estimation_result(), run_dir / "result.json")
+    except ResultError as e:
+        logger.warning("result.json not written: %s", e)
+
+
 def archive_run(obj: Any, run_dir: Path) -> str:
     """Finalize archiving into an already-computed run_dir.
 
-    Writes provenance.json / config.snapshot.yaml / parameters.csv, and
+    Writes provenance.json / config.snapshot.yaml / parameters.csv /
+    result.json (:mod:`figaroh.results`), and
     appends the index.jsonl entry (reading run_dir/verdict.json for
     pass/metrics if the caller already wrote one there).
 
@@ -260,6 +273,8 @@ def archive_run(obj: Any, run_dir: Path) -> str:
                     result.get("base parameters values", []),
                 )
             )
+
+    _write_result_file(obj, run_dir)
 
     # Determine the root for index (run_dir is .../root/asset/task/timestamp/)
     root_path = run_dir.parent.parent.parent

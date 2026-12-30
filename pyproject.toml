@@ -69,6 +69,8 @@ dev = [
     "pytest-cov",
     "black",
     "flake8",
+    # Validates written result files against the shipped schema.
+    "jsonschema",
     "mypy",
     "pre-commit",
     # Builds CHANGELOG.md from changelog.d/ at release time.
@@ -206,6 +208,11 @@ files = [
     "src/figaroh/optimal/base_optimal_calibration.py",
     "src/figaroh/optimal/base_parameter.py",
     "src/figaroh/optimal/contraints.py",
+    "src/figaroh/results/_calibration.py",
+    "src/figaroh/results/_common.py",
+    "src/figaroh/results/_identification.py",
+    "src/figaroh/results/file.py",
+    "src/figaroh/results/result.py",
     "src/figaroh/tools/_deprecation.py",
     "src/figaroh/tools/_report_common.py",
     "src/figaroh/tools/compare_report.py",

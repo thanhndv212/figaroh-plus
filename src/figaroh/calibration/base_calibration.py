@@ -2417,6 +2417,40 @@ class BaseCalibration(ABC):
         except Exception as e:
             raise CalibrationError(f"Standard deviation calculation failed: {e}")
 
+    def result_parameters(self) -> Dict[str, Dict[str, str]]:
+        """Meaning of parameters that only this subclass has.
+
+        :meth:`estimation_result` knows FIGAROH's own parameters. A subclass
+        that adds others describes them here, or building the result is an
+        error.
+
+        Returns:
+            ``{name: {"unit": ..., "kind": ..., "description": ...}}``; only
+            ``unit`` is required (``"1"`` if dimensionless).
+        """
+        return {}
+
+    def estimation_result(self, user_metadata: Optional[dict] = None):
+        """The outcome of :meth:`solve` as a typed, unit-labelled result.
+
+        Experimental (#302). Write it with
+        :func:`figaroh.results.write_result`.
+
+        Args:
+            user_metadata: your own data, stored unchanged; JSON types only.
+
+        Returns:
+            EstimationResult: of a failed run too, then
+            without values.
+
+        Raises:
+            ResultError: :meth:`solve` has not run, or a parameter has no
+                known unit (see :meth:`result_parameters`).
+        """
+        from figaroh.results._calibration import calibration_result
+
+        return calibration_result(self, user_metadata)
+
     def redistribute_parameters(self) -> dict:
         """Joint corrections with standard deviations, for export.
 

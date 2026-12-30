@@ -160,6 +160,7 @@ nav:
           - Backends: api/backends.md
           - Integration: api/integration.md
           - Data contract: api/data.md
+          - Results: api/results.md
           - Measurements: api/measurements.md
           - Tools: api/tools.md
           - Utils: api/utils.md
