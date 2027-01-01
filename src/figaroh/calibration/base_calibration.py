@@ -2187,23 +2187,6 @@ class BaseCalibration(ABC):
         except Exception:
             return []
 
-    def _prepare_next_iteration(self, result, iteration: int) -> np.ndarray:
-        """Prepare for next optimization iteration.
-
-        Args:
-            result: Current optimization result
-            iteration (int): Current iteration number
-
-        Returns:
-            ndarray: Initial guess for next iteration
-        """
-        if result.success:
-            return result.x
-        else:
-            # If optimization failed, add small random perturbation
-            perturbation = np.random.normal(0, 0.001, len(result.x))
-            return result.x + perturbation
-
     def _log_iteration_results(self, iteration, result, evaluation: Dict[str, Any]):
         """Log results for current iteration.
 

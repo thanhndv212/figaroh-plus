@@ -192,7 +192,14 @@ in 1.0 unless noted and scheduled for removal in 2.0.
   warns on call): use `run_reconstruction`, which takes the same arguments;
 - the internal module `figaroh.identification._physical_comparator`
   (deprecated in 1.3, warns on first import): import
-  `figaroh.identification.physical_fit`, which it aliases.
+  `figaroh.identification.physical_fit`, which it aliases;
+- the helpers `validate_robot_config`, `validate_trajectory_data`,
+  `validate_numeric_range`, `validate_robot_initialization`,
+  `validate_input_data`, `safe_execute`, `setup_example_logging` and
+  `ErrorContext` in `figaroh.utils.error_handling` (deprecated in 1.7, warn on
+  call): use plain `try`/`except`, NumPy checks and the `logging` module. The
+  exception classes, `handle_calibration_errors` and
+  `handle_identification_errors` stay.
 
 ## Removed in 1.0
 

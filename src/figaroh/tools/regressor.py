@@ -139,7 +139,6 @@ class RegressorBuilder:
                 )
             self._fill_joint_regressor_sample(W_, W_temp, V, A, i, N, identif_config)
         return W_
-        # return self._reorder_parameters(W_, self.nv)
 
     def _build_external_wrench_regressor(
         self, Q, V, A, N, identif_config=None
@@ -231,36 +230,6 @@ class RegressorBuilder:
 
                 if self.config.has_joint_offset:
                     W[base_idx, self._extra_col("off", self.nv, j)] = 1.0
-
-    def _reorder_parameters(self, W: np.ndarray, num_params: int) -> np.ndarray:
-        """Reorder parameters to standard format."""
-        cols = 10 + self.config.additional_columns
-        W_reordered = np.zeros([W.shape[0], cols * num_params])
-
-        # Parameter order: [Ixx, Ixy, Ixz, Iyy, Iyz, Izz, mx, my, mz, m, ia, fv, fs, offset]
-        param_order = [4, 5, 7, 6, 8, 9, 1, 2, 3, 0]  # Pinocchio to standard order
-
-        for k in range(num_params):
-            base_out = k * cols
-            base_in = k * 10
-
-            # Reorder inertial parameters
-            for i, old_idx in enumerate(param_order):
-                W_reordered[:, base_out + i] = W[:, base_in + old_idx]
-
-            # Add additional parameters
-            if self.config.additional_columns > 0:
-                param_start = 10 * num_params
-                W_reordered[:, base_out + 10] = W[
-                    :, param_start + 2 * num_params + k
-                ]  # ia
-                W_reordered[:, base_out + 11] = W[:, param_start + 2 * k]  # fv
-                W_reordered[:, base_out + 12] = W[:, param_start + 2 * k + 1]  # fs
-                W_reordered[:, base_out + 13] = W[
-                    :, param_start + 2 * num_params + num_params + k
-                ]  # offset
-
-        return W_reordered
 
 
 # Backward compatibility functions
