@@ -78,7 +78,9 @@ def joint_motion(model, joint: str, column: int = 0) -> str:
     """``rad`` or ``m``: what a joint's velocity ``column`` moves."""
     j = model.joints[model.getJointId(joint)]
     data = j.createData()
-    j.calc(data, pin.neutral(model)[j.idx_q : j.idx_q + j.nq])
+    # calc() takes the whole configuration and reads it at idx_q; a slice makes
+    # it read past the end of the array.
+    j.calc(data, pin.neutral(model))
     S = np.asarray(data.S, dtype=float).reshape(6, -1)
     return "rad" if np.any(S[3:, column]) else "m"
 
