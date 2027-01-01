@@ -93,6 +93,9 @@ class _ScriptCalibration(BaseCalibration):
     def cost_function(self, var):
         return self._default_cost(var)
 
+    def _declared_residual_weights(self):
+        return self._default_weights()
+
     def _create_results_manager(self):
         self.results_manager = None
 
@@ -103,27 +106,32 @@ def _names(measured):
 
 def _note_weights(calib):
     """Say which weights apply when no noise is given."""
+    est = estimation.settings(calib.calib_config)
     measured = calib.calib_config["measurability"]
     if (
-        estimation.settings(calib.calib_config)["noise_std"] is None
+        est["noise_std"] is None
+        and est["measurement_noise"] is None
         and any(measured[:3])
         and any(measured[3:])
     ):
         logger.warning(
             "positions and angles are weighted as if their noise were 0.001 m "
-            "and 0.01 rad; set parameters.estimation.noise_std to weight them by "
-            "their own noise"
+            "and 0.01 rad; set parameters.estimation.measurement_noise to weight "
+            "them by their own noise, in m and rad"
         )
 
 
 def _check_noise_units(calib):
-    """Warn when the residuals contradict the given noise (its unit is a trap).
+    """Warn when the residuals contradict the given noise.
 
-    The default residuals are divided by 0.001 m and 0.01 rad, and the given
-    noise applies to what is left.
+    The unit of ``noise_std`` is a trap: the default residuals are divided by
+    0.001 m and 0.01 rad, and it applies to what is left.
     """
     noise = estimation.settings(calib.calib_config)["noise_std"]
-    if estimation.reads_posture_noise(calib.calib_config):
+    physical = estimation.physical_noise(calib)
+    if physical is not None:
+        noise = physical.reshape(-1, 1)
+    elif estimation.reads_posture_noise(calib.calib_config):
         noise = np.asarray(calib.sample_noise_std, dtype=float).T
     elif noise is None or isinstance(noise, str):
         return
@@ -134,12 +142,23 @@ def _check_noise_units(calib):
     if noise.shape[1] not in (1, residuals.shape[1]):
         return  # postures were excluded from one of them only
     ratio = np.sqrt(np.mean((residuals / noise) ** 2, axis=1))
-    if np.any(ratio > _NOISE_FACTOR) or np.any(ratio < 1 / _NOISE_FACTOR):
+    if np.all(ratio <= _NOISE_FACTOR) and np.all(ratio >= 1 / _NOISE_FACTOR):
+        return
+    if physical is not None:
+        logger.warning(
+            "the residuals are %.3g to %.3g times the given noise "
+            "(estimation.measurement_noise). Check that it is in m and rad; if "
+            "it is, the model does not describe the measurements that well",
+            ratio.min(),
+            ratio.max(),
+        )
+    else:
         logger.warning(
             "the residuals are %.3g to %.3g times the given noise. The noise "
             "is relative to the default weights: 1 means 0.001 m for a position "
             "and 0.01 rad for an angle. If the noise was given in m and rad, "
-            "the estimate and its standard deviations are wrong",
+            "the estimate and its standard deviations are wrong: give it as "
+            "estimation.measurement_noise instead",
             ratio.min(),
             ratio.max(),
         )
