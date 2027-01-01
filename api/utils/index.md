@@ -45,6 +45,7 @@ def __init__(self, config_path: Union[str, Path], variant: Optional[str] = None)
         variant: Optional variant name to use from configuration
     """
     self.config_path = Path(config_path).resolve()
+    self._settings: Optional[Dict[str, Any]] = None
     self.variant = variant
     self.logger = logging.getLogger(self.__class__.__name__)
     self._template_cache = {}
@@ -89,7 +90,10 @@ def parse(self) -> Dict[str, Any]:
         self.logger.info(f"Parsing configuration: {self.config_path}")
 
         # Load base configuration
-        config = self._load_config_file(self.config_path)
+        if self._settings is not None:
+            config = deepcopy(self._settings)
+        else:
+            config = self._load_config_file(self.config_path)
 
         # Handle inheritance/extensions
         if "extends" in config:
@@ -259,6 +263,75 @@ def parse_configuration(
     """
     parser = UnifiedConfigParser(config_path, variant)
     return parser.parse()
+```
+
+## `parse_settings(settings)`
+
+Parse a dictionary with the content of a configuration file (#301).
+
+It goes through the same steps as a file, on a copy. The return value of :func:`parse_configuration` is accepted too.
+
+Raises:
+
+| Type                 | Description                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `ConfigurationError` | settings is not a dictionary, is a legacy flat configuration, has extends, or is invalid. |
+
+Source code in `src/figaroh/utils/config_parser.py`
+
+```
+def parse_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
+    """Parse a dictionary with the content of a configuration file (#301).
+
+    It goes through the same steps as a file, on a copy. The return value of
+    :func:`parse_configuration` is accepted too.
+
+    Raises:
+        ConfigurationError: ``settings`` is not a dictionary, is a legacy flat
+            configuration, has ``extends``, or is invalid.
+    """
+    if not isinstance(settings, dict):
+        raise ConfigurationError(
+            "settings must be a dictionary with the keys of the configuration "
+            f"file, not {type(settings).__name__}; use "
+            "parse_configuration(path) to read a file"
+        )
+    if "extends" in settings:
+        raise ConfigurationError(
+            "'extends' needs a file: pass the return value of "
+            "parse_configuration(path) as settings"
+        )
+    if not _has_unified_format(settings):
+        raise legacy_config_error()
+    return UnifiedConfigParser._from_settings(settings).parse()
+```
+
+## `load_configuration(config)`
+
+Parse `config`, a unified configuration file or its content.
+
+Raises:
+
+| Type                 | Description               |
+| -------------------- | ------------------------- |
+| `FileNotFoundError`  | The file does not exist.  |
+| `ConfigurationError` | See :func:parse_settings. |
+
+Source code in `src/figaroh/utils/config_parser.py`
+
+```
+def load_configuration(config: Union[str, Path, Dict[str, Any]]) -> Dict[str, Any]:
+    """Parse ``config``, a unified configuration file or its content.
+
+    Raises:
+        FileNotFoundError: The file does not exist.
+        ConfigurationError: See :func:`parse_settings`.
+    """
+    if isinstance(config, dict):
+        return parse_settings(config)
+    # The legacy flat format was removed in 1.0
+    require_unified_config(config)
+    return UnifiedConfigParser(config).parse()
 ```
 
 ## `get_param_from_yaml(robot, config_data, task_type='auto', variant=None)`
@@ -455,32 +528,7 @@ def is_unified_config(config_file: Union[str, Path]) -> bool:
         if not isinstance(config, dict):
             return False
 
-        # Check for unified format indicators
-        unified_indicators = [
-            "_metadata",
-            "schema_version",
-            "extends",
-            "variants",
-            "tasks",
-            "common",
-            "variables",
-        ]
-
-        # If any unified indicators are present, consider it unified
-        for indicator in unified_indicators:
-            if indicator in config:
-                logger.debug(f"Detected unified config indicator: {indicator}")
-                return True
-
-        # Check if the file has task inheritance patterns
-        for key, value in config.items():
-            if isinstance(value, dict) and "inherits_from" in value:
-                logger.debug(f"Detected task inheritance in {key}")
-                return True
-
-        # Default to legacy format
-        logger.debug("No unified format indicators found, treating as legacy")
-        return False
+        return _has_unified_format(config)
 
     except Exception as e:
         logger.warning(f"Error checking config format for {config_file}: {e}")
@@ -1469,7 +1517,7 @@ def __init__(
     if results_data and self.task_type != results_data["task type"]:
         raise ValueError("Results data must match task type")
     self.result = results_data or {}
-    self.logger = setup_example_logging()
+    self.logger = _example_logger()
 
     if not HAS_MATPLOTLIB:
         self.logger.warning("Matplotlib not available. Plotting disabled.")
@@ -2176,9 +2224,9 @@ def save_results(results, task_type, output_dir="results", **kwargs):
 
 ## Error Handling
 
-Custom exceptions and error handling for FIGAROH examples.
+Exceptions raised by FIGAROH and the decorators that raise them.
 
-This module provides standardized error handling and validation utilities for robot identification and calibration workflows.
+The validation, logging and execution helpers below are deprecated in 1.7 and will be removed in 2.0.
 
 ## `FigarohError`
 
@@ -2226,10 +2274,13 @@ Exception raised when validation fails.
 
 Context manager for structured error handling.
 
+.. deprecated:: 1.7 Use try/except. Removal in 2.0.
+
 Source code in `src/figaroh/utils/error_handling.py`
 
 ```
 def __init__(self, operation_name: str, raise_on_error: bool = True):
+    _warn_deprecated("ErrorContext", "use try/except")
     self.operation_name = operation_name
     self.raise_on_error = raise_on_error
     self.error = None
@@ -2238,6 +2289,8 @@ def __init__(self, operation_name: str, raise_on_error: bool = True):
 ## `validate_robot_config(config)`
 
 Validate robot configuration dictionary.
+
+.. deprecated:: 1.7 Check the configuration in your own code. Removal in 2.0.
 
 Parameters:
 
@@ -2258,12 +2311,18 @@ def validate_robot_config(config: Dict[str, Any]) -> None:
     """
     Validate robot configuration dictionary.
 
+    .. deprecated:: 1.7
+        Check the configuration in your own code. Removal in 2.0.
+
     Args:
         config: Configuration dictionary to validate
 
     Raises:
         ValidationError: If configuration is invalid
     """
+    _warn_deprecated(
+        "validate_robot_config", "check the configuration in your own code"
+    )
     if not isinstance(config, dict):
         raise ValidationError("Configuration must be a dictionary")
 
@@ -2278,6 +2337,8 @@ def validate_robot_config(config: Dict[str, Any]) -> None:
 ## `validate_trajectory_data(q, qd=None, qdd=None, tau=None)`
 
 Validate trajectory data arrays.
+
+.. deprecated:: 1.7 Check the array shapes and values in your own code. Removal in 2.0.
 
 Parameters:
 
@@ -2306,6 +2367,9 @@ def validate_trajectory_data(
     """
     Validate trajectory data arrays.
 
+    .. deprecated:: 1.7
+        Check the array shapes and values in your own code. Removal in 2.0.
+
     Args:
         q: Joint positions
         qd: Joint velocities (optional)
@@ -2315,6 +2379,9 @@ def validate_trajectory_data(
     Raises:
         ValidationError: If data is invalid
     """
+    _warn_deprecated(
+        "validate_trajectory_data", "check the array shapes and values in your own code"
+    )
     if not isinstance(q, np.ndarray):
         raise ValidationError("Joint positions must be numpy array")
 
@@ -2348,6 +2415,8 @@ def validate_trajectory_data(
 
 Validate that numeric value(s) are within specified range.
 
+.. deprecated:: 1.7 Compare the values directly. Removal in 2.0.
+
 Parameters:
 
 | Name      | Type                         | Description                          | Default    |
@@ -2375,6 +2444,9 @@ def validate_numeric_range(
     """
     Validate that numeric value(s) are within specified range.
 
+    .. deprecated:: 1.7
+        Compare the values directly. Removal in 2.0.
+
     Args:
         value: Value or array to validate
         min_val: Minimum allowed value
@@ -2384,6 +2456,7 @@ def validate_numeric_range(
     Raises:
         ValidationError: If value is out of range
     """
+    _warn_deprecated("validate_numeric_range", "compare the values directly")
     if isinstance(value, np.ndarray):
         if min_val is not None and np.any(value < min_val):
             raise ValidationError(f"{name} contains values below {min_val}")
@@ -2401,6 +2474,8 @@ def validate_numeric_range(
 ## `validate_robot_initialization(func)`
 
 Decorator to validate robot initialization.
+
+.. deprecated:: 1.7 Catch the exception and raise RobotInitializationError. Removal in 2.0.
 
 Parameters:
 
@@ -2421,12 +2496,19 @@ def validate_robot_initialization(func: F) -> F:
     """
     Decorator to validate robot initialization.
 
+    .. deprecated:: 1.7
+        Catch the exception and raise RobotInitializationError. Removal in 2.0.
+
     Args:
         func: Function to decorate
 
     Returns:
         Decorated function with robot validation
     """
+    _warn_deprecated(
+        "validate_robot_initialization",
+        "catch the exception and raise RobotInitializationError",
+    )
 
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
@@ -2441,6 +2523,8 @@ def validate_robot_initialization(func: F) -> F:
 ## `validate_input_data(func)`
 
 Decorator to validate input data for processing functions.
+
+.. deprecated:: 1.7 Check the arrays with numpy.isfinite. Removal in 2.0.
 
 Parameters:
 
@@ -2461,12 +2545,16 @@ def validate_input_data(func: F) -> F:
     """
     Decorator to validate input data for processing functions.
 
+    .. deprecated:: 1.7
+        Check the arrays with numpy.isfinite. Removal in 2.0.
+
     Args:
         func: Function to decorate
 
     Returns:
         Decorated function with input validation
     """
+    _warn_deprecated("validate_input_data", "check the arrays with numpy.isfinite")
 
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
@@ -2578,6 +2666,8 @@ def handle_identification_errors(func: F) -> F:
 
 Safely execute a function and return (success, result_or_error).
 
+.. deprecated:: 1.7 Use try/except. Removal in 2.0.
+
 Parameters:
 
 | Name       | Type | Description                           | Default    |
@@ -2599,6 +2689,9 @@ def safe_execute(func: F, *args, **kwargs) -> tuple:
     """
     Safely execute a function and return (success, result_or_error).
 
+    .. deprecated:: 1.7
+        Use try/except. Removal in 2.0.
+
     Args:
         func: Function to execute
         *args: Positional arguments for the function
@@ -2607,6 +2700,7 @@ def safe_execute(func: F, *args, **kwargs) -> tuple:
     Returns:
         Tuple of (success_flag, result_or_exception)
     """
+    _warn_deprecated("safe_execute", "use try/except")
     try:
         result = func(*args, **kwargs)
         return True, result
@@ -2618,6 +2712,8 @@ def safe_execute(func: F, *args, **kwargs) -> tuple:
 ## `setup_example_logging(log_level='INFO', log_file=None)`
 
 Setup logging for FIGAROH examples.
+
+.. deprecated:: 1.7 Configure the logging module in your script. Removal in 2.0.
 
 Parameters:
 
@@ -2641,6 +2737,9 @@ def setup_example_logging(
     """
     Setup logging for FIGAROH examples.
 
+    .. deprecated:: 1.7
+        Configure the logging module in your script. Removal in 2.0.
+
     Args:
         log_level: Logging level (DEBUG, INFO, WARNING, ERROR)
         log_file: Optional log file path
@@ -2648,30 +2747,10 @@ def setup_example_logging(
     Returns:
         Configured logger instance
     """
-    logger = logging.getLogger("figaroh_examples")
-    logger.setLevel(getattr(logging, log_level.upper()))
-
-    # Remove existing handlers
-    for handler in logger.handlers[:]:
-        logger.removeHandler(handler)
-
-    # Create formatter
-    formatter = logging.Formatter(
-        "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    _warn_deprecated(
+        "setup_example_logging", "configure the logging module in your script"
     )
-
-    # Console handler
-    console_handler = logging.StreamHandler()
-    console_handler.setFormatter(formatter)
-    logger.addHandler(console_handler)
-
-    # File handler if specified
-    if log_file:
-        file_handler = logging.FileHandler(log_file)
-        file_handler.setFormatter(formatter)
-        logger.addHandler(file_handler)
-
-    return logger
+    return _example_logger(log_level, log_file)
 ```
 
 ## Config Migration

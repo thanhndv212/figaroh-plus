@@ -1,0 +1,3829 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A Python toolbox for dynamic parameter identification and geometric calibration of robots and humans.">
+      
+      
+      
+        <link rel="canonical" href="https://thanhndv212.github.io/figaroh-plus/workflows/script/">
+      
+      
+        <link rel="prev" href="../identification/">
+      
+      
+        <link rel="next" href="../new-robot/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/figaroh-mark-light.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Use from a script - FIGAROH</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=IBM+Plex+Sans:300,300i,400,400i,700,700i%7CIBM+Plex+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"IBM Plex Sans";--md-code-font:"IBM Plex Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/figaroh.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#use-figaroh-from-a-script" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="FIGAROH" class="md-header__button md-logo" aria-label="FIGAROH" data-md-component="logo">
+      
+  <img src="../../assets/figaroh-mark-light.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            FIGAROH
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Use from a script
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/thanhndv212/figaroh-plus" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    thanhndv212/figaroh-plus
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../start/quickstart/" class="md-tabs__link">
+          
+  
+  
+  Start
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+  Workflows
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../agents/" class="md-tabs__link">
+          
+  
+  
+  AI agents
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../concepts/architecture/" class="md-tabs__link">
+          
+  
+  
+  Concepts
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../concepts/config_parameters/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../further_reading/changelog/" class="md-tabs__link">
+          
+  
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="FIGAROH" class="md-nav__button md-logo" aria-label="FIGAROH" data-md-component="logo">
+      
+  <img src="../../assets/figaroh-mark-light.svg" alt="logo">
+
+    </a>
+    FIGAROH
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/thanhndv212/figaroh-plus" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    thanhndv212/figaroh-plus
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Start
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../start/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting_started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../further_reading/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workflows
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Workflows
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calibrate a robot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../identification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Identify dynamics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use from a script
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use from a script
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#both-tasks-in-one-script" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both tasks in one script
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-two-tasks-compare" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the two tasks compare
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-calibrated-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The calibrated model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-subclass-instead" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to subclass instead
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.calibration.script" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        script
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.calibration.script.calibrate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        calibrate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.calibration.script.calibrated_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        calibrated_model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.identification.script" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        script
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.identification.script.identify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        identify
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../new-robot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add your robot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../example_workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plan, fit & verify
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reporting_and_verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reports & verdicts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_8" id="__nav_3_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/calibration_walkthrough/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calibration walkthrough
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/calibration_estimation_guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calibration: choosing what to estimate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/identification_walkthrough/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Identification walkthrough
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/optimal_design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Experiment design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI agents
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AI agents
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../agents/skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Concepts
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration system
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/calibration_estimation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calibration estimation methods
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/closed_loops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Robots with closed loops
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/backends/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backends
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/config_parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config keys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_2" id="__nav_6_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples gallery
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples gallery
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/ur10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UR10
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/tiago/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TIAGo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/talos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    TALOS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/staubli_tx40/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stäubli TX40
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/templates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Config templates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Python API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/stability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API and stability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/identification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Identification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/optimal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/backends/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backends
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/measurements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measurements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/utils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Utils
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/visualisation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualisation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../further_reading/changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../further_reading/roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../further_reading/plans/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How delivery works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../further_reading/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../further_reading/decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#both-tasks-in-one-script" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Both tasks in one script
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-two-tasks-compare" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the two tasks compare
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-calibrated-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The calibrated model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-subclass-instead" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to subclass instead
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.calibration.script" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        script
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.calibration.script.calibrate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        calibrate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.calibration.script.calibrated_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        calibrated_model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.identification.script" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        script
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figaroh.identification.script.identify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        identify
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  <a href="index.md" class="md-content__button fg-copy-md" title="Copy this page as Markdown">
+    <span data-fg-copy-label>Copy as Markdown</span>
+  </a>
+
+
+  
+    <a href="https://github.com/thanhndv212/figaroh-plus/edit/main/docs/source/workflows/script.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="use-figaroh-from-a-script">Use FIGAROH from a script<a class="headerlink" href="#use-figaroh-from-a-script" title="Permanent link">&para;</a></h1>
+<p><code>calibrate()</code> and <code>identify()</code> take your data as arrays and your settings as a
+dictionary. You need no subclass, configuration file or data file. Both return
+the same <a href="../../api/results/">result type</a>, and print, plot and write nothing.</p>
+<p>These functions are <a href="../../api/stability/#experimental-areas">experimental</a>.
+The numbers are those of <code>BaseCalibration</code> and <code>BaseIdentification</code> with the
+same data and settings.</p>
+<h2 id="both-tasks-in-one-script">Both tasks in one script<a class="headerlink" href="#both-tasks-in-one-script" title="Permanent link">&para;</a></h2>
+<p>Describe both tasks once. The keys are those of a
+<a href="../../concepts/config_parameters/">configuration file</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="n">settings</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"tasks"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"common"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"joints"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"active_joints"</span><span class="p">:</span> <span class="n">joint_names</span><span class="p">}},</span>
+        <span class="s2">"calibration"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"inherits_from"</span><span class="p">:</span> <span class="s2">"common"</span><span class="p">,</span>
+            <span class="s2">"kinematics"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"base_frame"</span><span class="p">:</span> <span class="s2">"universe"</span><span class="p">,</span> <span class="s2">"tool_frame"</span><span class="p">:</span> <span class="n">tool_frame</span><span class="p">},</span>
+            <span class="s2">"parameters"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"calibration_level"</span><span class="p">:</span> <span class="s2">"joint_offset"</span><span class="p">},</span>
+            <span class="s2">"measurements"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">"markers"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="p">{</span>
+                        <span class="s2">"reference_joint"</span><span class="p">:</span> <span class="n">joint_names</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span>
+                        <span class="c1"># x, y, z, and three angles</span>
+                        <span class="s2">"measurable_dof"</span><span class="p">:</span> <span class="p">[</span><span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">False</span><span class="p">],</span>
+                    <span class="p">}</span>
+                <span class="p">]</span>
+            <span class="p">},</span>
+        <span class="p">},</span>
+        <span class="s2">"identification"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"inherits_from"</span><span class="p">:</span> <span class="s2">"common"</span><span class="p">,</span>
+            <span class="s2">"signal_processing"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"sampling_frequency"</span><span class="p">:</span> <span class="mf">100.0</span><span class="p">,</span> <span class="s2">"cutoff_frequency"</span><span class="p">:</span> <span class="mf">10.0</span><span class="p">},</span>
+        <span class="p">},</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Calibrate the geometry from one measured point (<code>points</code> has one row of x, y, z
+in metres per posture):</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.calibration</span><span class="w"> </span><span class="kn">import</span> <span class="n">calibrate</span><span class="p">,</span> <span class="n">calibrated_model</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">PoseObservations</span>
+
+<span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">),</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+<span class="n">values</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="n">points</span>
+<span class="n">observations</span> <span class="o">=</span> <span class="n">PoseObservations</span><span class="p">(</span>
+    <span class="n">joint_names</span><span class="o">=</span><span class="n">joint_names</span><span class="p">,</span>
+    <span class="n">q</span><span class="o">=</span><span class="n">q</span><span class="p">,</span>
+    <span class="n">values</span><span class="o">=</span><span class="n">values</span><span class="p">,</span>
+    <span class="n">point_names</span><span class="o">=</span><span class="p">(</span><span class="s2">"1"</span><span class="p">,),</span>
+    <span class="n">measurability</span><span class="o">=</span><span class="p">[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]],</span>
+<span class="p">)</span>
+<span class="n">calibration</span> <span class="o">=</span> <span class="n">calibrate</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">observations</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">calibration</span><span class="o">.</span><span class="n">parameters</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">estimate</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">std</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">unit</span><span class="p">)</span>
+</code></pre></div>
+<p>Then identify the dynamics on the corrected geometry:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">TrajectoryData</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">figaroh.identification</span><span class="w"> </span><span class="kn">import</span> <span class="n">identify</span>
+
+<span class="n">trajectory</span> <span class="o">=</span> <span class="n">TrajectoryData</span><span class="p">(</span>
+    <span class="n">t</span><span class="o">=</span><span class="n">t</span><span class="p">,</span>
+    <span class="n">joint_names</span><span class="o">=</span><span class="n">joint_names</span><span class="p">,</span>
+    <span class="n">q</span><span class="o">=</span><span class="n">motion</span><span class="p">,</span>
+    <span class="n">effort</span><span class="o">=</span><span class="n">torque</span><span class="p">,</span>
+    <span class="n">effort_kind</span><span class="o">=</span><span class="s2">"joint_torque"</span><span class="p">,</span>
+    <span class="n">effort_unit</span><span class="o">=</span><span class="s2">"N·m"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">corrected</span> <span class="o">=</span> <span class="n">calibrated_model</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">calibration</span><span class="p">)</span>
+<span class="n">identification</span> <span class="o">=</span> <span class="n">identify</span><span class="p">(</span><span class="n">corrected</span><span class="p">,</span> <span class="n">trajectory</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">identification</span><span class="o">.</span><span class="n">status</span><span class="p">,</span> <span class="n">identification</span><span class="o">.</span><span class="n">quality</span><span class="p">)</span>
+</code></pre></div>
+<p>To keep a result, write it with <code>figaroh.results.write_result(result, path)</code>.</p>
+<h2 id="how-the-two-tasks-compare">How the two tasks compare<a class="headerlink" href="#how-the-two-tasks-compare" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>calibrate()</code></th>
+<th><code>identify()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data</td>
+<td><code>PoseObservations</code>: postures and measured poses</td>
+<td><code>TrajectoryData</code>: positions and efforts over time</td>
+</tr>
+<tr>
+<td>Held-out data</td>
+<td><code>validation=</code> another <code>PoseObservations</code></td>
+<td><code>validation=</code> another <code>TrajectoryData</code></td>
+</tr>
+<tr>
+<td>Joints</td>
+<td><code>joints.active_joints</code></td>
+<td>The same; without it, every joint of the trajectory</td>
+</tr>
+<tr>
+<td>Result</td>
+<td>Joint errors, and base and tool frames</td>
+<td>Base parameters</td>
+</tr>
+<tr>
+<td>Failed fit</td>
+<td>Status <code>failed</code>, no values</td>
+<td>Status <code>failed</code> or <code>rejected</code>, no values</td>
+</tr>
+</tbody>
+</table>
+<p>Wrong input raises an exception. A fit that does not work returns a result, so
+check <code>result.valid</code>.</p>
+<h2 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>From a file:</strong> pass <code>parse_configuration("config.yaml")</code> from
+  <code>figaroh.utils.config_parser</code>. Use it for a file with <code>extends</code>, which a
+  dictionary cannot have.</li>
+<li><strong>Data paths</strong> in the settings are not opened. The result says that the data
+  came from memory.</li>
+<li><strong>Sampling rate:</strong> <code>signal_processing.sampling_frequency</code> sets the filter. A
+  warning tells you when it does not match <code>t</code>.</li>
+<li>
+<p><strong>Velocities and accelerations:</strong> give <code>dq</code> and <code>ddq</code> in <code>TrajectoryData</code> when
+  you can, for example from <code>np.gradient</code>. Derived ones are least accurate in
+  the first and last samples of a recording.</p>
+</li>
+<li>
+<p><strong>Measurement noise:</strong> give it in metres and radians, under
+  <code>parameters.estimation</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">estimation</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">measurement_noise</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">position</span><span class="p">:</span><span class="w"> </span><span class="nv">0.0005</span><span class="p p-Indicator">,</span><span class="nt"> orientation</span><span class="p">:</span><span class="w"> </span><span class="nv">0.001</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>It weights the measurements with every method. Without it, positions and
+angles are weighted as if their noise were 0.001 m and 0.01 rad. A warning
+tells you when the residuals are more than ten times larger or smaller than
+the noise you gave.</p>
+</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title"><code>noise_std</code> and <code>std_*</code> are not in metres</p>
+<p>The older key <code>noise_std</code>, and <code>noise_std</code> in <code>PoseObservations</code>, apply to
+residuals already divided by 0.001 m and 0.01 rad: a noise of 0.5 mm is
+<code>0.5</code>. Use <code>measurement_noise</code> unless you need one noise per posture.</p>
+</div>
+<h2 id="the-calibrated-model">The calibrated model<a class="headerlink" href="#the-calibrated-model" title="Permanent link">&para;</a></h2>
+<p><code>calibrated_model()</code> returns a copy of the robot with the joint offsets or joint
+placements applied. The base and tool frames are not part of the robot model;
+read them from <code>calibration.frames</code>.</p>
+<p>It refuses a failed calibration, the result of another model, joint compliance,
+and robots with <a href="../../concepts/closed_loops/">closed loops</a>.</p>
+<h2 id="when-to-subclass-instead">When to subclass instead<a class="headerlink" href="#when-to-subclass-instead" title="Permanent link">&para;</a></h2>
+<p>Use <code>BaseCalibration</code> or <code>BaseIdentification</code> when you need your own cost
+function, your own parameters, or a robot with continuous joints in
+identification. The <a href="../calibration/">calibration</a> and
+<a href="../identification/">identification</a> guides show how.</p>
+<h2 id="reference">Reference<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<a id="figaroh.calibration.script"></a>
+    <div class="doc doc-contents first">
+
+        <p>Calibrate from a script, without a subclass or files (#301).</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="figaroh.calibration.script.calibrate" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">calibrate</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">observations</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">validation</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#figaroh.calibration.script.calibrate" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Calibrate the geometry of a robot from measured poses.</p>
+<p>Experimental (#301). It runs :class:<code>BaseCalibration</code> with its default
+residuals, and prints, plots and writes nothing. The arguments are not
+changed. Warnings go to the <code>figaroh</code> loggers.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>robot</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a :class:<code>~figaroh.tools.robot.Robot</code>, or any object with a
+Pinocchio <code>model</code> and a reference posture <code>q0</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>observations</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="PoseObservations(joint_names, q, values=None, point_names=(), measurability=None, frame='', registered_to='', orientation='unspecified', constraint=None, mask=None, session=None, sample_index=None, source=DataSource(), payload=None, noise_std=None)
+
+  
+      dataclass
+   (figaroh.data.observations.PoseObservations)" href="../../api/data/#figaroh.data.observations.PoseObservations">PoseObservations</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the measured poses. Masked postures
+are not used.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>settings</code>
+            </td>
+            <td>
+                  <code><span title="dict">dict</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the content of a configuration file, or the return
+value of :func:<code>~figaroh.utils.config_parser.parse_configuration</code>.
+Data paths in it are not opened and may be absent.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>validation</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="PoseObservations(joint_names, q, values=None, point_names=(), measurability=None, frame='', registered_to='', orientation='unspecified', constraint=None, mask=None, session=None, sample_index=None, source=DataSource(), payload=None, noise_std=None)
+
+  
+      dataclass
+   (figaroh.data.observations.PoseObservations)" href="../../api/data/#figaroh.data.observations.PoseObservations">PoseObservations</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>held-out poses, used only for the
+validation metrics.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>EstimationResult</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="EstimationResult(task, status, method, model, run, status_reason='', parameters=(), covariance=None, covariance_reason=None, frames=(), redundancy=Redundancy(), quality=(), stages=(), user_metadata=dict(), schema_version=SCHEMA_VERSION)
+
+  
+      dataclass
+   (figaroh.results.result.EstimationResult)" href="../../api/results/#figaroh.results.result.EstimationResult">EstimationResult</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>with status <code>failed</code> and no values when the</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="EstimationResult(task, status, method, model, run, status_reason='', parameters=(), covariance=None, covariance_reason=None, frames=(), redundancy=Redundancy(), quality=(), stages=(), user_metadata=dict(), schema_version=SCHEMA_VERSION)
+
+  
+      dataclass
+   (figaroh.results.result.EstimationResult)" href="../../api/results/#figaroh.results.result.EstimationResult">EstimationResult</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>solver did not converge.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>an argument has the wrong type.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the observations do not match the settings.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CalibrationError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the settings or the data cannot be used.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/figaroh/calibration/script.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">167</span>
+<span class="normal">168</span>
+<span class="normal">169</span>
+<span class="normal">170</span>
+<span class="normal">171</span>
+<span class="normal">172</span>
+<span class="normal">173</span>
+<span class="normal">174</span>
+<span class="normal">175</span>
+<span class="normal">176</span>
+<span class="normal">177</span>
+<span class="normal">178</span>
+<span class="normal">179</span>
+<span class="normal">180</span>
+<span class="normal">181</span>
+<span class="normal">182</span>
+<span class="normal">183</span>
+<span class="normal">184</span>
+<span class="normal">185</span>
+<span class="normal">186</span>
+<span class="normal">187</span>
+<span class="normal">188</span>
+<span class="normal">189</span>
+<span class="normal">190</span>
+<span class="normal">191</span>
+<span class="normal">192</span>
+<span class="normal">193</span>
+<span class="normal">194</span>
+<span class="normal">195</span>
+<span class="normal">196</span>
+<span class="normal">197</span>
+<span class="normal">198</span>
+<span class="normal">199</span>
+<span class="normal">200</span>
+<span class="normal">201</span>
+<span class="normal">202</span>
+<span class="normal">203</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calibrate</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">observations</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">validation</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EstimationResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Calibrate the geometry of a robot from measured poses.</span>
+
+<span class="sd">    Experimental (#301). It runs :class:`BaseCalibration` with its default</span>
+<span class="sd">    residuals, and prints, plots and writes nothing. The arguments are not</span>
+<span class="sd">    changed. Warnings go to the ``figaroh`` loggers.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        robot: a :class:`~figaroh.tools.robot.Robot`, or any object with a</span>
+<span class="sd">            Pinocchio ``model`` and a reference posture ``q0``.</span>
+<span class="sd">        observations (PoseObservations): the measured poses. Masked postures</span>
+<span class="sd">            are not used.</span>
+<span class="sd">        settings (dict): the content of a configuration file, or the return</span>
+<span class="sd">            value of :func:`~figaroh.utils.config_parser.parse_configuration`.</span>
+<span class="sd">            Data paths in it are not opened and may be absent.</span>
+<span class="sd">        validation (PoseObservations): held-out poses, used only for the</span>
+<span class="sd">            validation metrics.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        EstimationResult: with status ``failed`` and no values when the</span>
+<span class="sd">        solver did not converge.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        TypeError: an argument has the wrong type.</span>
+<span class="sd">        ValueError: the observations do not match the settings.</span>
+<span class="sd">        CalibrationError: the settings or the data cannot be used.</span>
+<span class="sd">    """</span>
+    <span class="n">check_type</span><span class="p">(</span><span class="s2">"observations"</span><span class="p">,</span> <span class="n">observations</span><span class="p">,</span> <span class="n">PoseObservations</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">validation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">check_type</span><span class="p">(</span><span class="s2">"validation"</span><span class="p">,</span> <span class="n">validation</span><span class="p">,</span> <span class="n">PoseObservations</span><span class="p">)</span>
+    <span class="n">check_settings</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
+    <span class="n">calib</span> <span class="o">=</span> <span class="n">_ScriptCalibration</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">observations</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">validation</span><span class="p">)</span>
+    <span class="n">calib</span><span class="o">.</span><span class="n">initialize</span><span class="p">()</span>
+    <span class="n">_note_weights</span><span class="p">(</span><span class="n">calib</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">calib</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">enable_logging</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">report</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">LinAlgError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"the calibration failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">calib</span><span class="o">.</span><span class="n">estimation_result</span><span class="p">()</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">calib</span><span class="o">.</span><span class="n">estimation_result</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">valid</span><span class="p">:</span>
+        <span class="n">_check_noise_units</span><span class="p">(</span><span class="n">calib</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="figaroh.calibration.script.calibrated_model" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">calibrated_model</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span></code>
+
+<a href="#figaroh.calibration.script.calibrated_model" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>A copy of <code>robot</code> whose model has the calibrated joint geometry.</p>
+<p>Experimental (#301). Pass it to
+:func:<code>figaroh.identification.identify</code>. Only joint offsets and joint
+placements are applied. The base, camera and tool frames say where the
+measuring device and the markers are; they stay in <code>result.frames</code>.</p>
+<p>The copy has no URDF file (<code>robot_urdf</code> is None), because no file
+describes its model.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>robot</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the robot that was given to :func:<code>calibrate</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>result</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="EstimationResult(task, status, method, model, run, status_reason='', parameters=(), covariance=None, covariance_reason=None, frames=(), redundancy=Redundancy(), quality=(), stages=(), user_metadata=dict(), schema_version=SCHEMA_VERSION)
+
+  
+      dataclass
+   (figaroh.results.result.EstimationResult)" href="../../api/results/#figaroh.results.result.EstimationResult">EstimationResult</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>its result, or one read from a file.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidResultError (figaroh.results.result.InvalidResultError)" href="../../api/results/#figaroh.results.result.InvalidResultError">InvalidResultError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the calibration failed.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ResultError (figaroh.results.result.ResultError)" href="../../api/results/#figaroh.results.result.ResultError">ResultError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the result is not a calibration of this model, or has
+corrections that a rigid open-chain model cannot hold.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/figaroh/calibration/script.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span>
+<span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span>
+<span class="normal">228</span>
+<span class="normal">229</span>
+<span class="normal">230</span>
+<span class="normal">231</span>
+<span class="normal">232</span>
+<span class="normal">233</span>
+<span class="normal">234</span>
+<span class="normal">235</span>
+<span class="normal">236</span>
+<span class="normal">237</span>
+<span class="normal">238</span>
+<span class="normal">239</span>
+<span class="normal">240</span>
+<span class="normal">241</span>
+<span class="normal">242</span>
+<span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span>
+<span class="normal">246</span>
+<span class="normal">247</span>
+<span class="normal">248</span>
+<span class="normal">249</span>
+<span class="normal">250</span>
+<span class="normal">251</span>
+<span class="normal">252</span>
+<span class="normal">253</span>
+<span class="normal">254</span>
+<span class="normal">255</span>
+<span class="normal">256</span>
+<span class="normal">257</span>
+<span class="normal">258</span>
+<span class="normal">259</span>
+<span class="normal">260</span>
+<span class="normal">261</span>
+<span class="normal">262</span>
+<span class="normal">263</span>
+<span class="normal">264</span>
+<span class="normal">265</span>
+<span class="normal">266</span>
+<span class="normal">267</span>
+<span class="normal">268</span>
+<span class="normal">269</span>
+<span class="normal">270</span>
+<span class="normal">271</span>
+<span class="normal">272</span>
+<span class="normal">273</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calibrated_model</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">result</span><span class="p">:</span> <span class="n">EstimationResult</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A copy of ``robot`` whose model has the calibrated joint geometry.</span>
+
+<span class="sd">    Experimental (#301). Pass it to</span>
+<span class="sd">    :func:`figaroh.identification.identify`. Only joint offsets and joint</span>
+<span class="sd">    placements are applied. The base, camera and tool frames say where the</span>
+<span class="sd">    measuring device and the markers are; they stay in ``result.frames``.</span>
+
+<span class="sd">    The copy has no URDF file (``robot_urdf`` is None), because no file</span>
+<span class="sd">    describes its model.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        robot: the robot that was given to :func:`calibrate`.</span>
+<span class="sd">        result (EstimationResult): its result, or one read from a file.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        InvalidResultError: the calibration failed.</span>
+<span class="sd">        ResultError: the result is not a calibration of this model, or has</span>
+<span class="sd">            corrections that a rigid open-chain model cannot hold.</span>
+<span class="sd">    """</span>
+    <span class="n">check_type</span><span class="p">(</span><span class="s2">"result"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">EstimationResult</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">task</span> <span class="o">!=</span> <span class="s2">"calibration"</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">ResultError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the result is of an </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">task</span><span class="si">}</span><span class="s2">, not of a calibration"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">result</span><span class="o">.</span><span class="n">valid</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">InvalidResultError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"the calibration is </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">status</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">status_reason</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="n">new</span> <span class="o">=</span> <span class="n">copy_robot</span><span class="p">(</span><span class="n">robot</span><span class="p">)</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">new</span><span class="o">.</span><span class="n">model</span>
+    <span class="n">_check_same_model</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">method</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"closed_loops"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">ResultError</span><span class="p">(</span>
+            <span class="s2">"the model of a robot with closed loops cannot hold the corrections "</span>
+            <span class="s2">"of its loops; use figaroh.tools.closed_loop_export."</span>
+            <span class="s2">"load_closed_loop_parameters()"</span>
+        <span class="p">)</span>
+    <span class="n">fitted</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">parameters</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">state</span> <span class="o">==</span> <span class="s2">"estimated"</span><span class="p">]</span>
+    <span class="n">compliant</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">fitted</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"compliance"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">compliant</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">ResultError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"a rigid model cannot hold the compliance </span><span class="si">{</span><span class="n">compliant</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">joint_errors</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">fitted</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">joint</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">joint_errors</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"the calibration estimated no joint parameter to apply"</span><span class="p">)</span>
+    <span class="n">corrections</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">joint_errors</span><span class="p">:</span>
+        <span class="n">template</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"joint_offset"</span><span class="p">:</span> <span class="n">JOINT_OFFSETTPL</span><span class="p">,</span> <span class="s2">"joint_placement"</span><span class="p">:</span> <span class="n">FULL_PARAMTPL</span><span class="p">}</span>
+        <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">joint</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">template</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">kind</span><span class="p">,</span> <span class="p">())]</span>
+        <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">model</span><span class="o">.</span><span class="n">existJointName</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">joint</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">ResultError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot apply '</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' (</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">kind</span><span class="si">}</span><span class="s2">) to the model"</span><span class="p">)</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">kind</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">getJointId</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">joint</span><span class="p">))</span>
+        <span class="n">corrections</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">6</span><span class="p">))[</span><span class="n">names</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="p">)]</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">estimate</span>
+    <span class="k">for</span> <span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">joint</span><span class="p">),</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">corrections</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"joint_offset"</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+                <span class="n">value</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span> <span class="o">*=</span> <span class="n">_axis_sign</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">joint</span><span class="p">,</span> <span class="n">axis</span><span class="p">)</span>
+            <span class="n">apply_joint_offset</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">joint</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">update_joint_placement</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">joint</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+    <span class="n">new</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">createData</span><span class="p">()</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">new</span><span class="p">,</span> <span class="s2">"robot_urdf"</span><span class="p">):</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">robot_urdf</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">new</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<a id="figaroh.identification.script"></a>
+    <div class="doc doc-contents first">
+
+        <p>Identify from a script, without a subclass or files (#301).</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="figaroh.identification.script.identify" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">identify</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">trajectory</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">validation</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#figaroh.identification.script.identify" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Identify the dynamic parameters of a robot from a recorded motion.</p>
+<p>Experimental (#301). It runs :class:<code>BaseIdentification</code>, and prints,
+plots and writes nothing. The arguments are not changed. Warnings go to
+the <code>figaroh</code> loggers. As in <code>solve()</code>, the fit uses every tenth
+sample of the filtered signals.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>robot</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a :class:<code>~figaroh.tools.robot.Robot</code>, or any object with a
+Pinocchio <code>model</code> and a reference posture <code>q0</code>, such as the
+return value of :func:<code>figaroh.calibration.calibrated_model</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>trajectory</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="TrajectoryData(t, joint_names, q, effort, effort_kind, effort_unit, clock='recorded', dq=None, ddq=None, origin=dict(), effort_conversion='', effort_raw=None, effort_raw_kind=(), effort_raw_unit=(), mask=None, sample_index=None, source=DataSource())
+
+  
+      dataclass
+   (figaroh.data.trajectory.TrajectoryData)" href="../../api/data/#figaroh.data.trajectory.TrajectoryData">TrajectoryData</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>positions and joint efforts. Missing
+velocities and accelerations are derived. Its joints must be
+<code>joints.active_joints</code>, in that order; without that setting,
+all its joints are active.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>settings</code>
+            </td>
+            <td>
+                  <code><span title="dict">dict</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the content of a configuration file, or the return
+value of :func:<code>~figaroh.utils.config_parser.parse_configuration</code>.
+Data paths in it are not opened and may be absent.
+<code>problem.wls</code> selects weighted least squares.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>validation</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="TrajectoryData(t, joint_names, q, effort, effort_kind, effort_unit, clock='recorded', dq=None, ddq=None, origin=dict(), effort_conversion='', effort_raw=None, effort_raw_kind=(), effort_raw_unit=(), mask=None, sample_index=None, source=DataSource())
+
+  
+      dataclass
+   (figaroh.data.trajectory.TrajectoryData)" href="../../api/data/#figaroh.data.trajectory.TrajectoryData">TrajectoryData</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a held-out motion, used only for the
+validation metrics.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>EstimationResult</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="EstimationResult(task, status, method, model, run, status_reason='', parameters=(), covariance=None, covariance_reason=None, frames=(), redundancy=Redundancy(), quality=(), stages=(), user_metadata=dict(), schema_version=SCHEMA_VERSION)
+
+  
+      dataclass
+   (figaroh.results.result.EstimationResult)" href="../../api/results/#figaroh.results.result.EstimationResult">EstimationResult</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>without values when its status is <code>failed</code> (the</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="EstimationResult(task, status, method, model, run, status_reason='', parameters=(), covariance=None, covariance_reason=None, frames=(), redundancy=Redundancy(), quality=(), stages=(), user_metadata=dict(), schema_version=SCHEMA_VERSION)
+
+  
+      dataclass
+   (figaroh.results.result.EstimationResult)" href="../../api/results/#figaroh.results.result.EstimationResult">EstimationResult</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>fit broke down) or <code>rejected</code> (<code>select_stage</code> asked for an</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="EstimationResult(task, status, method, model, run, status_reason='', parameters=(), covariance=None, covariance_reason=None, frames=(), redundancy=Redundancy(), quality=(), stages=(), user_metadata=dict(), schema_version=SCHEMA_VERSION)
+
+  
+      dataclass
+   (figaroh.results.result.EstimationResult)" href="../../api/results/#figaroh.results.result.EstimationResult">EstimationResult</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>estimate that did not meet its conditions).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>an argument has the wrong type.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the settings are wrong or do not match the data.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/figaroh/identification/script.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 94</span>
+<span class="normal"> 95</span>
+<span class="normal"> 96</span>
+<span class="normal"> 97</span>
+<span class="normal"> 98</span>
+<span class="normal"> 99</span>
+<span class="normal">100</span>
+<span class="normal">101</span>
+<span class="normal">102</span>
+<span class="normal">103</span>
+<span class="normal">104</span>
+<span class="normal">105</span>
+<span class="normal">106</span>
+<span class="normal">107</span>
+<span class="normal">108</span>
+<span class="normal">109</span>
+<span class="normal">110</span>
+<span class="normal">111</span>
+<span class="normal">112</span>
+<span class="normal">113</span>
+<span class="normal">114</span>
+<span class="normal">115</span>
+<span class="normal">116</span>
+<span class="normal">117</span>
+<span class="normal">118</span>
+<span class="normal">119</span>
+<span class="normal">120</span>
+<span class="normal">121</span>
+<span class="normal">122</span>
+<span class="normal">123</span>
+<span class="normal">124</span>
+<span class="normal">125</span>
+<span class="normal">126</span>
+<span class="normal">127</span>
+<span class="normal">128</span>
+<span class="normal">129</span>
+<span class="normal">130</span>
+<span class="normal">131</span>
+<span class="normal">132</span>
+<span class="normal">133</span>
+<span class="normal">134</span>
+<span class="normal">135</span>
+<span class="normal">136</span>
+<span class="normal">137</span>
+<span class="normal">138</span>
+<span class="normal">139</span>
+<span class="normal">140</span>
+<span class="normal">141</span>
+<span class="normal">142</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">identify</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">trajectory</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">validation</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EstimationResult</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Identify the dynamic parameters of a robot from a recorded motion.</span>
+
+<span class="sd">    Experimental (#301). It runs :class:`BaseIdentification`, and prints,</span>
+<span class="sd">    plots and writes nothing. The arguments are not changed. Warnings go to</span>
+<span class="sd">    the ``figaroh`` loggers. As in ``solve()``, the fit uses every tenth</span>
+<span class="sd">    sample of the filtered signals.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        robot: a :class:`~figaroh.tools.robot.Robot`, or any object with a</span>
+<span class="sd">            Pinocchio ``model`` and a reference posture ``q0``, such as the</span>
+<span class="sd">            return value of :func:`figaroh.calibration.calibrated_model`.</span>
+<span class="sd">        trajectory (TrajectoryData): positions and joint efforts. Missing</span>
+<span class="sd">            velocities and accelerations are derived. Its joints must be</span>
+<span class="sd">            ``joints.active_joints``, in that order; without that setting,</span>
+<span class="sd">            all its joints are active.</span>
+<span class="sd">        settings (dict): the content of a configuration file, or the return</span>
+<span class="sd">            value of :func:`~figaroh.utils.config_parser.parse_configuration`.</span>
+<span class="sd">            Data paths in it are not opened and may be absent.</span>
+<span class="sd">            ``problem.wls`` selects weighted least squares.</span>
+<span class="sd">        validation (TrajectoryData): a held-out motion, used only for the</span>
+<span class="sd">            validation metrics.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        EstimationResult: without values when its status is ``failed`` (the</span>
+<span class="sd">        fit broke down) or ``rejected`` (``select_stage`` asked for an</span>
+<span class="sd">        estimate that did not meet its conditions).</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        TypeError: an argument has the wrong type.</span>
+<span class="sd">        ValueError: the settings are wrong or do not match the data.</span>
+<span class="sd">    """</span>
+    <span class="n">check_type</span><span class="p">(</span><span class="s2">"trajectory"</span><span class="p">,</span> <span class="n">trajectory</span><span class="p">,</span> <span class="n">TrajectoryData</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">validation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">check_type</span><span class="p">(</span><span class="s2">"validation"</span><span class="p">,</span> <span class="n">validation</span><span class="p">,</span> <span class="n">TrajectoryData</span><span class="p">)</span>
+    <span class="n">check_settings</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
+    <span class="n">ident</span> <span class="o">=</span> <span class="n">_ScriptIdentification</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">trajectory</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">validation</span><span class="p">)</span>
+    <span class="n">ident</span><span class="o">.</span><span class="n">initialize</span><span class="p">()</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">ident</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span>
+            <span class="n">plotting</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">report</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">wls</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">ident</span><span class="o">.</span><span class="n">identif_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wls"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)),</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">LinAlgError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">stage</span> <span class="o">==</span> <span class="s2">"fit"</span> <span class="ow">and</span> <span class="n">s</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"failed"</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">ident</span><span class="o">.</span><span class="n">stages</span><span class="p">):</span>
+            <span class="k">raise</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"the identification failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">ident</span><span class="o">.</span><span class="n">estimation_result</span><span class="p">()</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../identification/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Identify dynamics">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Identify dynamics
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../new-robot/" class="md-footer__link md-footer__link--next" aria-label="Next: Add your robot">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Add your robot
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.footer", "navigation.top", "toc.follow", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link", "content.action.edit"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/figaroh.js"></script>
+      
+    
+  </body>
+</html>

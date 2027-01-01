@@ -2,6 +2,8 @@
 
 The identification module provides tools for dynamic parameter identification of robots, including the [reporting & verification suite](https://thanhndv212.github.io/figaroh-plus/reporting_and_verification/index.md) (`print_quality_report()`, `export_html_report()`, `verify()`, `export_verification_report()`) attached directly to `BaseIdentification`.
 
+To run it from a script without a subclass, see `identify()` in [Use FIGAROH from a script](https://thanhndv212.github.io/figaroh-plus/workflows/script/index.md).
+
 ## base_identification
 
 Base class for robot dynamic parameter identification. This module provides a generalized framework for dynamic parameter identification that can be inherited by any robot type (TIAGo, UR10, MATE, etc.).
@@ -252,6 +254,86 @@ def solve(
     return self.phi_base
 ```
 
+### `result_parameters()`
+
+Meaning of parameters that only this subclass has.
+
+:meth:`estimation_result` knows FIGAROH's own parameters. A subclass that adds others describes them here, or building the result is an error.
+
+Returns:
+
+| Type                        | Description                                                  |
+| --------------------------- | ------------------------------------------------------------ |
+| `Dict[str, Dict[str, str]]` | {name: {"unit": ..., "kind": ..., "description": ...}}; only |
+| `Dict[str, Dict[str, str]]` | unit is required ("1" if dimensionless).                     |
+
+Source code in `src/figaroh/identification/base_identification.py`
+
+```
+def result_parameters(self) -> Dict[str, Dict[str, str]]:
+    """Meaning of parameters that only this subclass has.
+
+    :meth:`estimation_result` knows FIGAROH's own parameters. A subclass
+    that adds others describes them here, or building the result is an
+    error.
+
+    Returns:
+        ``{name: {"unit": ..., "kind": ..., "description": ...}}``; only
+        ``unit`` is required (``"1"`` if dimensionless).
+    """
+    return {}
+```
+
+### `estimation_result(user_metadata=None)`
+
+The outcome of :meth:`solve` as a typed, unit-labelled result.
+
+Experimental (#302). Write it with :func:`figaroh.results.write_result`.
+
+Parameters:
+
+| Name            | Type             | Description                                       | Default |
+| --------------- | ---------------- | ------------------------------------------------- | ------- |
+| `user_metadata` | `Optional[dict]` | your own data, stored unchanged; JSON types only. | `None`  |
+
+Returns:
+
+| Name               | Type | Description                           |
+| ------------------ | ---- | ------------------------------------- |
+| `EstimationResult` |      | of a failed or rejected run too, then |
+|                    |      | without values.                       |
+
+Raises:
+
+| Type          | Description                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `ResultError` | :meth:solve has not run, or a parameter has no known unit (see :meth:result_parameters). |
+
+Source code in `src/figaroh/identification/base_identification.py`
+
+```
+def estimation_result(self, user_metadata: Optional[dict] = None):
+    """The outcome of :meth:`solve` as a typed, unit-labelled result.
+
+    Experimental (#302). Write it with
+    :func:`figaroh.results.write_result`.
+
+    Args:
+        user_metadata: your own data, stored unchanged; JSON types only.
+
+    Returns:
+        EstimationResult: of a failed or rejected run too, then
+        without values.
+
+    Raises:
+        ResultError: :meth:`solve` has not run, or a parameter has no
+            known unit (see :meth:`result_parameters`).
+    """
+    from figaroh.results._identification import identification_result
+
+    return identification_result(self, user_metadata)
+```
+
 ### `solve_with_custom_solver(method='lstsq', regularization=None, alpha=0.0, constraints=None, bounds=None, decimate=False, decimation_factor=10, zero_tolerance=0.001, plotting=False, save_results=False, **solver_kwargs)`
 
 Alternative solving method using advanced linear solver.
@@ -437,6 +519,8 @@ def solve_with_custom_solver(
 
 Load the identification parameters from the yaml file.
 
+A dictionary with the content of the file is accepted too (#301).
+
 Only the unified configuration format is supported; a legacy flat config raises an error naming `figaroh.utils.config_migration`.
 
 Parameters:
@@ -452,6 +536,8 @@ Source code in `src/figaroh/identification/base_identification.py`
 def load_param(self, config_file, setting_type="identification"):
     """Load the identification parameters from the yaml file.
 
+    A dictionary with the content of the file is accepted too (#301).
+
     Only the unified configuration format is supported; a legacy flat
     config raises an error naming ``figaroh.utils.config_migration``.
 
@@ -459,14 +545,12 @@ def load_param(self, config_file, setting_type="identification"):
         config_file (str): Path to a unified configuration file
         setting_type (str): Configuration section to load
     """
-    self._config_file_path = config_file
+    given = isinstance(config_file, dict)
+    label = SETTINGS_LABEL if given else config_file
+    self._config_file_path = None if given else config_file
     try:
-        logger.info(f"Loading config from {config_file}")
-
-        # The legacy flat format was removed in 1.0
-        require_unified_config(config_file)
-        parser = UnifiedConfigParser(config_file)
-        unified_config = parser.parse()
+        logger.info(f"Loading config from {label}")
+        unified_config = load_configuration(config_file)
         unified_identif_config = create_task_config(
             self.robot, unified_config, setting_type
         )
@@ -475,7 +559,7 @@ def load_param(self, config_file, setting_type="identification"):
             self.robot, unified_identif_config
         )
     except Exception as e:
-        logger.error(f"Error loading config {config_file}: {e}")
+        logger.error(f"Error loading config {label}: {e}")
         raise
 ```
 
@@ -2455,10 +2539,10 @@ Add custom user-defined parameters.
 
 Parameters:
 
-| Name            | Type   | Description                                                                                        | Default    |
-| --------------- | ------ | -------------------------------------------------------------------------------------------------- | ---------- |
-| `model`         |        | Robot model                                                                                        | *required* |
-| `custom_params` | `dict` | Custom parameter definitions Format: {param_name: {values: list, per_joint: bool, default: float}} | *required* |
+| Name            | Type   | Description                                                                                                                                                                                  | Default    |
+| --------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `model`         |        | Robot model                                                                                                                                                                                  | *required* |
+| `custom_params` | `dict` | Custom parameter definitions Format: {param_name: {values: list, per_joint: bool, default: float, unit: str}}. unit is not used here; the result file needs it ("1" if dimensionless, #302). | *required* |
 
 Returns:
 
@@ -2476,7 +2560,8 @@ def add_custom_parameters(model, custom_params):
         model: Robot model
         custom_params (dict): Custom parameter definitions
             Format: {param_name: {values: list, per_joint: bool,
-            default: float}}
+            default: float, unit: str}}. ``unit`` is not used here; the
+            result file needs it (``"1"`` if dimensionless, #302).
 
     Returns:
         dict: Custom parameters with their values
@@ -2686,6 +2771,7 @@ def get_parameter_info():
                 "values": "list of values",
                 "per_joint": "boolean - if True, creates param for each joint",
                 "default": "default value if not enough values provided",
+                "unit": "unit of the values, needed for result.json",
             }
         },
     }

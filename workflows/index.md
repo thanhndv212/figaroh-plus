@@ -26,6 +26,14 @@ Calibration and identification follow the same five steps. Each guide explains t
 
   [Identification guide](https://thanhndv212.github.io/figaroh-plus/workflows/identification/index.md)
 
+- **Use from a script**
+
+  ______________________________________________________________________
+
+  Both tasks from arrays and a dictionary, without a subclass or files.
+
+  [Script guide](https://thanhndv212.github.io/figaroh-plus/workflows/script/index.md)
+
 - **Add your robot**
 
   ______________________________________________________________________

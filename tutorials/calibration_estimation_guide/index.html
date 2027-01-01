@@ -725,6 +725,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../workflows/script/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use from a script
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../workflows/new-robot/" class="md-nav__link">
         
   
@@ -827,10 +855,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_8" checked>
         
           
-          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_3_8" id="__nav_3_8_label" tabindex="">
             
   
   
@@ -848,8 +876,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3_7">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2093,6 +2121,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/measurements/" class="md-nav__link">
         
   
@@ -2335,7 +2391,7 @@
   <span class="md-ellipsis">
     
   
-    Delivery plans
+    How delivery works
   
 
     
@@ -2647,6 +2703,9 @@ likely to set:</p>
 <li><code>priors</code> — expected error sizes per group (<code>translation</code> m, <code>rotation</code> rad,
   <code>joint_offset</code> rad, <code>prismatic_offset</code> m). Used by <code>map</code> and <code>excitation</code>;
   <code>map_cv</code> only uses their ratios.</li>
+<li><code>measurement_noise</code> — the noise of your measuring device in m and rad,
+  <code>{position: 5.0e-4, orientation: 1.0e-3}</code>; see
+  <a href="../../concepts/calibration_estimation/#noise-in-metres-and-radians">Noise in metres and radians</a>.</li>
 <li><code>noise_std</code> — measurement noise in the units of your cost function's
   residuals. Leave <code>null</code> to estimate it from the data (recommended unless you
   have a reason to trust a sensor specification more than your residuals).

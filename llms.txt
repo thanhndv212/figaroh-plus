@@ -15,6 +15,7 @@ FIGAROH is a Python toolbox for geometric calibration, dynamic parameter identif
 - [Calibrate a robot](https://thanhndv212.github.io/figaroh-plus/workflows/calibration/index.md)
 - [Identify dynamics](https://thanhndv212.github.io/figaroh-plus/workflows/identification/index.md)
 - [Add your robot](https://thanhndv212.github.io/figaroh-plus/workflows/new-robot/index.md)
+- [Use from a script](https://thanhndv212.github.io/figaroh-plus/workflows/script/index.md)
 - [Plan, fit & verify](https://thanhndv212.github.io/figaroh-plus/example_workflow/index.md)
 - [Reports & verdicts](https://thanhndv212.github.io/figaroh-plus/reporting_and_verification/index.md)
 - [Overview](https://thanhndv212.github.io/figaroh-plus/tutorials/index.md)
@@ -57,6 +58,7 @@ FIGAROH is a Python toolbox for geometric calibration, dynamic parameter identif
 - [Integration](https://thanhndv212.github.io/figaroh-plus/api/integration/index.md)
 - [Measurements](https://thanhndv212.github.io/figaroh-plus/api/measurements/index.md)
 - [Optimal](https://thanhndv212.github.io/figaroh-plus/api/optimal/index.md)
+- [Results](https://thanhndv212.github.io/figaroh-plus/api/results/index.md)
 - [Public API and stability](https://thanhndv212.github.io/figaroh-plus/api/stability/index.md)
 - [Tools](https://thanhndv212.github.io/figaroh-plus/api/tools/index.md)
 - [Utils](https://thanhndv212.github.io/figaroh-plus/api/utils/index.md)
@@ -68,6 +70,6 @@ FIGAROH is a Python toolbox for geometric calibration, dynamic parameter identif
 - [Contributing](https://thanhndv212.github.io/figaroh-plus/further_reading/contributing/index.md)
 - [Design decisions](https://thanhndv212.github.io/figaroh-plus/further_reading/decisions/index.md)
 - [FAQ](https://thanhndv212.github.io/figaroh-plus/further_reading/faq/index.md)
-- [Delivery plans](https://thanhndv212.github.io/figaroh-plus/further_reading/plans/index.md)
+- [How delivery works](https://thanhndv212.github.io/figaroh-plus/further_reading/plans/index.md)
 - [Roadmap](https://thanhndv212.github.io/figaroh-plus/further_reading/roadmap/index.md)
 

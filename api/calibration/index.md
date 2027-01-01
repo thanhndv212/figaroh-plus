@@ -2,6 +2,8 @@
 
 The calibration module provides tools for geometric calibration of robots, including the [reporting & verification suite](https://thanhndv212.github.io/figaroh-plus/reporting_and_verification/index.md) (`print_quality_report()`, `export_html_report()`, `verify()`, `export_verification_report()`) attached directly to `BaseCalibration`.
 
+To run it from a script without a subclass, see `calibrate()` and `calibrated_model()` in [Use FIGAROH from a script](https://thanhndv212.github.io/figaroh-plus/workflows/script/index.md).
+
 ## base_calibration
 
 Base calibration class for FIGAROH examples.
@@ -157,7 +159,9 @@ def __init__(self, robot, config_file: str, del_list: List[int] = None):
     self.calib_config = None
     self.load_param(config_file)
     self.nvars = len(self.calib_config["param_name"])
-    self._data_path = abspath(self.calib_config["data_file"])
+    data_file = self.calib_config["data_file"]
+    # None: a dictionary of settings may have no data file (#301)
+    self._data_path = None if data_file is None else abspath(data_file)
     self.STATUS = "NOT CALIBRATED"
     self._val_available = False
     # Data contract (#55): the observations read, and stage records
@@ -357,7 +361,7 @@ def solve(
         "ok" if getattr(result, "success", True) else "failed",
         str(getattr(result, "message", "")),
         {
-            "rmse": (float(evaluation.get("rmse", float("nan"))), "m"),
+            **_fit_rmse_metrics(evaluation, self.calib_config),
             "parameters": len(result.x),
             "excluded_outliers": len(outlier_indices),
             **(
@@ -478,6 +482,8 @@ def plot_results(self):
 
 Load calibration parameters from YAML configuration file.
 
+A dictionary with the content of the file is accepted too (#301).
+
 Only the unified configuration format is supported; a legacy flat config raises an error naming `figaroh.utils.config_migration`.
 
 Parameters:
@@ -493,6 +499,8 @@ Source code in `src/figaroh/calibration/base_calibration.py`
 def load_param(self, config_file: str, setting_type: str = "calibration"):
     """Load calibration parameters from YAML configuration file.
 
+    A dictionary with the content of the file is accepted too (#301).
+
     Only the unified configuration format is supported; a legacy flat
     config raises an error naming ``figaroh.utils.config_migration``.
 
@@ -500,14 +508,13 @@ def load_param(self, config_file: str, setting_type: str = "calibration"):
         config_file (str): Path to a unified configuration file
         setting_type (str): Configuration section to load
     """
-    self._config_file_path = config_file
+    given = isinstance(config_file, dict)
+    self._config_file_path = None if given else config_file
     try:
-        logger.info(f"Loading config from {config_file}")
-
-        # The legacy flat format was removed in 1.0
-        require_unified_config(config_file)
-        parser = UnifiedConfigParser(config_file)
-        unified_config = parser.parse()
+        logger.info(
+            "Loading config from %s", SETTINGS_LABEL if given else config_file
+        )
+        unified_config = load_configuration(config_file)
         unified_calib_config = create_task_config(
             self.robot, unified_config, setting_type
         )
@@ -904,19 +911,10 @@ def load_data_set(self):
     See Also:
         load_data: Core data loading and processing function
     """
-    from figaroh.data.observations import PoseObservations
     from figaroh.tools.stages import record_stage
 
-    # Same CSV layout and arrays as load_data(); del_list rows are
-    # masked rather than deleted, and the config is not written by the
-    # loader (#55, #105)
     try:
-        self.observations = PoseObservations.from_csv(
-            self._data_path,
-            self.model,
-            self.calib_config,
-            del_list=self.del_list_ or (),
-        )
+        self.observations = self._read_observations()
         self.PEE_measured, self.q_measured = self.observations.to_legacy(
             self.model, self.calib_config
         )
@@ -954,7 +952,7 @@ def load_data_set(self):
     self.calib_config["NbSample"] = len(self.q_measured)
     self.calib_config["sample_payload"] = payload
     set_sample_sessions(self.calib_config, sessions)
-    detail = "PoseObservations from CSV"
+    detail = f"PoseObservations from {self._data_origin}"
     if payload is not None:
         labels, counts = np.unique(payload.astype(str), return_counts=True)
         detail += "; postures per payload: " + ", ".join(
@@ -989,7 +987,7 @@ def load_data_set(self):
     record_stage(self, "data", "ok", detail, metrics)
 
     # If validation data path is specified in config, load it
-    val_data_path = self.calib_config.get("validation_data_file")
+    val_data_path = self._validation_source()
     if val_data_path:
         try:
             self._load_validation_data(val_data_path)
@@ -997,6 +995,8 @@ def load_data_set(self):
             # wrong labels or postures are a mistake, not missing data (#294)
             raise
         except Exception as e:
+            if self._validation_required:
+                raise
             # Don't fail calibration if validation data is unavailable
             logger.warning("Validation data %s not loaded: %s", val_data_path, e)
     elif (self.calib_config.get("sessions") or {}).get("validation_frames"):
@@ -1171,22 +1171,7 @@ def cost_function(self, var: np.ndarray) -> np.ndarray:
         stacklevel=2,
     )
 
-    # Default implementation: basic residual calculation using SE3 log map
-    if self._loop_solver is not None:
-        PEEe = self.get_pose_from_measure(var)
-    else:
-        PEEe = calc_updated_fkm(
-            self.model, self.data, var, self.q_measured, self.calib_config
-        )
-    raw_residuals = self._compute_logmap_residuals(self.PEE_measured, PEEe)
-
-    # Apply basic measurement weighting if configuration is available
-    try:
-        weighted_residuals = self.apply_measurement_weighting(raw_residuals)
-        return weighted_residuals
-    except (KeyError, AttributeError):
-        # Fallback to unweighted residuals if weighting config unavailable
-        return raw_residuals
+    return self._default_cost(var)
 ```
 
 ### `apply_measurement_weighting(residuals, pos_weight=None, orient_weight=None)`
@@ -1249,17 +1234,11 @@ def apply_measurement_weighting(
         ...     raw_residuals, pos_weight=1000.0, orient_weight=100.0)
     """
     # Get weights from parameters or use provided values
+    default_pos, default_orient = self._default_weights()
     if pos_weight is None:
-        pos_std = self.calib_config.get("measurement_std", {}).get(
-            "position", 0.001
-        )
-        pos_weight = 1.0 / pos_std
-
+        pos_weight = default_pos
     if orient_weight is None:
-        orient_std = self.calib_config.get("measurement_std", {}).get(
-            "orientation", 0.01
-        )
-        orient_weight = 1.0 / orient_std
+        orient_weight = default_orient
 
     weighted_residuals = []
     residual_idx = 0
@@ -1518,6 +1497,86 @@ def calc_stddev(self, result):
         self.std_pctg = std_pctg
     except Exception as e:
         raise CalibrationError(f"Standard deviation calculation failed: {e}")
+```
+
+### `result_parameters()`
+
+Meaning of parameters that only this subclass has.
+
+:meth:`estimation_result` knows FIGAROH's own parameters. A subclass that adds others describes them here, or building the result is an error.
+
+Returns:
+
+| Type                        | Description                                                  |
+| --------------------------- | ------------------------------------------------------------ |
+| `Dict[str, Dict[str, str]]` | {name: {"unit": ..., "kind": ..., "description": ...}}; only |
+| `Dict[str, Dict[str, str]]` | unit is required ("1" if dimensionless).                     |
+
+Source code in `src/figaroh/calibration/base_calibration.py`
+
+```
+def result_parameters(self) -> Dict[str, Dict[str, str]]:
+    """Meaning of parameters that only this subclass has.
+
+    :meth:`estimation_result` knows FIGAROH's own parameters. A subclass
+    that adds others describes them here, or building the result is an
+    error.
+
+    Returns:
+        ``{name: {"unit": ..., "kind": ..., "description": ...}}``; only
+        ``unit`` is required (``"1"`` if dimensionless).
+    """
+    return {}
+```
+
+### `estimation_result(user_metadata=None)`
+
+The outcome of :meth:`solve` as a typed, unit-labelled result.
+
+Experimental (#302). Write it with :func:`figaroh.results.write_result`.
+
+Parameters:
+
+| Name            | Type             | Description                                       | Default |
+| --------------- | ---------------- | ------------------------------------------------- | ------- |
+| `user_metadata` | `Optional[dict]` | your own data, stored unchanged; JSON types only. | `None`  |
+
+Returns:
+
+| Name               | Type | Description               |
+| ------------------ | ---- | ------------------------- |
+| `EstimationResult` |      | of a failed run too, then |
+|                    |      | without values.           |
+
+Raises:
+
+| Type          | Description                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `ResultError` | :meth:solve has not run, or a parameter has no known unit (see :meth:result_parameters). |
+
+Source code in `src/figaroh/calibration/base_calibration.py`
+
+```
+def estimation_result(self, user_metadata: Optional[dict] = None):
+    """The outcome of :meth:`solve` as a typed, unit-labelled result.
+
+    Experimental (#302). Write it with
+    :func:`figaroh.results.write_result`.
+
+    Args:
+        user_metadata: your own data, stored unchanged; JSON types only.
+
+    Returns:
+        EstimationResult: of a failed run too, then
+        without values.
+
+    Raises:
+        ResultError: :meth:`solve` has not run, or a parameter has no
+            known unit (see :meth:`result_parameters`).
+    """
+    from figaroh.results._calibration import calibration_result
+
+    return calibration_result(self, user_metadata)
 ```
 
 ### `redistribute_parameters()`
@@ -4697,7 +4756,7 @@ def random_joint_configuration(model, rng):
 
 Closed-form initial guess for the unknown base and tip frames.
 
-With nominal joint parameters, the measured marker satisfies `P_i = R_b (p_i + R_i t_tip) + t_b` (and `R_meas_i = R_b R_i R_tip` when orientation is measured), where `(R_i, p_i)` is the nominal start-to-end frame transform. Rotations are estimated by Kabsch (positions) or chordal averaging (orientations), alternated with a linear least-squares solve for `t_b` and `t_tip`.
+With nominal joint parameters, the measured marker satisfies `P_i = R_b (p_i + R_i t_tip) + t_b` (and `R_meas_i = R_b R_i R_tip` when orientation is measured), where `(R_i, p_i)` is the nominal start-to-end frame transform. Rotations are estimated by Kabsch (positions) or chordal averaging (orientations), alternated with a linear least-squares solve for `t_b` and `t_tip`. When both rotations are unknown, the alternation is run from two starts (#368): no tip rotation, and the base frame fitted to the positions alone. The better fit is kept.
 
 With several markers (`NbMarkers` > 1, points of one rigid body, figaroh-plus#119), each has its own `t_tip_k` and the base frame is fitted to all of them; orientations, if measured, are not used then and tip rotations are guessed as zero.
 
@@ -4734,7 +4793,9 @@ def estimate_frames_closed_form(model, data, q, PEE, calib_config, n_iter=50):
     when orientation is measured), where ``(R_i, p_i)`` is the nominal
     start-to-end frame transform. Rotations are estimated by Kabsch
     (positions) or chordal averaging (orientations), alternated with a linear
-    least-squares solve for ``t_b`` and ``t_tip``.
+    least-squares solve for ``t_b`` and ``t_tip``. When both rotations are
+    unknown, the alternation is run from two starts (#368): no tip rotation,
+    and the base frame fitted to the positions alone. The better fit is kept.
 
     With several markers (``NbMarkers`` > 1, points of one rigid body,
     figaroh-plus#119), each has its own ``t_tip_k`` and the base frame is
@@ -4791,10 +4852,6 @@ def estimate_frames_closed_form(model, data, q, PEE, calib_config, n_iter=50):
         return session_name(f"{e}_{k + 1}", tools[h][0])
 
     tip_rot = orient and any(tip_name(e, 0, 0) in names for e in EE_TPL[3:])
-    # per base group g, and per tip group h and marker k
-    R_b, t_b = np.tile(np.eye(3), (len(bases), 1, 1)), np.zeros((len(bases), 3))
-    R_tip = np.tile(np.eye(3), (len(tools), 1, 1))
-    t_tip = np.zeros((len(tools), n_markers, 3))
     free = [
         (h, k)
         for h in range(len(tools))
@@ -4804,37 +4861,82 @@ def estimate_frames_closed_form(model, data, q, PEE, calib_config, n_iter=50):
     tool_of = np.zeros(n, dtype=int)
     for h, (_, idx) in enumerate(tools):
         tool_of[idx] = h
-    bR, bp = np.empty((n, 3, 3)), np.empty((n, 3))  # in the measurement frame
-    for _ in range(n_iter):
+
+    def rotate_by_base(R_b):
+        """Nominal chain placements expressed in the measurement frame."""
+        bR, bp = np.empty((n, 3, 3)), np.empty((n, 3))
         for g, (_, idx) in enumerate(bases):
-            if orient:
-                RT = R[idx] @ R_tip[tool_of[idx]]
-                R_b[g] = _chordal_mean(R_meas[idx] @ np.transpose(RT, (0, 2, 1)))
-            else:
-                source = [
-                    p[idx] + (R[idx] @ t_tip[tool_of[idx], k, :, None])[..., 0]
-                    for k in range(n_markers)
-                ]
-                R_b[g] = _kabsch(np.concatenate(source), P[:, idx].reshape(-1, 3))
             bR[idx], bp[idx] = R_b[g] @ R[idx], p[idx] @ R_b[g].T
-        if tip_rot:
-            for h, (_, idx) in enumerate(tools):
-                R_tip[h] = _chordal_mean(np.transpose(bR[idx], (0, 2, 1)) @ R_meas[idx])
-        # P_k,i - R_b p_i = R_b R_i t_tip_k + t_b, linear in (t_tip_k, t_b);
-        # tips not estimated stay at 0
-        rhs = (P - bp[None]).reshape(-1)
-        A = np.zeros((n_markers, n, 3, 3 * (len(free) + len(bases))))
-        for col, (h, k) in enumerate(free):
-            idx = tools[h][1]
-            A[k, idx, :, 3 * col : 3 * col + 3] = bR[idx]
+        return bR, bp
+
+    def fit_tip_rotations(bR):
+        return np.array(
+            [
+                _chordal_mean(np.transpose(bR[idx], (0, 2, 1)) @ R_meas[idx])
+                for _, idx in tools
+            ]
+        )
+
+    def alternate(R_tip, use_orientation):
+        """Frames after ``n_iter`` iterations: (R_b, t_b, R_tip, t_tip)."""
+        # per base group g, and per tip group h and marker k
+        R_b = np.empty((len(bases), 3, 3))
+        t_tip = np.zeros((len(tools), n_markers, 3))
+        for _ in range(n_iter):
+            for g, (_, idx) in enumerate(bases):
+                if use_orientation:
+                    RT = R[idx] @ R_tip[tool_of[idx]]
+                    R_b[g] = _chordal_mean(R_meas[idx] @ np.transpose(RT, (0, 2, 1)))
+                else:
+                    source = [
+                        p[idx] + (R[idx] @ t_tip[tool_of[idx], k, :, None])[..., 0]
+                        for k in range(n_markers)
+                    ]
+                    R_b[g] = _kabsch(np.concatenate(source), P[:, idx].reshape(-1, 3))
+            bR, bp = rotate_by_base(R_b)
+            if tip_rot and use_orientation:
+                R_tip = fit_tip_rotations(bR)
+            # P_k,i - R_b p_i = R_b R_i t_tip_k + t_b, linear in (t_tip_k, t_b);
+            # tips not estimated stay at 0
+            rhs = (P - bp[None]).reshape(-1)
+            A = np.zeros((n_markers, n, 3, 3 * (len(free) + len(bases))))
+            for col, (h, k) in enumerate(free):
+                idx = tools[h][1]
+                A[k, idx, :, 3 * col : 3 * col + 3] = bR[idx]
+            for g, (_, idx) in enumerate(bases):
+                col = 3 * (len(free) + g)
+                A[:, idx, :, col : col + 3] = np.eye(3)
+            sol = np.linalg.lstsq(A.reshape(-1, A.shape[-1]), rhs, rcond=None)[0]
+            sol = sol.reshape(-1, 3)
+            for col, (h, k) in enumerate(free):
+                t_tip[h, k] = sol[col]
+            t_b = sol[len(free) :]
+        return R_b, t_b, R_tip, t_tip
+
+    def misfit(frames):
+        """Squared pose error, each part relative to its own scale."""
+        R_b, t_b, R_tip, t_tip = frames
+        bR, bp = rotate_by_base(R_b)
+        position = P[0] - bp - (bR @ t_tip[tool_of, 0, :, None])[..., 0]
         for g, (_, idx) in enumerate(bases):
-            col = 3 * (len(free) + g)
-            A[:, idx, :, col : col + 3] = np.eye(3)
-        sol = np.linalg.lstsq(A.reshape(-1, A.shape[-1]), rhs, rcond=None)[0]
-        sol = sol.reshape(-1, 3)
-        for col, (h, k) in enumerate(free):
-            t_tip[h, k] = sol[col]
-        t_b = sol[len(free) :]
+            position[idx] -= t_b[g]
+        rotation = bR @ R_tip[tool_of] - R_meas
+        spread = np.sum((P[0] - P[0].mean(0)) ** 2)
+        return np.sum(position**2) / max(spread, 1e-12) + np.sum(rotation**2) / n
+
+    identity = np.tile(np.eye(3), (len(tools), 1, 1))
+    frames = alternate(identity, orient)
+    if tip_rot:
+        # Alternating two unknown rotations can settle on wrong ones when the
+        # tip is turned far from the identity start. Positions do not depend
+        # on the tip rotation: also start from the base frame they give, and
+        # keep that result when it fits better.
+        by_position = alternate(identity, False)
+        R_tip = fit_tip_rotations(rotate_by_base(by_position[0])[0])
+        other = alternate(R_tip, True)
+        if misfit(other) < 0.999 * misfit(frames) - 1e-12:
+            frames = other
+    R_b, t_b, R_tip, t_tip = frames
 
     guess = {}
     for g, (s, _) in enumerate(bases):
@@ -5100,7 +5202,7 @@ Choosing which calibration parameters to estimate, and how (#113).
 
 With `include_non_geometric` every method also estimates one compliance gain `k_<axis>_<joint>` per active joint (#293). Outside `structural` the gains are candidates like the joint parameters, and their expected size `priors.compliance` must be given: it has no default, because a plausible value depends on the robot.
 
-Nuisance parameters are always estimated freely (no prior): by default the base and tool frames, or what the calibrator's :meth:`~BaseCalibration.nuisance_param_names` returns (#210). Noise is `noise_std` in the units of the cost function's measurement residuals (metres for position unless the robot's cost function weights them), or, when `None`, estimated from a free fit of the identifiable parameters. `noise_std` may also be one value per measurement component, given or estimated (`per_component`); the measurement residuals are then whitened before the fit, the prior weighting and the covariance (#215). `per_posture` takes one value per posture and component from the data (CSV columns `std_x1`, ...); it also weights the `structural` fit, which reads no other `noise_std` (#297). That fit also gives `excitation` and `cv_subset` their Jacobian; it is skipped for `map` and `map_cv` when `noise_std` is given, and a fit that stops unconverged is logged and reported as `prelim_converged` (#211). Selection runs once, in :meth:`BaseCalibration.create_param_list`; the choices and diagnostics are stored in `calib_config["estimation_report"]`. See the guide `docs/source/concepts/calibration_estimation.md`.
+Nuisance parameters are always estimated freely (no prior): by default the base and tool frames, or what the calibrator's :meth:`~BaseCalibration.nuisance_param_names` returns (#210). Noise is `noise_std` in the units of the cost function's measurement residuals (metres for position unless the robot's cost function weights them), or, when `None`, estimated from a free fit of the identifiable parameters. `noise_std` may also be one value per measurement component, given or estimated (`per_component`); the measurement residuals are then whitened before the fit, the prior weighting and the covariance (#215). `per_posture` takes one value per posture and component from the data (CSV columns `std_x1`, ...); it also weights the `structural` fit, which reads no other `noise_std` (#297). `measurement_noise` gives the noise in m and rad instead, and weights every method (#370). That fit also gives `excitation` and `cv_subset` their Jacobian; it is skipped for `map` and `map_cv` when `noise_std` is given, and a fit that stops unconverged is logged and reported as `prelim_converged` (#211). Selection runs once, in :meth:`BaseCalibration.create_param_list`; the choices and diagnostics are stored in `calib_config["estimation_report"]`. See the guide `docs/source/concepts/calibration_estimation.md`.
 
 ## `EstimationError`
 
@@ -5139,6 +5241,13 @@ def settings(calib_config: dict) -> dict:
     if out["cv_rule"] not in ("min", "one_se"):
         raise EstimationError("estimation.cv_rule must be 'min' or 'one_se'")
     _check_noise_setting(out["noise_std"])
+    if out["measurement_noise"] is not None:
+        if out["noise_std"] is not None:
+            raise EstimationError(
+                "give estimation.measurement_noise (m and rad) or "
+                "estimation.noise_std (units of the residuals), not both"
+            )
+        out["measurement_noise"] = _physical_setting(out["measurement_noise"])
     return out
 ```
 
@@ -5240,6 +5349,44 @@ def component_noise(calib, residuals, n_params) -> np.ndarray:
     return np.sqrt(np.sum(r**2, axis=1) / dof)
 ```
 
+## `physical_noise(calib)`
+
+`estimation.measurement_noise` in the units of the residuals (#370).
+
+One value per measurement component: the noise in m or rad times the weight the cost function gives that component (:attr:`BaseCalibration.residual_weights`). `None` when it is not set.
+
+Source code in `src/figaroh/calibration/estimation.py`
+
+```
+def physical_noise(calib) -> Optional[np.ndarray]:
+    """``estimation.measurement_noise`` in the units of the residuals (#370).
+
+    One value per measurement component: the noise in m or rad times the
+    weight the cost function gives that component
+    (:attr:`BaseCalibration.residual_weights`). ``None`` when it is not set.
+    """
+    noise = settings(calib.calib_config)["measurement_noise"]
+    if noise is None:
+        return None
+    where = "estimation.measurement_noise"
+    cfg = calib.calib_config
+    measured = np.flatnonzero(cfg["measurability"])
+    n_comp = n_components(calib)
+    if n_comp != len(measured) * cfg["NbMarkers"]:
+        raise EstimationError(
+            f"{where} needs measured positions and angles; this calibrator has "
+            f"{n_comp} components of its own. Give estimation.noise_std, one "
+            "value per component"
+        )
+    kinds = [NOISE_KINDS[int(dof >= 3)] for dof in measured]
+    absent = sorted(set(kinds) - set(noise))
+    if absent:
+        raise EstimationError(f"{where} has no {absent[0]}, which is measured")
+    weights = dict(zip(NOISE_KINDS, calib._declared_residual_weights()))
+    sigma = [noise[kind] * weights[kind] for kind in kinds]
+    return np.tile(sigma, cfg["NbMarkers"])
+```
+
 ## `reads_posture_noise(calib_config)`
 
 Whether `estimation.noise_std` is `per_posture` (#297).
@@ -5306,16 +5453,17 @@ def posture_noise(observations, path) -> np.ndarray:
 
 ## `weight_structural(calib)`
 
-Weight the `structural` fit by the noise per posture (#297).
+Weight the `structural` fit by the noise stated for it.
 
-Nothing changes for any other `noise_std`, which this method does not read. The other methods set their noise in :func:`configure`.
+That is `measurement_noise` (#370) or the noise per posture (#297). Nothing changes for any other `noise_std`, which this method does not read. The other methods set their noise in :func:`configure`.
 
 Source code in `src/figaroh/calibration/estimation.py`
 
 ```
 def weight_structural(calib) -> None:
-    """Weight the ``structural`` fit by the noise per posture (#297).
+    """Weight the ``structural`` fit by the noise stated for it.
 
+    That is ``measurement_noise`` (#370) or the noise per posture (#297).
     Nothing changes for any other ``noise_std``, which this method does not
     read. The other methods set their noise in :func:`configure`.
     """
@@ -5327,6 +5475,11 @@ def weight_structural(calib) -> None:
     if reads_posture_noise(cfg):
         _noise_rotation(calib, n_components(calib))
         cfg["measurement_noise_stated"] = _set_posture_noise(calib)
+        return
+    sigma = physical_noise(calib)
+    if sigma is not None:
+        _noise_rotation(calib, n_components(calib))
+        cfg["measurement_noise_stated"] = _set_component_noise(cfg, sigma)
 ```
 
 ## `noise_ratio(calib, result)`
@@ -5479,6 +5632,29 @@ def prior_std(
         group = None if n in nuisance else prior_group(n, model)
         out.append(np.inf if group is None else float(priors[group]))
     return np.array(out)
+```
+
+## `least_squares_numeric(fun, x0, method, max_nfev)`
+
+`scipy.optimize.least_squares` with a finite-difference Jacobian.
+
+Gives `lm` the behaviour of SciPy >= 1.16 with every version (#361). Older ones count the calls that estimate the Jacobian in `max_nfev`, do not scale the parameters, and use steps relative to the parameter, which are lost in rounding for parameters near zero.
+
+Source code in `src/figaroh/calibration/estimation.py`
+
+```
+def least_squares_numeric(fun, x0, method: str, max_nfev: int):
+    """``scipy.optimize.least_squares`` with a finite-difference Jacobian.
+
+    Gives ``lm`` the behaviour of SciPy >= 1.16 with every version (#361).
+    Older ones count the calls that estimate the Jacobian in ``max_nfev``,
+    do not scale the parameters, and use steps relative to the parameter,
+    which are lost in rounding for parameters near zero.
+    """
+    options = {}
+    if method == "lm" and _OLD_LM:
+        options = {"jac": lambda x: _forward_jacobian(fun, x), "x_scale": "jac"}
+    return least_squares(fun, x0, method=method, max_nfev=max_nfev, **options)
 ```
 
 ## `check_nuisance(J, names, nuisance, tol, where='on this data')`
@@ -5729,6 +5905,8 @@ def configure(calib) -> dict:
     n_comp = n_components(calib)
     rotation = _noise_rotation(calib, n_comp)
     noise, noise_source = est["noise_std"], "given"
+    if est["measurement_noise"] is not None:
+        noise, noise_source = physical_noise(calib), "given in m and rad"
     per_component = isinstance(noise, str) and noise == PER_COMPONENT
     per_posture = isinstance(noise, str) and noise == PER_POSTURE
     sigma = None  # one noise per component, when not one scalar
@@ -5809,6 +5987,7 @@ def configure(calib) -> dict:
             else [float(v) for v in sigma] if whitened else noise
         ),
         "noise_source": noise_source,
+        "measurement_noise": est["measurement_noise"],
         "priors": est["priors"],
         # None: the free fit did not run
         "prelim_converged": None if prelim is None else bool(prelim.success),

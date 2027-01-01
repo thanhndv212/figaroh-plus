@@ -1245,7 +1245,9 @@ def compute_run_dir(obj: Any, root: str = "results/runs") -> Path:
 
 Finalize archiving into an already-computed run_dir.
 
-Writes provenance.json / config.snapshot.yaml / parameters.csv, and appends the index.jsonl entry (reading run_dir/verdict.json for pass/metrics if the caller already wrote one there).
+Writes provenance.json / config.snapshot.yaml / parameters.csv / result.json (:mod:`figaroh.results`), and appends the index.jsonl entry (reading run_dir/verdict.json for pass/metrics if the caller already wrote one there).
+
+A result that `result.json` cannot describe raises a `UserWarning`; the reason is kept as `no_result_file` in the index entry and the other files are still written.
 
 Parameters:
 
@@ -1272,9 +1274,14 @@ Source code in `src/figaroh/tools/run_archive.py`
 def archive_run(obj: Any, run_dir: Path) -> str:
     """Finalize archiving into an already-computed run_dir.
 
-    Writes provenance.json / config.snapshot.yaml / parameters.csv, and
+    Writes provenance.json / config.snapshot.yaml / parameters.csv /
+    result.json (:mod:`figaroh.results`), and
     appends the index.jsonl entry (reading run_dir/verdict.json for
     pass/metrics if the caller already wrote one there).
+
+    A result that ``result.json`` cannot describe raises a ``UserWarning``;
+    the reason is kept as ``no_result_file`` in the index entry and the other
+    files are still written.
 
     Args:
         obj: A ``BaseIdentification``/``BaseCalibration`` instance after
@@ -1336,9 +1343,11 @@ def archive_run(obj: Any, run_dir: Path) -> str:
                 )
             )
 
+    no_result_file = _write_result_file(obj, run_dir)
+
     # Determine the root for index (run_dir is .../root/asset/task/timestamp/)
     root_path = run_dir.parent.parent.parent
-    _append_index(root_path, provenance, run_dir)
+    _append_index(root_path, provenance, run_dir, no_result_file)
     logger.info(f"Run archived to {run_dir}")
     return str(run_dir)
 ```

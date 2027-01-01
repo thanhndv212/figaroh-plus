@@ -49,6 +49,7 @@ parameters:
 Optional keys and their defaults are listed in the [reference page](https://thanhndv212.github.io/figaroh-plus/concepts/calibration_estimation/index.md). The ones you are most likely to set:
 
 - `priors` — expected error sizes per group (`translation` m, `rotation` rad, `joint_offset` rad, `prismatic_offset` m). Used by `map` and `excitation`; `map_cv` only uses their ratios.
+- `measurement_noise` — the noise of your measuring device in m and rad, `{position: 5.0e-4, orientation: 1.0e-3}`; see [Noise in metres and radians](https://thanhndv212.github.io/figaroh-plus/concepts/calibration_estimation/#noise-in-metres-and-radians).
 - `noise_std` — measurement noise in the units of your cost function's residuals. Leave `null` to estimate it from the data (recommended unless you have a reason to trust a sensor specification more than your residuals). When the components differ in noise or units (a camera's depth axis, a height mixed with angles), give one value per component or `per_component`; see [Noise per measurement component](https://thanhndv212.github.io/figaroh-plus/concepts/calibration_estimation/#noise-per-measurement-component). When you know the noise of each posture, use `per_posture`; see [Noise per posture](https://thanhndv212.github.io/figaroh-plus/concepts/calibration_estimation/#noise-per-posture).
 - `cv_folds`, `cv_seed` — cross-validation over your training postures.
 - `cv_rule: one_se` — with `cv_subset`, prefer the smallest set within one standard error of the best.

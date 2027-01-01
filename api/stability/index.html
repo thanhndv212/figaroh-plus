@@ -720,6 +720,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../workflows/script/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use from a script
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../workflows/new-robot/" class="md-nav__link">
         
   
@@ -817,10 +845,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_8" >
         
           
-          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_3_8" id="__nav_3_8_label" tabindex="0">
             
   
   
@@ -838,8 +866,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3_7">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2096,6 +2124,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../measurements/" class="md-nav__link">
         
   
@@ -2338,7 +2394,7 @@
   <span class="md-ellipsis">
     
   
-    Delivery plans
+    How delivery works
   
 
     
@@ -2640,6 +2696,10 @@ is the status of the package as a whole; the sections below give the detail.</p>
 <td><code>figaroh.integration</code></td>
 <td>Experimental</td>
 </tr>
+<tr>
+<td><code>figaroh.results</code></td>
+<td>Experimental</td>
+</tr>
 </tbody>
 </table>
 <h2 id="supported-entry-points">Supported entry points<a class="headerlink" href="#supported-entry-points" title="Permanent link">&para;</a></h2>
@@ -2647,14 +2707,14 @@ is the status of the package as a whole; the sections below give the detail.</p>
 names. For a package, a name that is itself a module (such as <code>calibration_tools</code>)
 means that module is public too and is listed on its own line.</p>
 <ul>
-<li><code>figaroh.calibration</code>: <code>BaseCalibration</code>, <code>calibration_tools</code>, <code>data_loader</code>, <code>parameter</code></li>
+<li><code>figaroh.calibration</code>: <code>BaseCalibration</code>, <code>calibration_tools</code>, <code>data_loader</code>, <code>parameter</code>, <code>calibrate</code> (experimental), <code>calibrated_model</code> (experimental)</li>
 <li><code>figaroh.calibration.calibration_tools</code>: <code>unified_to_legacy_config</code>, <code>get_sup_joints</code>, <code>get_joint_offset</code>, <code>get_fullparam_offset</code>, <code>add_base_name</code>, <code>add_pee_name</code>, <code>add_eemarker_frame</code>, <code>read_config_data</code>, <code>load_data</code>, <code>get_idxq_from_jname</code>, <code>cartesian_to_SE3</code>, <code>xyzquat_to_SE3</code>, <code>get_rel_transform</code>, <code>get_rel_kinreg</code>, <code>get_rel_jac</code>, <code>initialize_variables</code>, <code>calc_updated_fkm</code>, <code>update_joint_placement</code>, <code>apply_joint_offset</code>, <code>random_joint_configuration</code>, <code>estimate_frames_closed_form</code>, <code>measurement_jacobian</code>, <code>select_identifiable_parameters</code>, <code>drop_calibration_parameters</code>, <code>calculate_kinematics_model</code>, <code>calculate_identifiable_kinematics_model</code>, <code>calculate_base_kinematics_regressor</code></li>
 <li><code>figaroh.calibration.parameter</code>: <code>get_joint_offset</code>, <code>get_fullparam_offset</code>, <code>add_base_name</code>, <code>add_pee_name</code>, <code>add_eemarker_frame</code>, <code>FULL_PARAMTPL</code>, <code>JOINT_OFFSETTPL</code>, <code>ELAS_TPL</code>, <code>EE_TPL</code>, <code>BASE_TPL</code></li>
 <li>
 <p><code>figaroh.calibration.data_loader</code>: <code>read_config_data</code>, <code>load_data</code>, <code>get_idxq_from_jname</code></p>
 </li>
 <li>
-<p><code>figaroh.identification</code>: <code>identification_tools</code>, <code>parameter</code>, <code>physical_fit</code>, <code>BaseIdentification</code>, <code>BaseResult</code>, <code>ReconstructionResult</code>, <code>prior_vector_from_dict</code>, <code>reconstruct_from_base</code>, <code>reconstruct_full_parameters</code>, <code>reconstruct_theta_r</code>, <code>run_reconstruction</code>, <code>run_option_a_reconstruction</code> (deprecated), <code>ProjectionReport</code>, <code>RobotProjectionReport</code>, <code>check_p10_feasibility</code>, <code>is_feasible_link</code>, <code>p10_by_joint_from_param_dict</code>, <code>param_dict_with_p10_by_joint</code>, <code>project_link</code>, <code>project_p10_lmi</code>, <code>project_robot_p10_lmi</code>, <code>pseudo_inertia_matrix_from_p10</code>, <code>CADConstraints</code>, <code>add_mass_bounds</code>, <code>add_com_bounds</code>, <code>add_symmetry_constraints</code>, <code>bounds_from_urdf</code>, <code>build_cad_constraints_from_config</code></p>
+<p><code>figaroh.identification</code>: <code>identification_tools</code>, <code>parameter</code>, <code>physical_fit</code>, <code>BaseIdentification</code>, <code>BaseResult</code>, <code>ReconstructionResult</code>, <code>prior_vector_from_dict</code>, <code>reconstruct_from_base</code>, <code>reconstruct_full_parameters</code>, <code>reconstruct_theta_r</code>, <code>run_reconstruction</code>, <code>run_option_a_reconstruction</code> (deprecated), <code>ProjectionReport</code>, <code>RobotProjectionReport</code>, <code>check_p10_feasibility</code>, <code>is_feasible_link</code>, <code>p10_by_joint_from_param_dict</code>, <code>param_dict_with_p10_by_joint</code>, <code>project_link</code>, <code>project_p10_lmi</code>, <code>project_robot_p10_lmi</code>, <code>pseudo_inertia_matrix_from_p10</code>, <code>CADConstraints</code>, <code>add_mass_bounds</code>, <code>add_com_bounds</code>, <code>add_symmetry_constraints</code>, <code>bounds_from_urdf</code>, <code>build_cad_constraints_from_config</code>, <code>identify</code> (experimental)</p>
 </li>
 <li><code>figaroh.identification.identification_tools</code>: <code>base_param_from_standard</code>, <code>relative_stdev</code>, <code>index_in_base_params</code>, <code>weigthed_least_squares</code>, <code>calculate_first_second_order_differentiation</code>, <code>low_pass_filter_data</code></li>
 <li><code>figaroh.identification.parameter</code>: <code>reorder_inertial_parameters</code>, <code>add_standard_additional_parameters</code>, <code>add_custom_parameters</code>, <code>get_standard_parameters</code>, <code>get_parameter_info</code></li>
@@ -2723,6 +2783,11 @@ release, and a call can raise <code>NotImplementedError</code>.</p>
   Isaac Sim backends are not shipped; <code>get_backend</code> only names them.</li>
 <li><strong><code>figaroh.integration</code>.</strong> The one-line <code>RobotIdentificationSystem</code>
   workflow.</li>
+<li><strong><code>figaroh.results</code>.</strong> The typed result of both tasks and its file (#302).
+  The Python names may change until both reference workflows use them. The
+  meaning of a <code>schema_version</code> of the file does not change.</li>
+<li><strong><code>calibrate()</code>, <code>calibrated_model()</code> and <code>identify()</code>.</strong> The script
+  <a href="../../workflows/script/">functions</a> (#301). Their arguments may change.</li>
 <li><strong><code>figaroh.visualisation</code> and <code>figaroh.tools.robotvisualization</code>.</strong>
   Meshcat and plotting helpers.</li>
 <li><strong><code>figaroh.measurements</code>.</strong> A measurement container that no shipped
@@ -2741,6 +2806,7 @@ release, and a call can raise <code>NotImplementedError</code>.</p>
 <p>Names in these modules, as they stand today:</p>
 <ul>
 <li><code>figaroh.integration</code>: <code>RobotIdentificationSystem</code>, <code>IdentificationResult</code></li>
+<li><code>figaroh.results</code>: <code>SCHEMA_VERSION</code>, <code>Covariance</code>, <code>EstimationResult</code>, <code>FrameEstimate</code>, <code>HeldParameter</code>, <code>InvalidResultError</code>, <code>Method</code>, <code>Metric</code>, <code>ModelIdentity</code>, <code>ParameterCombination</code>, <code>ParameterEstimate</code>, <code>Redundancy</code>, <code>ResultError</code>, <code>RunIdentity</code>, <code>read_result</code>, <code>result_schema</code>, <code>write_result</code></li>
 <li><code>figaroh.visualisation</code>: <code>colors</code>, <code>MeshcatVisualizer</code></li>
 <li><code>figaroh.visualisation.colors</code>: <code>rgb2int</code>, <code>material</code>, <code>red</code>, <code>blue</code>, <code>green</code>, <code>yellow</code>, <code>magenta</code>, <code>cyan</code>, <code>white</code>, <code>black</code>, <code>grey</code>, <code>colormap</code></li>
 <li><code>figaroh.backends.mujoco</code>: <code>MuJoCoBackend</code></li>
@@ -2798,7 +2864,14 @@ in 1.0 unless noted and scheduled for removal in 2.0.</p>
   warns on call): use <code>run_reconstruction</code>, which takes the same arguments;</li>
 <li>the internal module <code>figaroh.identification._physical_comparator</code>
   (deprecated in 1.3, warns on first import): import
-  <code>figaroh.identification.physical_fit</code>, which it aliases.</li>
+  <code>figaroh.identification.physical_fit</code>, which it aliases;</li>
+<li>the helpers <code>validate_robot_config</code>, <code>validate_trajectory_data</code>,
+  <code>validate_numeric_range</code>, <code>validate_robot_initialization</code>,
+  <code>validate_input_data</code>, <code>safe_execute</code>, <code>setup_example_logging</code> and
+  <code>ErrorContext</code> in <code>figaroh.utils.error_handling</code> (deprecated in 1.7, warn on
+  call): use plain <code>try</code>/<code>except</code>, NumPy checks and the <code>logging</code> module. The
+  exception classes, <code>handle_calibration_errors</code> and
+  <code>handle_identification_errors</code> stay.</li>
 </ul>
 <h2 id="removed-in-10">Removed in 1.0<a class="headerlink" href="#removed-in-10" title="Permanent link">&para;</a></h2>
 <p>These warned for at least one minor release and were removed in 1.0 (issue

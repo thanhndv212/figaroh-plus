@@ -25,6 +25,7 @@ tasks:
           joint_offset: 2.0e-2            # rad, revolute joint-angle offset
           prismatic_offset: 2.0e-3        # m
           compliance: 1.0e-5              # rad/(N m) or m/N; no default, see Joint compliance
+        measurement_noise: null           # {position: m, orientation: rad}
         noise_std: null                   # residual units; null = estimated;
                                           # or one per component, per_component
                                           # or per_posture
@@ -120,6 +121,31 @@ figaroh-examples' TIAGo fixture with a known truth (real 37 training postures, 1
 This is one robot, one posture plan and no model mismatch (no backlash or deflection); repeat the comparison on your own setup before relying on it.
 
 ## Noise
+
+### Noise in metres and radians
+
+If you know the noise of your measuring device, give it in metres and radians (figaroh-plus#370):
+
+```
+estimation:
+  measurement_noise: {position: 5.0e-4, orientation: 1.0e-3}
+```
+
+- Every method uses it, `structural` included.
+- Only the measured kinds are needed: `position` alone for points.
+- It cannot be combined with `noise_std`.
+
+A robot class with its own `cost_function()` must say how that function weights the residuals, because FIGAROH cannot know it. Otherwise the key is refused:
+
+```
+class MyCalibration(BaseCalibration):
+    # errors in m and rad are multiplied by these; (1.0, 1.0) is unweighted
+    residual_weights = (1.0, 0.5)
+```
+
+A calibrator that measures something else than positions and angles uses `noise_std`, with one value per component.
+
+### Noise in the units of the residuals
 
 `noise_std` is in the units of your cost function's measurement residuals: metres for positions, unless the robot's `cost_function` weights them. When it is `null`, FIGAROH fits the identifiable parameters freely and uses √(RSS / (m − n)). That estimate includes unmodelled effects (backlash, deflection), which is usually what you want: it keeps the data from looking more precise than it is.
 

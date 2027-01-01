@@ -83,7 +83,7 @@ Keep robot-specific import/conversion in `examples/<robot>/utils/`; reusable num
 
 For geometric observations, check pose representation, rotation conventions and marker validity; do not average or subtract rotation coordinates without considering their representation. Label offline noncausal filtering if relevant to the eventual deployment.
 
-**Output:** processing recipe, accepted indices, split provenance and processed signal diagnostics. Current rate/derivative limitations in the delivery plan must be checked for the chosen adapter before trusting a fit.
+**Output:** processing recipe, accepted indices, split provenance and processed signal diagnostics. Check the sampling-rate and derivative assumptions of the chosen adapter before trusting a fit.
 
 ## 7. Fit and read the result in layers
 
