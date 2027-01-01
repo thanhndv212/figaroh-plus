@@ -24,7 +24,7 @@ except ImportError:
 
 from .error_handling import (
     FigarohError,
-    setup_example_logging,
+    _example_logger,
 )
 
 # Setup logger for this module
@@ -80,7 +80,7 @@ class ResultsManager:
         if results_data and self.task_type != results_data["task type"]:
             raise ValueError("Results data must match task type")
         self.result = results_data or {}
-        self.logger = setup_example_logging()
+        self.logger = _example_logger()
 
         if not HAS_MATPLOTLIB:
             self.logger.warning("Matplotlib not available. Plotting disabled.")
