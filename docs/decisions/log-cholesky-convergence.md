@@ -27,12 +27,10 @@ the end of this record).
 
 ## Diagnosis: why 19 of 20 fits stopped
 
-[Diagnosis script](../development/spikes/log_cholesky_convergence_diagnosis.py)
+The diagnosis script, not published here,
 imports the #22 spike unchanged, rebuilds its fixtures, reproduces the recorded
 evaluation counts and objectives for all eight nominal and repaired-OLS fits,
-then traces each fit and runs sensitivity probes. Output:
-[diagnosis results](../development/spikes/results/log-cholesky-diagnosis-pin37.json)
-(Pinocchio 3.7).
+then traces each fit and runs sensitivity probes (Pinocchio 3.7).
 
 - **The 200-evaluation budget is the proximate cause.** With every other
   setting frozen, a budget of 1000, 2000 or 20000 terminates all eight fits by
@@ -186,13 +184,7 @@ Change what the solver is asked to do rather than how long it runs:
 
 ## Reproduction
 
-From the core repository, once per Pinocchio profile:
-
-```bash
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=src \
-  python docs/development/spikes/log_cholesky_convergence.py --output results.json
-```
-
-[Confirmation script](../development/spikes/log_cholesky_convergence.py)
-imports the #22 spike and the diagnosis module unchanged, overrides only the
-seeds and budget, and records the SHA256 of all three scripts.
+The experiment ran once per Pinocchio profile with single-threaded BLAS. Its
+confirmation script, not published here, imports the #22 spike and the diagnosis
+module unchanged, overrides only the seeds and budget, and records the SHA256 of
+all three scripts.

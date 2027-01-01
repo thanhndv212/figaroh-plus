@@ -40,7 +40,7 @@ What the code does today (`devel` `0b65a3b`):
 
 ## Evidence
 
-[`closed_loop_formulation.py`](../development/spikes/closed_loop_formulation.py)
+A separate script, not published here,
 checks the formulation on two invented mechanisms: a platform on six legs and
 a planar four-bar. It is separate from the library and is not the prototype.
 Results are the same on Pinocchio 3.7.0 and 4.1.0, except where stated.
@@ -64,7 +64,7 @@ and the matrix still has the expected rank of 18. A rank check, like the one in
 
 ### Rigid loops and coupled joints
 
-[`closed_loop_universal_legs.py`](../development/spikes/closed_loop_universal_legs.py)
+A second unpublished script
 checks the harder loop type: legs with a universal joint at both ends, driven by
 a screw whose rod turns. It needs rigid (6D) loops and a joint whose reading
 depends on a passive joint. Everything in it is invented: dimensions, 5 mm lead,
@@ -85,11 +85,9 @@ its own series near zero.
 
 ### Prototype
 
-[`closed_loop_calibrator.py`](../development/spikes/closed_loop_calibrator.py) is
-one `BaseCalibration` subclass, with no library changes.
-[`closed_loop_prototype.py`](../development/spikes/closed_loop_prototype.py) runs
-it on four invented mechanisms: a six-leg platform with ball joints, one with
-offset universal joints and turning rods, a four-bar, and a serial chain with a
+The prototype, not published here, is one `BaseCalibration` subclass, with no
+library changes. It runs on four invented mechanisms: a six-leg platform with
+ball joints, one with offset universal joints and turning rods, a four-bar, and a serial chain with a
 loop inside it. A fifth, the universal platform with intersecting axes, is only
 for the direct formula. The simulated errors have a standard deviation of 2 mm
 and 2 mrad, the pose noise is 0.1 mm and 0.3 mrad, and the joint noise 0.05 mm or
