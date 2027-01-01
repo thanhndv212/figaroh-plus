@@ -1592,7 +1592,7 @@ class BaseCalibration(ABC):
         """
         if self._loop_solver is not None:
             return loop_kinematics.minimise(self, x0, method, max_nfev)
-        return least_squares(self._objective, x0, method=method, max_nfev=max_nfev)
+        return estimation.least_squares_numeric(self._objective, x0, method, max_nfev)
 
     def _setup_logging(self):
         """Attach a console handler to this module's logger.
