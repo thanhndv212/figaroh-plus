@@ -71,6 +71,9 @@ likely to set:
 - `priors` — expected error sizes per group (`translation` m, `rotation` rad,
   `joint_offset` rad, `prismatic_offset` m). Used by `map` and `excitation`;
   `map_cv` only uses their ratios.
+- `measurement_noise` — the noise of your measuring device in m and rad,
+  `{position: 5.0e-4, orientation: 1.0e-3}`; see
+  [Noise in metres and radians](../concepts/calibration_estimation.md#noise-in-metres-and-radians).
 - `noise_std` — measurement noise in the units of your cost function's
   residuals. Leave `null` to estimate it from the data (recommended unless you
   have a reason to trust a sensor specification more than your residuals).

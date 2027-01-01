@@ -109,12 +109,23 @@ check `result.valid`.
   you can, for example from `np.gradient`. Derived ones are least accurate in
   the first and last samples of a recording.
 
-!!! warning "Unit of `noise_std`"
-    `parameters.estimation.noise_std` is not in metres. Residuals are first
-    divided by 0.001 m for a position and 0.01 rad for an angle, and the noise
-    applies to what is left. For a noise of 0.5 mm, give `0.5`. A warning tells
-    you when the residuals are more than ten times larger or smaller than the
-    noise you gave.
+- **Measurement noise:** give it in metres and radians, under
+  `parameters.estimation`:
+
+    ```yaml
+    estimation:
+      measurement_noise: {position: 0.0005, orientation: 0.001}
+    ```
+
+    It weights the measurements with every method. Without it, positions and
+    angles are weighted as if their noise were 0.001 m and 0.01 rad. A warning
+    tells you when the residuals are more than ten times larger or smaller than
+    the noise you gave.
+
+!!! warning "`noise_std` and `std_*` are not in metres"
+    The older key `noise_std`, and `noise_std` in `PoseObservations`, apply to
+    residuals already divided by 0.001 m and 0.01 rad: a noise of 0.5 mm is
+    `0.5`. Use `measurement_noise` unless you need one noise per posture.
 
 ## The calibrated model
 

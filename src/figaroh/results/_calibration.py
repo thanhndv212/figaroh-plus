@@ -280,6 +280,8 @@ def _method(calib):
         out["noise_source"] = report.get("noise_source")
     elif est.get("noise_std") is not None:
         out["noise_std"] = est["noise_std"]
+    if est["measurement_noise"] is not None:
+        out["measurement_noise"] = est["measurement_noise"]  # m and rad
     if cfg.get("prior_noise") is not None:
         out["priors"] = est["priors"]
         out["prior_scale"] = report.get("prior_scale")

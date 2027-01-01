@@ -267,6 +267,12 @@ class BaseCalibration(ABC):
     #: sliced like ``noise_rotation`` (figaroh-plus#297).
     sample_noise_std: Optional[np.ndarray] = None
 
+    #: What :meth:`cost_function` multiplies a position error in m and an angle
+    #: error in rad by: ``(1.0, 1.0)`` when it does not weight them. A class
+    #: with its own cost function sets it to use
+    #: ``estimation.measurement_noise`` (figaroh-plus#370).
+    residual_weights: Optional[Tuple[float, float]] = None
+
     # solver of kinematics.closed_loops (#299); None for an open chain
     _loop_solver = None
     _loop_kinematics = None
@@ -1527,6 +1533,32 @@ class BaseCalibration(ABC):
             # Fallback to unweighted residuals if weighting config unavailable
             return raw_residuals
 
+    def _default_weights(self) -> Tuple[float, float]:
+        """Weights of a position and of an angle in :meth:`_default_cost`."""
+        std = self.calib_config.get("measurement_std", {})
+        return 1.0 / std.get("position", 0.001), 1.0 / std.get("orientation", 0.01)
+
+    def _declared_residual_weights(self) -> Tuple[float, float]:
+        """:attr:`residual_weights`, or those of the default cost function."""
+        if self.residual_weights is not None:
+            weights = np.asarray(self.residual_weights, dtype=float)
+            if weights.shape != (2,) or not np.all(
+                np.isfinite(weights) & (weights > 0)
+            ):
+                raise estimation.EstimationError(
+                    "residual_weights must be two positive numbers, for a "
+                    f"position and for an angle, not {self.residual_weights!r}"
+                )
+            return float(weights[0]), float(weights[1])
+        if type(self).cost_function is not BaseCalibration.cost_function:
+            raise estimation.EstimationError(
+                f"estimation.measurement_noise needs {type(self).__name__}."
+                "residual_weights: what its cost_function() multiplies a "
+                "position error in m and an angle error in rad by, (1.0, 1.0) "
+                "when it does not weight them"
+            )
+        return self._default_weights()
+
     def apply_measurement_weighting(
         self,
         residuals: np.ndarray,
@@ -1558,17 +1590,11 @@ class BaseCalibration(ABC):
             ...     raw_residuals, pos_weight=1000.0, orient_weight=100.0)
         """
         # Get weights from parameters or use provided values
+        default_pos, default_orient = self._default_weights()
         if pos_weight is None:
-            pos_std = self.calib_config.get("measurement_std", {}).get(
-                "position", 0.001
-            )
-            pos_weight = 1.0 / pos_std
-
+            pos_weight = default_pos
         if orient_weight is None:
-            orient_std = self.calib_config.get("measurement_std", {}).get(
-                "orientation", 0.01
-            )
-            orient_weight = 1.0 / orient_std
+            orient_weight = default_orient
 
         weighted_residuals = []
         residual_idx = 0
