@@ -48,7 +48,7 @@ pip install -e .
 
 ## Quickstart
 
-FIGAROH's workflow classes are subclassed once per robot. The
+The workflow classes are subclassed once per robot. The
 [figaroh-examples](https://github.com/thanhndv212/figaroh-examples) repository
 ships those subclasses, configs and data for each supported robot. The fastest
 way to see a complete run is its UR10 identification reference, which takes a
@@ -65,7 +65,10 @@ prediction error on a separate held-out log, computes a physically consistent
 estimate, exports an identified URDF, and archives the run with its config,
 revisions and an HTML report under `results/runs/`.
 
-To use your own robot, follow the
+To calibrate or identify from your own script, without a subclass, see
+[Use FIGAROH from a script](https://thanhndv212.github.io/figaroh-plus/workflows/script/).
+
+To set up your own robot, follow the
 [Getting Started guide](https://thanhndv212.github.io/figaroh-plus/getting_started/)
 and the [Configuration System](https://thanhndv212.github.io/figaroh-plus/concepts/configuration/)
 page; the examples repository has a
@@ -143,30 +146,32 @@ A robot with closed loops is the exception: a URDF can't describe its result, so
 
 Every run can also write:
 
+- `result.json`, the typed result in one format for both tasks (experimental;
+  written by `archive_run()`, or by `figaroh.results.write_result()`);
 - the estimated parameters as YAML, CSV or NPZ (`save_results()`);
 - a self-contained HTML report (`export_html_report()`);
 - a JSON verdict with the scope, per-stage status and each check
   (`export_verification_report()`).
 
-## What's new in 1.6
+## What's new in 1.7
 
-1.6 calibrates robots with closed loops, and corrects three bugs in calibration.
+1.7 runs calibration and identification from a plain script, and gives both the
+same result.
 
-- **Closed loops.** A robot with a four-bar, a parallelogram or parallel legs can
-  be calibrated from the measured poses of a marker. You describe the loops in
-  the configuration, and the result is written to a parameter file. It was
-  tested on simulated mechanisms, not on a real robot yet (#299). See
-  [Robots with closed loops](https://thanhndv212.github.io/figaroh-plus/concepts/closed_loops/).
-- **Uncertainty in percent.** Calibration reports showed it 100 times too small
-  (#351).
-- **Saved results.** `save_results()` and `solve(save_results=True)` write the
-  files of a calibration. They wrote nothing before (#352).
-- **Joint names with `EE`.** A joint such as `KNEE` gets its prior in `map` and
-  `map_cv` fits (#348).
+- **Script API (experimental).** `calibrate()` and `identify()` take arrays and a
+  dictionary of settings. They need no subclass or file, and print nothing (#301).
+  See [Use FIGAROH from a script](https://thanhndv212.github.io/figaroh-plus/workflows/script/).
+- **One result file (experimental).** Both tasks return an `EstimationResult` with
+  units, standard deviations and the meaning of each parameter. Archived runs
+  store it as `result.json` (#302).
+- **Noise in metres and radians.** `estimation.measurement_noise` states how
+  accurate your measurements are, for every calibration method (#370).
+- **Three corrected estimates.** Identification no longer distorts the ends of a
+  recording (#367), calibration starts from the right frames when the tool is
+  turned far (#368), and it gives the same fit with every supported SciPy (#361).
 
-Upgrade notes: the same calibration shows larger uncertainty percentages than in
-1.5, and more parameters may be flagged as poorly identified. The fit itself is
-the same. The
+Upgrade notes: identification results change if your data have no velocities and
+accelerations, because of #367. The
 [changelog](https://github.com/thanhndv212/figaroh-plus/blob/main/CHANGELOG.md)
 lists the other cases.
 
@@ -175,9 +180,10 @@ lists the other cases.
 becomes `False` in 2.0 (#267).
 
 Removed in 2.0, warning now: `FigarohExampleError`,
-`run_option_a_reconstruction` (use `run_reconstruction`) and the
+`run_option_a_reconstruction` (use `run_reconstruction`), the
 `figaroh.identification._physical_comparator` module (use
-`physical_fit`) (#269). `picos` and `cvxopt` will move to an optional extra.
+`physical_fit`) (#269), and eight helpers of `figaroh.utils.error_handling`
+(#373). `picos` and `cvxopt` will move to an optional extra.
 
 The full list is in the
 [CHANGELOG](https://github.com/thanhndv212/figaroh-plus/blob/main/CHANGELOG.md).
