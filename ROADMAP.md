@@ -1,6 +1,6 @@
 # FIGAROH Roadmap
 
-**Updated 2027-01-01** · latest release 1.6.0; next is 1.7.0.
+**Updated 2027-01-01** · 1.7.0 is in release preparation ([#375](https://github.com/thanhndv212/figaroh-plus/issues/375)); next is 1.8.0.
 
 FIGAROH turns robot measurements into calibrated, identified models with explicit
 validation and export evidence. This page gives the direction and the planned
@@ -52,14 +52,14 @@ closure record and a core/examples commit pair.
 | 1.4.0 | Calibration from real measurements | F2 (#293–#297) | Released 2026-12-26 |
 | 1.5.0 | UR kinematics export; MuJoCo backend fixes | F3 (#298) | Released 2026-12-26 |
 | 1.6.0 | Calibration of robots with closed loops | F4 (#299) | Released 2026-12-29 |
-| 1.7.0 | One result file and script API | F5 ([#302](https://github.com/thanhndv212/figaroh-plus/issues/302), then [#301](https://github.com/thanhndv212/figaroh-plus/issues/301)), Q4.1, Q4.2; bug [#361](https://github.com/thanhndv212/figaroh-plus/issues/361), [examples #217](https://github.com/thanhndv212/figaroh-examples/issues/217) | In progress |
+| 1.7.0 | One result file and script API | F5 ([#302](https://github.com/thanhndv212/figaroh-plus/issues/302), [#301](https://github.com/thanhndv212/figaroh-plus/issues/301)), Q4.1, Q4.2; [#361](https://github.com/thanhndv212/figaroh-plus/issues/361), [#367](https://github.com/thanhndv212/figaroh-plus/issues/367), [#368](https://github.com/thanhndv212/figaroh-plus/issues/368), [#370](https://github.com/thanhndv212/figaroh-plus/issues/370) | In release preparation ([#375](https://github.com/thanhndv212/figaroh-plus/issues/375)) |
 | 1.8.0 | Load identification | F6 ([#303](https://github.com/thanhndv212/figaroh-plus/issues/303), [#304](https://github.com/thanhndv212/figaroh-plus/issues/304)), S4 | Planned |
 | 1.9.0 | Diagnostics, experiment design, structure and performance | S2, S3, Q4.3, Q4.4 | Planned |
 | 2.0.0 | Removal of deprecated features; backend selection and parity | Q5, B1 | Planned |
 | No version | Studies, which hold no release | D8 (#157–#161) | Open |
 
 Patch releases are in the [changelog](https://github.com/thanhndv212/figaroh-plus/blob/main/CHANGELOG.md).
-Numbers after 1.6.0 give the planned order.
+Numbers after 1.7.0 give the planned order.
 
 **Versioning.** Additions are minor releases; removing a deprecated feature is a
 major release, after it has warned for at least one minor release. Fixes for wrong
