@@ -123,6 +123,7 @@ nav:
       - Overview: workflows/index.md
       - Calibrate a robot: workflows/calibration.md
       - Identify dynamics: workflows/identification.md
+      - Use from a script: workflows/script.md
       - Add your robot: workflows/new-robot.md
       - Plan, fit & verify: example_workflow.md
       - Reports & verdicts: reporting_and_verification.md
@@ -160,6 +161,7 @@ nav:
           - Backends: api/backends.md
           - Integration: api/integration.md
           - Data contract: api/data.md
+          - Results: api/results.md
           - Measurements: api/measurements.md
           - Tools: api/tools.md
           - Utils: api/utils.md
@@ -167,6 +169,6 @@ nav:
   - Project:
       - Changelog: further_reading/changelog.md
       - Roadmap: further_reading/roadmap.md
-      - Delivery plans: further_reading/plans.md
+      - How delivery works: further_reading/plans.md
       - Contributing: further_reading/contributing.md
       - Design decisions: further_reading/decisions.md

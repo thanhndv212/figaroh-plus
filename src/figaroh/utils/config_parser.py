@@ -32,6 +32,10 @@ __all__ = [
 ]
 
 
+#: what messages call a configuration that was not read from a file
+SETTINGS_LABEL = "settings"
+
+
 @dataclass
 class ConfigMetadata:
     """Configuration metadata container."""
@@ -54,6 +58,7 @@ class UnifiedConfigParser:
             variant: Optional variant name to use from configuration
         """
         self.config_path = Path(config_path).resolve()
+        self._settings: Optional[Dict[str, Any]] = None
         self.variant = variant
         self.logger = logging.getLogger(self.__class__.__name__)
         self._template_cache = {}
@@ -64,6 +69,18 @@ class UnifiedConfigParser:
             raise ConfigurationError(
                 f"Configuration file not found: {self.config_path}"
             )
+
+    @classmethod
+    def _from_settings(cls, settings: Dict[str, Any]) -> "UnifiedConfigParser":
+        """A parser of a dictionary with the content of a file (#301)."""
+        parser = cls.__new__(cls)
+        parser.config_path = SETTINGS_LABEL
+        parser._settings = settings
+        parser.variant = None
+        parser.logger = logging.getLogger(cls.__name__)
+        parser._template_cache = {}
+        parser._variable_cache = {}
+        return parser
 
     def parse(self) -> Dict[str, Any]:
         """Parse configuration with inheritance and validation.
@@ -78,7 +95,10 @@ class UnifiedConfigParser:
             self.logger.info(f"Parsing configuration: {self.config_path}")
 
             # Load base configuration
-            config = self._load_config_file(self.config_path)
+            if self._settings is not None:
+                config = deepcopy(self._settings)
+            else:
+                config = self._load_config_file(self.config_path)
 
             # Handle inheritance/extensions
             if "extends" in config:
@@ -582,6 +602,46 @@ def parse_configuration(
     return parser.parse()
 
 
+def parse_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
+    """Parse a dictionary with the content of a configuration file (#301).
+
+    It goes through the same steps as a file, on a copy. The return value of
+    :func:`parse_configuration` is accepted too.
+
+    Raises:
+        ConfigurationError: ``settings`` is not a dictionary, is a legacy flat
+            configuration, has ``extends``, or is invalid.
+    """
+    if not isinstance(settings, dict):
+        raise ConfigurationError(
+            "settings must be a dictionary with the keys of the configuration "
+            f"file, not {type(settings).__name__}; use "
+            "parse_configuration(path) to read a file"
+        )
+    if "extends" in settings:
+        raise ConfigurationError(
+            "'extends' needs a file: pass the return value of "
+            "parse_configuration(path) as settings"
+        )
+    if not _has_unified_format(settings):
+        raise legacy_config_error()
+    return UnifiedConfigParser._from_settings(settings).parse()
+
+
+def load_configuration(config: Union[str, Path, Dict[str, Any]]) -> Dict[str, Any]:
+    """Parse ``config``, a unified configuration file or its content.
+
+    Raises:
+        FileNotFoundError: The file does not exist.
+        ConfigurationError: See :func:`parse_settings`.
+    """
+    if isinstance(config, dict):
+        return parse_settings(config)
+    # The legacy flat format was removed in 1.0
+    require_unified_config(config)
+    return UnifiedConfigParser(config).parse()
+
+
 def get_param_from_yaml(
     robot,
     config_data: Union[Dict[str, Any], str, Path],
@@ -684,6 +744,31 @@ def require_unified_config(config_file: Union[str, Path]) -> None:
         raise legacy_config_error(config_file)
 
 
+def _has_unified_format(config: Dict[str, Any]) -> bool:
+    """Whether the content of a configuration is in the unified format."""
+    for indicator in (
+        "_metadata",
+        "schema_version",
+        "extends",
+        "variants",
+        "tasks",
+        "common",
+        "variables",
+    ):
+        if indicator in config:
+            logger.debug(f"Detected unified config indicator: {indicator}")
+            return True
+
+    # Check if the file has task inheritance patterns
+    for key, value in config.items():
+        if isinstance(value, dict) and "inherits_from" in value:
+            logger.debug(f"Detected task inheritance in {key}")
+            return True
+
+    logger.debug("No unified format indicators found, treating as legacy")
+    return False
+
+
 def is_unified_config(config_file: Union[str, Path]) -> bool:
     """Check if a configuration file is using the unified format.
 
@@ -704,32 +789,7 @@ def is_unified_config(config_file: Union[str, Path]) -> bool:
         if not isinstance(config, dict):
             return False
 
-        # Check for unified format indicators
-        unified_indicators = [
-            "_metadata",
-            "schema_version",
-            "extends",
-            "variants",
-            "tasks",
-            "common",
-            "variables",
-        ]
-
-        # If any unified indicators are present, consider it unified
-        for indicator in unified_indicators:
-            if indicator in config:
-                logger.debug(f"Detected unified config indicator: {indicator}")
-                return True
-
-        # Check if the file has task inheritance patterns
-        for key, value in config.items():
-            if isinstance(value, dict) and "inherits_from" in value:
-                logger.debug(f"Detected task inheritance in {key}")
-                return True
-
-        # Default to legacy format
-        logger.debug("No unified format indicators found, treating as legacy")
-        return False
+        return _has_unified_format(config)
 
     except Exception as e:
         logger.warning(f"Error checking config format for {config_file}: {e}")

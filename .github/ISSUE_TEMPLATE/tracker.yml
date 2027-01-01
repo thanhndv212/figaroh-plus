@@ -43,4 +43,4 @@ body:
   - type: markdown
     attributes:
       value: |
-        Close a tracker last, following the [package closure rules](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/plans/identification-calibration-delivery.md#work-package-milestone-rules).
+        Close a tracker last, following the [package closure rules](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/plans/README.md#work-package-milestone-rules).

@@ -1,8 +1,8 @@
 """
-Custom exceptions and error handling for FIGAROH examples.
+Exceptions raised by FIGAROH and the decorators that raise them.
 
-This module provides standardized error handling and validation
-utilities for robot identification and calibration workflows.
+The validation, logging and execution helpers below are deprecated in 1.7 and
+will be removed in 2.0.
 """
 
 import functools
@@ -84,10 +84,22 @@ class ValidationError(FigarohError):
     pass
 
 
+def _warn_deprecated(name: str, advice: str) -> None:
+    # stacklevel 3: this helper, the deprecated name, then its caller.
+    warnings.warn(
+        f"{name} is deprecated in 1.7, will be removed in 2.0; {advice}",
+        DeprecationWarning,
+        stacklevel=3,
+    )
+
+
 # Validation Functions
 def validate_robot_config(config: Dict[str, Any]) -> None:
     """
     Validate robot configuration dictionary.
+
+    .. deprecated:: 1.7
+        Check the configuration in your own code. Removal in 2.0.
 
     Args:
         config: Configuration dictionary to validate
@@ -95,6 +107,9 @@ def validate_robot_config(config: Dict[str, Any]) -> None:
     Raises:
         ValidationError: If configuration is invalid
     """
+    _warn_deprecated(
+        "validate_robot_config", "check the configuration in your own code"
+    )
     if not isinstance(config, dict):
         raise ValidationError("Configuration must be a dictionary")
 
@@ -115,6 +130,9 @@ def validate_trajectory_data(
     """
     Validate trajectory data arrays.
 
+    .. deprecated:: 1.7
+        Check the array shapes and values in your own code. Removal in 2.0.
+
     Args:
         q: Joint positions
         qd: Joint velocities (optional)
@@ -124,6 +142,9 @@ def validate_trajectory_data(
     Raises:
         ValidationError: If data is invalid
     """
+    _warn_deprecated(
+        "validate_trajectory_data", "check the array shapes and values in your own code"
+    )
     if not isinstance(q, np.ndarray):
         raise ValidationError("Joint positions must be numpy array")
 
@@ -162,6 +183,9 @@ def validate_numeric_range(
     """
     Validate that numeric value(s) are within specified range.
 
+    .. deprecated:: 1.7
+        Compare the values directly. Removal in 2.0.
+
     Args:
         value: Value or array to validate
         min_val: Minimum allowed value
@@ -171,6 +195,7 @@ def validate_numeric_range(
     Raises:
         ValidationError: If value is out of range
     """
+    _warn_deprecated("validate_numeric_range", "compare the values directly")
     if isinstance(value, np.ndarray):
         if min_val is not None and np.any(value < min_val):
             raise ValidationError(f"{name} contains values below {min_val}")
@@ -190,12 +215,19 @@ def validate_robot_initialization(func: F) -> F:
     """
     Decorator to validate robot initialization.
 
+    .. deprecated:: 1.7
+        Catch the exception and raise RobotInitializationError. Removal in 2.0.
+
     Args:
         func: Function to decorate
 
     Returns:
         Decorated function with robot validation
     """
+    _warn_deprecated(
+        "validate_robot_initialization",
+        "catch the exception and raise RobotInitializationError",
+    )
 
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
@@ -211,12 +243,16 @@ def validate_input_data(func: F) -> F:
     """
     Decorator to validate input data for processing functions.
 
+    .. deprecated:: 1.7
+        Check the arrays with numpy.isfinite. Removal in 2.0.
+
     Args:
         func: Function to decorate
 
     Returns:
         Decorated function with input validation
     """
+    _warn_deprecated("validate_input_data", "check the arrays with numpy.isfinite")
 
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
@@ -290,6 +326,9 @@ def safe_execute(func: F, *args, **kwargs) -> tuple:
     """
     Safely execute a function and return (success, result_or_error).
 
+    .. deprecated:: 1.7
+        Use try/except. Removal in 2.0.
+
     Args:
         func: Function to execute
         *args: Positional arguments for the function
@@ -298,6 +337,7 @@ def safe_execute(func: F, *args, **kwargs) -> tuple:
     Returns:
         Tuple of (success_flag, result_or_exception)
     """
+    _warn_deprecated("safe_execute", "use try/except")
     try:
         result = func(*args, **kwargs)
         return True, result
@@ -313,12 +353,28 @@ def setup_example_logging(
     """
     Setup logging for FIGAROH examples.
 
+    .. deprecated:: 1.7
+        Configure the logging module in your script. Removal in 2.0.
+
     Args:
         log_level: Logging level (DEBUG, INFO, WARNING, ERROR)
         log_file: Optional log file path
 
     Returns:
         Configured logger instance
+    """
+    _warn_deprecated(
+        "setup_example_logging", "configure the logging module in your script"
+    )
+    return _example_logger(log_level, log_file)
+
+
+def _example_logger(
+    log_level: str = "INFO", log_file: Optional[str] = None
+) -> logging.Logger:
+    """Return the "figaroh_examples" logger with fresh handlers.
+
+    Used by ``ResultsManager``, which prints its messages through it.
     """
     logger = logging.getLogger("figaroh_examples")
     logger.setLevel(getattr(logging, log_level.upper()))
@@ -348,9 +404,14 @@ def setup_example_logging(
 
 # Context Managers
 class ErrorContext:
-    """Context manager for structured error handling."""
+    """Context manager for structured error handling.
+
+    .. deprecated:: 1.7
+        Use try/except. Removal in 2.0.
+    """
 
     def __init__(self, operation_name: str, raise_on_error: bool = True):
+        _warn_deprecated("ErrorContext", "use try/except")
         self.operation_name = operation_name
         self.raise_on_error = raise_on_error
         self.error = None

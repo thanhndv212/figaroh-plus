@@ -1,4 +1,4 @@
-# Copyright [2021-2026] Thanh Nguyen
+# Copyright [2021-2027] Thanh Nguyen
 # Copyright [2022-2024] [CNRS, Toward SAS]
 
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -1060,7 +1060,9 @@ def estimate_frames_closed_form(model, data, q, PEE, calib_config, n_iter=50):
     when orientation is measured), where ``(R_i, p_i)`` is the nominal
     start-to-end frame transform. Rotations are estimated by Kabsch
     (positions) or chordal averaging (orientations), alternated with a linear
-    least-squares solve for ``t_b`` and ``t_tip``.
+    least-squares solve for ``t_b`` and ``t_tip``. When both rotations are
+    unknown, the alternation is run from two starts (#368): no tip rotation,
+    and the base frame fitted to the positions alone. The better fit is kept.
 
     With several markers (``NbMarkers`` > 1, points of one rigid body,
     figaroh-plus#119), each has its own ``t_tip_k`` and the base frame is
@@ -1117,10 +1119,6 @@ def estimate_frames_closed_form(model, data, q, PEE, calib_config, n_iter=50):
         return session_name(f"{e}_{k + 1}", tools[h][0])
 
     tip_rot = orient and any(tip_name(e, 0, 0) in names for e in EE_TPL[3:])
-    # per base group g, and per tip group h and marker k
-    R_b, t_b = np.tile(np.eye(3), (len(bases), 1, 1)), np.zeros((len(bases), 3))
-    R_tip = np.tile(np.eye(3), (len(tools), 1, 1))
-    t_tip = np.zeros((len(tools), n_markers, 3))
     free = [
         (h, k)
         for h in range(len(tools))
@@ -1130,37 +1128,82 @@ def estimate_frames_closed_form(model, data, q, PEE, calib_config, n_iter=50):
     tool_of = np.zeros(n, dtype=int)
     for h, (_, idx) in enumerate(tools):
         tool_of[idx] = h
-    bR, bp = np.empty((n, 3, 3)), np.empty((n, 3))  # in the measurement frame
-    for _ in range(n_iter):
+
+    def rotate_by_base(R_b):
+        """Nominal chain placements expressed in the measurement frame."""
+        bR, bp = np.empty((n, 3, 3)), np.empty((n, 3))
         for g, (_, idx) in enumerate(bases):
-            if orient:
-                RT = R[idx] @ R_tip[tool_of[idx]]
-                R_b[g] = _chordal_mean(R_meas[idx] @ np.transpose(RT, (0, 2, 1)))
-            else:
-                source = [
-                    p[idx] + (R[idx] @ t_tip[tool_of[idx], k, :, None])[..., 0]
-                    for k in range(n_markers)
-                ]
-                R_b[g] = _kabsch(np.concatenate(source), P[:, idx].reshape(-1, 3))
             bR[idx], bp[idx] = R_b[g] @ R[idx], p[idx] @ R_b[g].T
-        if tip_rot:
-            for h, (_, idx) in enumerate(tools):
-                R_tip[h] = _chordal_mean(np.transpose(bR[idx], (0, 2, 1)) @ R_meas[idx])
-        # P_k,i - R_b p_i = R_b R_i t_tip_k + t_b, linear in (t_tip_k, t_b);
-        # tips not estimated stay at 0
-        rhs = (P - bp[None]).reshape(-1)
-        A = np.zeros((n_markers, n, 3, 3 * (len(free) + len(bases))))
-        for col, (h, k) in enumerate(free):
-            idx = tools[h][1]
-            A[k, idx, :, 3 * col : 3 * col + 3] = bR[idx]
+        return bR, bp
+
+    def fit_tip_rotations(bR):
+        return np.array(
+            [
+                _chordal_mean(np.transpose(bR[idx], (0, 2, 1)) @ R_meas[idx])
+                for _, idx in tools
+            ]
+        )
+
+    def alternate(R_tip, use_orientation):
+        """Frames after ``n_iter`` iterations: (R_b, t_b, R_tip, t_tip)."""
+        # per base group g, and per tip group h and marker k
+        R_b = np.empty((len(bases), 3, 3))
+        t_tip = np.zeros((len(tools), n_markers, 3))
+        for _ in range(n_iter):
+            for g, (_, idx) in enumerate(bases):
+                if use_orientation:
+                    RT = R[idx] @ R_tip[tool_of[idx]]
+                    R_b[g] = _chordal_mean(R_meas[idx] @ np.transpose(RT, (0, 2, 1)))
+                else:
+                    source = [
+                        p[idx] + (R[idx] @ t_tip[tool_of[idx], k, :, None])[..., 0]
+                        for k in range(n_markers)
+                    ]
+                    R_b[g] = _kabsch(np.concatenate(source), P[:, idx].reshape(-1, 3))
+            bR, bp = rotate_by_base(R_b)
+            if tip_rot and use_orientation:
+                R_tip = fit_tip_rotations(bR)
+            # P_k,i - R_b p_i = R_b R_i t_tip_k + t_b, linear in (t_tip_k, t_b);
+            # tips not estimated stay at 0
+            rhs = (P - bp[None]).reshape(-1)
+            A = np.zeros((n_markers, n, 3, 3 * (len(free) + len(bases))))
+            for col, (h, k) in enumerate(free):
+                idx = tools[h][1]
+                A[k, idx, :, 3 * col : 3 * col + 3] = bR[idx]
+            for g, (_, idx) in enumerate(bases):
+                col = 3 * (len(free) + g)
+                A[:, idx, :, col : col + 3] = np.eye(3)
+            sol = np.linalg.lstsq(A.reshape(-1, A.shape[-1]), rhs, rcond=None)[0]
+            sol = sol.reshape(-1, 3)
+            for col, (h, k) in enumerate(free):
+                t_tip[h, k] = sol[col]
+            t_b = sol[len(free) :]
+        return R_b, t_b, R_tip, t_tip
+
+    def misfit(frames):
+        """Squared pose error, each part relative to its own scale."""
+        R_b, t_b, R_tip, t_tip = frames
+        bR, bp = rotate_by_base(R_b)
+        position = P[0] - bp - (bR @ t_tip[tool_of, 0, :, None])[..., 0]
         for g, (_, idx) in enumerate(bases):
-            col = 3 * (len(free) + g)
-            A[:, idx, :, col : col + 3] = np.eye(3)
-        sol = np.linalg.lstsq(A.reshape(-1, A.shape[-1]), rhs, rcond=None)[0]
-        sol = sol.reshape(-1, 3)
-        for col, (h, k) in enumerate(free):
-            t_tip[h, k] = sol[col]
-        t_b = sol[len(free) :]
+            position[idx] -= t_b[g]
+        rotation = bR @ R_tip[tool_of] - R_meas
+        spread = np.sum((P[0] - P[0].mean(0)) ** 2)
+        return np.sum(position**2) / max(spread, 1e-12) + np.sum(rotation**2) / n
+
+    identity = np.tile(np.eye(3), (len(tools), 1, 1))
+    frames = alternate(identity, orient)
+    if tip_rot:
+        # Alternating two unknown rotations can settle on wrong ones when the
+        # tip is turned far from the identity start. Positions do not depend
+        # on the tip rotation: also start from the base frame they give, and
+        # keep that result when it fits better.
+        by_position = alternate(identity, False)
+        R_tip = fit_tip_rotations(rotate_by_base(by_position[0])[0])
+        other = alternate(R_tip, True)
+        if misfit(other) < 0.999 * misfit(frames) - 1e-12:
+            frames = other
+    R_b, t_b, R_tip, t_tip = frames
 
     guess = {}
     for g, (s, _) in enumerate(bases):

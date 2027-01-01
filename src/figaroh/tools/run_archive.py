@@ -1,4 +1,4 @@
-# Copyright [2021-2026] Thanh Nguyen
+# Copyright [2021-2027] Thanh Nguyen
 # Copyright [2022-2024] [CNRS, Toward SAS]
 
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -32,9 +32,10 @@ import csv
 import json
 import logging
 import re
+import warnings
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 
@@ -111,6 +112,7 @@ def _append_index(
     root: Path,
     provenance: Dict[str, Any],
     run_dir: Path,
+    no_result_file: Optional[str] = None,
 ) -> None:
     passed = None
     metrics: Dict[str, Any] = {}
@@ -140,6 +142,8 @@ def _append_index(
         # per-stage verdicts and the reported stage (#63); absent in old runs
         "stages": stages,
         "selected_stage": selected_stage,
+        # why this run has no result.json (#302); null when it was written
+        "no_result_file": no_result_file,
         "path": str(run_dir),
     }
     index_path = root / "index.jsonl"
@@ -194,12 +198,33 @@ def compute_run_dir(obj: Any, root: str = "results/runs") -> Path:
     return run_dir
 
 
+def _write_result_file(obj: Any, run_dir: Path) -> Optional[str]:
+    """Write ``result.json`` (#302). Returns why it was not written, if so."""
+    if not hasattr(obj, "estimation_result"):
+        return f"{type(obj).__name__} has no estimation_result()"
+    from figaroh.results import ResultError, write_result
+
+    try:
+        write_result(obj.estimation_result(), run_dir / "result.json")
+    except ResultError as e:
+        # a warning, not a log record: the NullHandler above hides those from
+        # scripts that do not configure logging
+        warnings.warn(f"result.json not written: {e}", UserWarning, stacklevel=3)
+        return str(e)
+    return None
+
+
 def archive_run(obj: Any, run_dir: Path) -> str:
     """Finalize archiving into an already-computed run_dir.
 
-    Writes provenance.json / config.snapshot.yaml / parameters.csv, and
+    Writes provenance.json / config.snapshot.yaml / parameters.csv /
+    result.json (:mod:`figaroh.results`), and
     appends the index.jsonl entry (reading run_dir/verdict.json for
     pass/metrics if the caller already wrote one there).
+
+    A result that ``result.json`` cannot describe raises a ``UserWarning``;
+    the reason is kept as ``no_result_file`` in the index entry and the other
+    files are still written.
 
     Args:
         obj: A ``BaseIdentification``/``BaseCalibration`` instance after
@@ -261,8 +286,10 @@ def archive_run(obj: Any, run_dir: Path) -> str:
                 )
             )
 
+    no_result_file = _write_result_file(obj, run_dir)
+
     # Determine the root for index (run_dir is .../root/asset/task/timestamp/)
     root_path = run_dir.parent.parent.parent
-    _append_index(root_path, provenance, run_dir)
+    _append_index(root_path, provenance, run_dir, no_result_file)
     logger.info(f"Run archived to {run_dir}")
     return str(run_dir)

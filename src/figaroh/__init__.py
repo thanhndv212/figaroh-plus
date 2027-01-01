@@ -1,4 +1,4 @@
-# Copyright [2021-2026] Thanh Nguyen
+# Copyright [2021-2027] Thanh Nguyen
 """
 figaroh: Robot and Human Identification Tools
 """
@@ -13,6 +13,7 @@ from . import optimal
 from . import data
 from . import backends
 from . import integration
+from . import results
 
 # Subpackages are imported eagerly so ``import figaroh`` exposes them as
 # attributes (``figaroh.tools.robot``, ...); __all__ declares that surface.
@@ -28,6 +29,7 @@ __all__ = [
     "data",
     "backends",
     "integration",
+    "results",
 ]
 
-__version__ = "1.6.0"
+__version__ = "1.7.0"

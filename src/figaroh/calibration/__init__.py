@@ -1,4 +1,4 @@
-# Copyright [2021-2026] Thanh Nguyen
+# Copyright [2021-2027] Thanh Nguyen
 # Copyright [2022-2024] [CNRS, Toward SAS]
 
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -19,9 +19,12 @@ from .base_calibration import BaseCalibration
 from . import calibration_tools
 from . import data_loader
 from . import parameter
+from .script import calibrate, calibrated_model
 
 __all__ = [
     "BaseCalibration",
+    "calibrate",
+    "calibrated_model",
     "calibration_tools",
     "data_loader",
     "parameter",

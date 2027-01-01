@@ -28,6 +28,14 @@
 
     [:octicons-arrow-right-24: Identification guide](identification.md)
 
+-   **Use from a script**
+
+    ---
+
+    Both tasks from arrays and a dictionary, without a subclass or files.
+
+    [:octicons-arrow-right-24: Script guide](script.md)
+
 -   **Add your robot**
 
     ---

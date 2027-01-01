@@ -226,13 +226,7 @@ The spike script stays frozen as the record of what was run.
 
 ## Reproduction
 
-From the core repository, once per Pinocchio profile:
-
-```bash
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=src \
-  python docs/development/spikes/log_cholesky_boundary_aware.py --output results.json
-```
-
-[Script](../development/spikes/log_cholesky_boundary_aware.py) imports the
-#22 spike and the #30 diagnosis unchanged, asserts that it rebuilds their
-fixtures bit for bit, and records the SHA256 of all three scripts.
+The experiment ran once per Pinocchio profile with single-threaded BLAS. Its
+script, not published here, imports the #22 spike and the #30 diagnosis unchanged,
+asserts that it rebuilds their fixtures bit for bit, and records the SHA256 of all
+three scripts.

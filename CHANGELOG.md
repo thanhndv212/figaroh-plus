@@ -15,6 +15,102 @@ pull request collects them below this line with `towncrier build`; see
 
 <!-- towncrier release notes start -->
 
+## [1.7.0] - 2027-01-01
+
+One result file and a script API (package F5, #302 and #301; release tracker
+#375). Calibration and identification run from a plain script, without a subclass
+or a file, and return the same typed result. Three bugs that could change
+estimates are fixed.
+
+Upgrading from 1.6.0: no configuration change is needed. Estimates differ in
+these cases only:
+
+- **Identification from data without velocities and accelerations.** FIGAROH
+  derives them, and the samples at both ends of the recording were wrong (#367).
+  On the UR10 example, the error on held-out data falls from 3.47 to 0.33 N·m.
+  The change is small on the TIAGo, TX40 and SO-101 examples.
+- **Calibration from 6D poses with a tool turned by about 120 degrees or more**
+  from the model's end frame, if the fit stopped at a wrong result (#368).
+- **Calibration with SciPy before 1.16**, which includes every Python 3.10
+  installation (#361).
+
+Scripts that read `stages.json` find the unit `m and rad` for the `rmse` of a
+calibration that measures orientations. The value is the same.
+
+Known limitations: `calibrate()`, `identify()`, `EstimationResult` and
+`result.json` are experimental and can change in a minor release. The result file
+is JSON only. Noise given per posture (the `std_*` columns, or `noise_std` in
+`PoseObservations`) is still relative to the weights of the cost function;
+`measurement_noise` covers the common case. The older result dictionaries and
+files are unchanged.
+
+### Added
+
+- `figaroh.calibration.calibrate()` and `figaroh.identification.identify()` run
+  both tasks from a script (experimental, #301). They take a robot, a
+  `PoseObservations` or `TrajectoryData`, and a dictionary with the content of a
+  configuration file, and return an `EstimationResult`. No subclass or file is
+  needed, and nothing is printed, plotted or written. The numbers are those of the
+  base classes. `figaroh.calibration.calibrated_model()` applies a calibration to a
+  copy of the robot, for use in `identify()`. `BaseCalibration` and
+  `BaseIdentification` also accept the settings as a dictionary.
+- One typed result for calibration and identification, and its file
+  `result.json` (experimental, #302). `estimation_result()` on both base classes
+  returns an `EstimationResult` with units, absolute standard deviations, the
+  covariance, complete frames and the meaning of each parameter;
+  `figaroh.results.write_result()` and `read_result()` store it as strict JSON
+  with a published schema. A failed run or a rejected estimate has no estimated
+  values in the file. `archive_run()` writes the file next to the existing ones,
+  which do not change. If the result cannot be described, it warns and records why
+  as `no_result_file` in `index.jsonl`. A custom identification parameter needs a
+  `unit` for it.
+- Calibration accepts the measurement noise in metres and radians:
+  `estimation.measurement_noise: {position: 0.0005, orientation: 0.001}`. It
+  weights the measurements with every method, `structural` included. A class with
+  its own `cost_function()` declares its weights in `residual_weights` to use it.
+  `noise_std`, which is in the units of the residuals, is unchanged; giving both
+  is an error (#370).
+
+### Changed
+
+- The design decisions no longer include four working documents: the sim-to-real
+  deployment research, the June 2026 examples improvement plan, the validation
+  quality implementation plan, and the TIAGo calibration and port review.
+- The roadmap now gives the outcomes, current limits and planned release order on
+  one page. "How delivery works" replaces the detailed delivery plan on the docs
+  site; scope and status of each item are in its GitHub issue.
+
+### Deprecated
+
+- `figaroh.utils.error_handling`: `validate_robot_config`,
+  `validate_trajectory_data`, `validate_numeric_range`,
+  `validate_robot_initialization`, `validate_input_data`, `safe_execute`,
+  `setup_example_logging` and `ErrorContext` are deprecated and will be removed in
+  2.0. They still work and warn when called. Use plain `try`/`except`, NumPy
+  checks and the `logging` module. The exception classes,
+  `handle_calibration_errors` and `handle_identification_errors` stay (#373).
+
+### Fixed
+
+- The `rmse` of a calibration's `fit` stage no longer claims the unit `m` when
+  orientations are measured too: its unit is then `m and rad`, and the stage also
+  has `position_rmse` (m) and `orientation_rmse` (rad). The value is unchanged.
+  This affects `stages.json`, the verdict's stage records and `result.json`.
+- Calibration fits give the same result with every supported SciPy (#361). With
+  SciPy before 1.16 (Python 3.10), the evaluation limit also counted the calls
+  that estimate the Jacobian, and its difference steps were lost in rounding for
+  parameters near zero. A well-posed fit could stop at a worse minimum, or be
+  marked as failed. Results with SciPy 1.16 or later do not change.
+- Identification no longer distorts the first and last samples when it filters
+  the data itself. The median filter treated the samples beyond the recording as
+  zero, which shifted the ends of a moving joint and gave large false
+  accelerations there. **Default results change** for data given without
+  velocities and accelerations (#367).
+- Calibration from 6D poses starts from the right base and tool frames when the
+  tool is turned far from the model's end frame (#368). From about 120 degrees, the
+  starting frames could be wrong, and the fit could then stop at a wrong result
+  and still report success.
+
 ## [1.6.0] - 2026-12-29
 
 Calibration of robots with closed loops (package F4, #299; release tracker

@@ -1,4 +1,4 @@
-# Copyright [2021-2026] Thanh Nguyen
+# Copyright [2021-2027] Thanh Nguyen
 # Copyright [2022-2024] [CNRS, Toward SAS]
 
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -70,9 +70,9 @@ from figaroh.calibration.sessions import (
     validation_frame_postures,
 )
 from figaroh.utils.config_parser import (
-    UnifiedConfigParser,
+    SETTINGS_LABEL,
     create_task_config,
-    require_unified_config,
+    load_configuration,
 )
 import pinocchio as pin
 
@@ -118,6 +118,30 @@ def _measured_components(calib_config: Dict[str, Any]) -> Dict[str, Any]:
         "pos_rows": [i for i, d in enumerate(dofs) if d < 3],
         "orient_rows": [i for i, d in enumerate(dofs) if d >= 3],
     }
+
+
+def _fit_rmse_metrics(evaluation: Dict[str, Any], calib_config) -> Dict[str, Any]:
+    """RMSE metrics of the ``fit`` stage, each with its unit.
+
+    ``evaluation["rmse"]`` is a norm over every measured component. When both
+    positions and orientations are measured it has no single unit, so each
+    kind is also given on its own.
+    """
+    rmse = float(evaluation.get("rmse", float("nan")))
+    comps = _measured_components(calib_config)
+    if not comps["orient_rows"]:
+        return {"rmse": (rmse, "m")}
+    if not comps["pos_rows"]:
+        return {"rmse": (rmse, "rad")}
+    metrics = {"rmse": (rmse, "m and rad")}
+    overall = (evaluation.get("per_dof_stats") or {}).get("overall")
+    if overall:
+        metrics["position_rmse"] = (overall["pos_rmse_mm"] / 1000.0, "m")
+        metrics["orientation_rmse"] = (
+            float(np.deg2rad(overall["orient_rmse_deg"])),
+            "rad",
+        )
+    return metrics
 
 
 def _by_component(flat, calib_config: Dict[str, Any], n_samples: int):
@@ -243,6 +267,12 @@ class BaseCalibration(ABC):
     #: sliced like ``noise_rotation`` (figaroh-plus#297).
     sample_noise_std: Optional[np.ndarray] = None
 
+    #: What :meth:`cost_function` multiplies a position error in m and an angle
+    #: error in rad by: ``(1.0, 1.0)`` when it does not weight them. A class
+    #: with its own cost function sets it to use
+    #: ``estimation.measurement_noise`` (figaroh-plus#370).
+    residual_weights: Optional[Tuple[float, float]] = None
+
     # solver of kinematics.closed_loops (#299); None for an open chain
     _loop_solver = None
     _loop_kinematics = None
@@ -302,7 +332,9 @@ class BaseCalibration(ABC):
         self.calib_config = None
         self.load_param(config_file)
         self.nvars = len(self.calib_config["param_name"])
-        self._data_path = abspath(self.calib_config["data_file"])
+        data_file = self.calib_config["data_file"]
+        # None: a dictionary of settings may have no data file (#301)
+        self._data_path = None if data_file is None else abspath(data_file)
         self.STATUS = "NOT CALIBRATED"
         self._val_available = False
         # Data contract (#55): the observations read, and stage records
@@ -430,7 +462,7 @@ class BaseCalibration(ABC):
             "ok" if getattr(result, "success", True) else "failed",
             str(getattr(result, "message", "")),
             {
-                "rmse": (float(evaluation.get("rmse", float("nan"))), "m"),
+                **_fit_rmse_metrics(evaluation, self.calib_config),
                 "parameters": len(result.x),
                 "excluded_outliers": len(outlier_indices),
                 **(
@@ -518,6 +550,8 @@ class BaseCalibration(ABC):
     def load_param(self, config_file: str, setting_type: str = "calibration"):
         """Load calibration parameters from YAML configuration file.
 
+        A dictionary with the content of the file is accepted too (#301).
+
         Only the unified configuration format is supported; a legacy flat
         config raises an error naming ``figaroh.utils.config_migration``.
 
@@ -525,14 +559,13 @@ class BaseCalibration(ABC):
             config_file (str): Path to a unified configuration file
             setting_type (str): Configuration section to load
         """
-        self._config_file_path = config_file
+        given = isinstance(config_file, dict)
+        self._config_file_path = None if given else config_file
         try:
-            logger.info(f"Loading config from {config_file}")
-
-            # The legacy flat format was removed in 1.0
-            require_unified_config(config_file)
-            parser = UnifiedConfigParser(config_file)
-            unified_config = parser.parse()
+            logger.info(
+                "Loading config from %s", SETTINGS_LABEL if given else config_file
+            )
+            unified_config = load_configuration(config_file)
             unified_calib_config = create_task_config(
                 self.robot, unified_config, setting_type
             )
@@ -883,6 +916,36 @@ class BaseCalibration(ABC):
         cfg["absorbed_param_name"] = dropped
         return dropped
 
+    # What the script API replaces to take data from memory (#301)
+    _data_origin = "CSV"
+    _validation_required = False
+
+    def _read_observations(self):
+        """The training :class:`PoseObservations`."""
+        from figaroh.data.observations import PoseObservations
+
+        if self._data_path is None:
+            raise CalibrationError("the configuration has no data.source_file")
+        # Same CSV layout and arrays as load_data(); del_list rows are
+        # masked rather than deleted, and the config is not written by the
+        # loader (#55, #105)
+        return PoseObservations.from_csv(
+            self._data_path,
+            self.model,
+            self.calib_config,
+            del_list=self.del_list_ or (),
+        )
+
+    def _validation_source(self) -> Optional[str]:
+        """Path of the held-out measurements, or ``None``."""
+        return self.calib_config.get("validation_data_file")
+
+    def _read_validation_observations(self, path: str):
+        """The held-out :class:`PoseObservations`."""
+        from figaroh.data.observations import PoseObservations
+
+        return PoseObservations.from_csv(abspath(path), self.model, self.calib_config)
+
     def load_data_set(self):
         """Load experimental measurement data for calibration.
 
@@ -917,19 +980,10 @@ class BaseCalibration(ABC):
         See Also:
             load_data: Core data loading and processing function
         """
-        from figaroh.data.observations import PoseObservations
         from figaroh.tools.stages import record_stage
 
-        # Same CSV layout and arrays as load_data(); del_list rows are
-        # masked rather than deleted, and the config is not written by the
-        # loader (#55, #105)
         try:
-            self.observations = PoseObservations.from_csv(
-                self._data_path,
-                self.model,
-                self.calib_config,
-                del_list=self.del_list_ or (),
-            )
+            self.observations = self._read_observations()
             self.PEE_measured, self.q_measured = self.observations.to_legacy(
                 self.model, self.calib_config
             )
@@ -967,7 +1021,7 @@ class BaseCalibration(ABC):
         self.calib_config["NbSample"] = len(self.q_measured)
         self.calib_config["sample_payload"] = payload
         set_sample_sessions(self.calib_config, sessions)
-        detail = "PoseObservations from CSV"
+        detail = f"PoseObservations from {self._data_origin}"
         if payload is not None:
             labels, counts = np.unique(payload.astype(str), return_counts=True)
             detail += "; postures per payload: " + ", ".join(
@@ -1002,7 +1056,7 @@ class BaseCalibration(ABC):
         record_stage(self, "data", "ok", detail, metrics)
 
         # If validation data path is specified in config, load it
-        val_data_path = self.calib_config.get("validation_data_file")
+        val_data_path = self._validation_source()
         if val_data_path:
             try:
                 self._load_validation_data(val_data_path)
@@ -1010,6 +1064,8 @@ class BaseCalibration(ABC):
                 # wrong labels or postures are a mistake, not missing data (#294)
                 raise
             except Exception as e:
+                if self._validation_required:
+                    raise
                 # Don't fail calibration if validation data is unavailable
                 logger.warning("Validation data %s not loaded: %s", val_data_path, e)
         elif (self.calib_config.get("sessions") or {}).get("validation_frames"):
@@ -1030,14 +1086,10 @@ class BaseCalibration(ABC):
             - Sets self._PEE_val with validation measured poses
             - Sets self._val_available = True
         """
-        from figaroh.data.observations import PoseObservations
-
         # PoseObservations does not write calib_config, so the training
         # sample count is untouched (#105)
         try:
-            self._val_observations = PoseObservations.from_csv(
-                abspath(path), self.model, self.calib_config
-            )
+            self._val_observations = self._read_validation_observations(path)
             self._PEE_val, self._q_val = self._val_observations.to_legacy(
                 self.model, self.calib_config
             )
@@ -1460,6 +1512,10 @@ class BaseCalibration(ABC):
             stacklevel=2,
         )
 
+        return self._default_cost(var)
+
+    def _default_cost(self, var: np.ndarray) -> np.ndarray:
+        """The residuals of :meth:`cost_function`, without its warning."""
         # Default implementation: basic residual calculation using SE3 log map
         if self._loop_solver is not None:
             PEEe = self.get_pose_from_measure(var)
@@ -1476,6 +1532,32 @@ class BaseCalibration(ABC):
         except (KeyError, AttributeError):
             # Fallback to unweighted residuals if weighting config unavailable
             return raw_residuals
+
+    def _default_weights(self) -> Tuple[float, float]:
+        """Weights of a position and of an angle in :meth:`_default_cost`."""
+        std = self.calib_config.get("measurement_std", {})
+        return 1.0 / std.get("position", 0.001), 1.0 / std.get("orientation", 0.01)
+
+    def _declared_residual_weights(self) -> Tuple[float, float]:
+        """:attr:`residual_weights`, or those of the default cost function."""
+        if self.residual_weights is not None:
+            weights = np.asarray(self.residual_weights, dtype=float)
+            if weights.shape != (2,) or not np.all(
+                np.isfinite(weights) & (weights > 0)
+            ):
+                raise estimation.EstimationError(
+                    "residual_weights must be two positive numbers, for a "
+                    f"position and for an angle, not {self.residual_weights!r}"
+                )
+            return float(weights[0]), float(weights[1])
+        if type(self).cost_function is not BaseCalibration.cost_function:
+            raise estimation.EstimationError(
+                f"estimation.measurement_noise needs {type(self).__name__}."
+                "residual_weights: what its cost_function() multiplies a "
+                "position error in m and an angle error in rad by, (1.0, 1.0) "
+                "when it does not weight them"
+            )
+        return self._default_weights()
 
     def apply_measurement_weighting(
         self,
@@ -1508,17 +1590,11 @@ class BaseCalibration(ABC):
             ...     raw_residuals, pos_weight=1000.0, orient_weight=100.0)
         """
         # Get weights from parameters or use provided values
+        default_pos, default_orient = self._default_weights()
         if pos_weight is None:
-            pos_std = self.calib_config.get("measurement_std", {}).get(
-                "position", 0.001
-            )
-            pos_weight = 1.0 / pos_std
-
+            pos_weight = default_pos
         if orient_weight is None:
-            orient_std = self.calib_config.get("measurement_std", {}).get(
-                "orientation", 0.01
-            )
-            orient_weight = 1.0 / orient_std
+            orient_weight = default_orient
 
         weighted_residuals = []
         residual_idx = 0
@@ -1568,7 +1644,7 @@ class BaseCalibration(ABC):
         """
         if self._loop_solver is not None:
             return loop_kinematics.minimise(self, x0, method, max_nfev)
-        return least_squares(self._objective, x0, method=method, max_nfev=max_nfev)
+        return estimation.least_squares_numeric(self._objective, x0, method, max_nfev)
 
     def _setup_logging(self):
         """Attach a console handler to this module's logger.
@@ -2111,23 +2187,6 @@ class BaseCalibration(ABC):
         except Exception:
             return []
 
-    def _prepare_next_iteration(self, result, iteration: int) -> np.ndarray:
-        """Prepare for next optimization iteration.
-
-        Args:
-            result: Current optimization result
-            iteration (int): Current iteration number
-
-        Returns:
-            ndarray: Initial guess for next iteration
-        """
-        if result.success:
-            return result.x
-        else:
-            # If optimization failed, add small random perturbation
-            perturbation = np.random.normal(0, 0.001, len(result.x))
-            return result.x + perturbation
-
     def _log_iteration_results(self, iteration, result, evaluation: Dict[str, Any]):
         """Log results for current iteration.
 
@@ -2224,6 +2283,13 @@ class BaseCalibration(ABC):
 
         self._run_provenance = collect_run_provenance(self, "calibration")
 
+        self._create_results_manager()
+
+        # Update status: the solver outcome, as the fit stage records it
+        self.STATUS = "CALIBRATED" if getattr(result, "success", True) else "FAILED"
+
+    def _create_results_manager(self):
+        """Prepare plots and files of the results."""
         # Initialize ResultsManager for calibration task
         try:
             from figaroh.utils.results_manager import ResultsManager
@@ -2246,9 +2312,6 @@ class BaseCalibration(ABC):
         except ImportError as e:
             logger.warning(f"ResultsManager not available: {e}")
             self.results_manager = None
-
-        # Update status: the solver outcome, as the fit stage records it
-        self.STATUS = "CALIBRATED" if getattr(result, "success", True) else "FAILED"
 
     def solve_optimisation(
         self,
@@ -2416,6 +2479,40 @@ class BaseCalibration(ABC):
             self.std_pctg = std_pctg
         except Exception as e:
             raise CalibrationError(f"Standard deviation calculation failed: {e}")
+
+    def result_parameters(self) -> Dict[str, Dict[str, str]]:
+        """Meaning of parameters that only this subclass has.
+
+        :meth:`estimation_result` knows FIGAROH's own parameters. A subclass
+        that adds others describes them here, or building the result is an
+        error.
+
+        Returns:
+            ``{name: {"unit": ..., "kind": ..., "description": ...}}``; only
+            ``unit`` is required (``"1"`` if dimensionless).
+        """
+        return {}
+
+    def estimation_result(self, user_metadata: Optional[dict] = None):
+        """The outcome of :meth:`solve` as a typed, unit-labelled result.
+
+        Experimental (#302). Write it with
+        :func:`figaroh.results.write_result`.
+
+        Args:
+            user_metadata: your own data, stored unchanged; JSON types only.
+
+        Returns:
+            EstimationResult: of a failed run too, then
+            without values.
+
+        Raises:
+            ResultError: :meth:`solve` has not run, or a parameter has no
+                known unit (see :meth:`result_parameters`).
+        """
+        from figaroh.results._calibration import calibration_result
+
+        return calibration_result(self, user_metadata)
 
     def redistribute_parameters(self) -> dict:
         """Joint corrections with standard deviations, for export.

@@ -32,6 +32,7 @@ EXPECTED = {
         "data",
         "backends",
         "integration",
+        "results",
     },
     figaroh.tools: {
         "robot",

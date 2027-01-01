@@ -20,6 +20,7 @@ from figaroh.calibration.calibration_tools import (
     calculate_identifiable_kinematics_model,
     drop_calibration_parameters,
     estimate_frames_closed_form,
+    get_rel_transform,
     random_joint_configuration,
     rows_absorbed_by_base_frame,
     select_identifiable_parameters,
@@ -27,10 +28,12 @@ from figaroh.calibration.calibration_tools import (
 from figaroh.calibration.config import unified_to_legacy_config
 from figaroh.calibration.parameter import (
     BASE_TPL,
+    EE_TPL,
     FULL_PARAMTPL,
     add_base_name,
     get_fullparam_offset,
 )
+from figaroh.calibration.sessions import session_name, set_sample_sessions
 from figaroh.tools.qrdecomposition import ordered_column_basis
 from figaroh.tools.regressor import eliminate_non_dynaffect
 
@@ -163,6 +166,48 @@ def test_closed_form_recovers_base_and_tip(tiago_model, orient):
         pin.rpy.rpyToMatrix(est[3:6]), pin.rpy.rpyToMatrix(truth[3:6]), atol=1e-9
     )
     np.testing.assert_allclose(est[6:9], truth[6:9], atol=1e-9)
+
+
+@pytest.mark.parametrize("sessions", [None, 2])
+@pytest.mark.parametrize("angle_deg", [120, 150, 180])
+def test_closed_form_recovers_far_turned_tip(tiago_model, angle_deg, sessions):
+    """The start is right however far the tip is turned (6D poses)."""
+    model, data = tiago_model, tiago_model.createData()
+    for seed in range(5):
+        rng = np.random.default_rng(seed)
+        axes = rng.normal(size=(3, 3))
+        axes /= np.linalg.norm(axes, axis=1)[:, None]
+        R_tip = pin.exp3(np.radians(angle_deg) * axes[0])
+        bases = [pin.SE3(pin.exp3(2.0 * a), rng.uniform(-1, 1, 3)) for a in axes[1:]]
+        cfg = _tiago_config(model, "full_params", [True] * 6)
+        q = _configurations(model, 20, seed=seed)
+        cfg["NbSample"] = len(q)
+        labels = [None]
+        if sessions:
+            labels = ["a", "b"]
+            cfg["sessions"] = {"per_session": ["base"]}
+            set_sample_sessions(cfg, ["a"] * 10 + ["b"] * 10)
+        base_names = [session_name(n, s) for s in labels for n in BASE_TPL]
+        cfg["param_name"] = base_names + [f"{e}_1" for e in EE_TPL]
+        tip = pin.SE3(R_tip, np.array([0.1, -0.05, 0.2]))
+        poses = []
+        for i, qi in enumerate(q):
+            pin.framesForwardKinematics(model, data, qi)
+            chain = get_rel_transform(model, data, cfg["start_frame"], cfg["end_frame"])
+            pose = bases[i // 10 if sessions else 0] * chain * tip
+            poses.append(np.r_[pose.translation, pin.rpy.matrixToRpy(pose.rotation)])
+
+        guess = estimate_frames_closed_form(model, data, q, np.array(poses).T, cfg)
+
+        for s, base in zip(labels, bases):
+            est = np.array([guess[session_name(n, s)] for n in BASE_TPL])
+            np.testing.assert_allclose(est[:3], base.translation, atol=1e-6)
+            np.testing.assert_allclose(
+                pin.rpy.rpyToMatrix(est[3:]), base.rotation, atol=1e-6
+            )
+        est = np.array([guess[f"{e}_1"] for e in EE_TPL])
+        np.testing.assert_allclose(est[:3], tip.translation, atol=1e-6)
+        np.testing.assert_allclose(pin.rpy.rpyToMatrix(est[3:]), R_tip, atol=1e-6)
 
 
 def test_closed_form_skips_partial_position_measurement(tiago_model):

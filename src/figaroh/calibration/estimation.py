@@ -1,4 +1,4 @@
-# Copyright [2021-2026] Thanh Nguyen
+# Copyright [2021-2027] Thanh Nguyen
 # Copyright [2022-2024] [CNRS, Toward SAS]
 
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -61,6 +61,8 @@ before the fit, the prior weighting and the covariance (#215).
 ``per_posture`` takes one value per posture and component from the data
 (CSV columns ``std_x1``, ...); it also weights the ``structural`` fit, which
 reads no other ``noise_std`` (#297).
+``measurement_noise`` gives the noise in m and rad instead, and weights every
+method (#370).
 That fit also gives ``excitation`` and ``cv_subset`` their Jacobian; it is
 skipped for ``map`` and ``map_cv`` when ``noise_std`` is given, and a fit
 that stops unconverged is logged and reported as ``prelim_converged`` (#211).
@@ -76,6 +78,7 @@ from contextlib import contextmanager
 from typing import Dict, List, Optional, Sequence
 
 import numpy as np
+import scipy
 from scipy.optimize import least_squares
 
 from figaroh.data.observations import DOF
@@ -102,6 +105,8 @@ METHODS = ("structural", "excitation", "map", "map_cv", "cv_subset")
 PER_COMPONENT = "per_component"
 #: ``noise_std`` value reading one noise per posture and component (#297)
 PER_POSTURE = "per_posture"
+#: keys of ``estimation.measurement_noise``, in m and rad (#370)
+NOISE_KINDS = ("position", "orientation")
 STRUCTURAL_SELECTIONS = ("lapack", "ordered")
 #: rad/(N m) for a revolute joint, m/N for a prismatic one (#293)
 COMPLIANCE = "compliance"
@@ -117,6 +122,7 @@ DEFAULTS = {
     "method": "structural",
     "priors": DEFAULT_PRIORS,
     "noise_std": None,
+    "measurement_noise": None,
     "excitation_k": 1.0,
     "cv_folds": 5,
     "cv_seed": 0,
@@ -179,18 +185,38 @@ def settings(calib_config: dict) -> dict:
     if out["cv_rule"] not in ("min", "one_se"):
         raise EstimationError("estimation.cv_rule must be 'min' or 'one_se'")
     _check_noise_setting(out["noise_std"])
+    if out["measurement_noise"] is not None:
+        if out["noise_std"] is not None:
+            raise EstimationError(
+                "give estimation.measurement_noise (m and rad) or "
+                "estimation.noise_std (units of the residuals), not both"
+            )
+        out["measurement_noise"] = _physical_setting(out["measurement_noise"])
     return out
 
 
+def _physical_setting(noise) -> Dict[str, float]:
+    """The checked ``estimation.measurement_noise``, in m and rad (#370)."""
+    where = "estimation.measurement_noise"
+    if not isinstance(noise, dict) or not noise or set(noise) - set(NOISE_KINDS):
+        raise EstimationError(
+            f"{where} must be a mapping with the keys position (m) and "
+            f"orientation (rad), not {noise!r}"
+        )
+    return {kind: _positive(f"{where}.{kind}", v) for kind, v in noise.items()}
+
+
 def _prior_size(group: str, value) -> float:
+    return _positive(f"estimation.priors.{group}", value)
+
+
+def _positive(where: str, value) -> float:
     try:
         size = float(value)
     except (TypeError, ValueError):
         size = np.nan
-    if isinstance(value, bool) or not size > 0:
-        raise EstimationError(
-            f"estimation.priors.{group} must be a positive number, not {value!r}"
-        )
+    if isinstance(value, bool) or not 0 < size < np.inf:
+        raise EstimationError(f"{where} must be a positive number, not {value!r}")
     return size
 
 
@@ -306,6 +332,35 @@ def component_noise(calib, residuals, n_params) -> np.ndarray:
     return np.sqrt(np.sum(r**2, axis=1) / dof)
 
 
+def physical_noise(calib) -> Optional[np.ndarray]:
+    """``estimation.measurement_noise`` in the units of the residuals (#370).
+
+    One value per measurement component: the noise in m or rad times the
+    weight the cost function gives that component
+    (:attr:`BaseCalibration.residual_weights`). ``None`` when it is not set.
+    """
+    noise = settings(calib.calib_config)["measurement_noise"]
+    if noise is None:
+        return None
+    where = "estimation.measurement_noise"
+    cfg = calib.calib_config
+    measured = np.flatnonzero(cfg["measurability"])
+    n_comp = n_components(calib)
+    if n_comp != len(measured) * cfg["NbMarkers"]:
+        raise EstimationError(
+            f"{where} needs measured positions and angles; this calibrator has "
+            f"{n_comp} components of its own. Give estimation.noise_std, one "
+            "value per component"
+        )
+    kinds = [NOISE_KINDS[int(dof >= 3)] for dof in measured]
+    absent = sorted(set(kinds) - set(noise))
+    if absent:
+        raise EstimationError(f"{where} has no {absent[0]}, which is measured")
+    weights = dict(zip(NOISE_KINDS, calib._declared_residual_weights()))
+    sigma = [noise[kind] * weights[kind] for kind in kinds]
+    return np.tile(sigma, cfg["NbMarkers"])
+
+
 def reads_posture_noise(calib_config) -> bool:
     """Whether ``estimation.noise_std`` is ``per_posture`` (#297)."""
     noise = (calib_config.get("estimation") or {}).get("noise_std")
@@ -388,8 +443,9 @@ def _set_posture_noise(calib) -> float:
 
 
 def weight_structural(calib) -> None:
-    """Weight the ``structural`` fit by the noise per posture (#297).
+    """Weight the ``structural`` fit by the noise stated for it.
 
+    That is ``measurement_noise`` (#370) or the noise per posture (#297).
     Nothing changes for any other ``noise_std``, which this method does not
     read. The other methods set their noise in :func:`configure`.
     """
@@ -401,6 +457,11 @@ def weight_structural(calib) -> None:
     if reads_posture_noise(cfg):
         _noise_rotation(calib, n_components(calib))
         cfg["measurement_noise_stated"] = _set_posture_noise(calib)
+        return
+    sigma = physical_noise(calib)
+    if sigma is not None:
+        _noise_rotation(calib, n_components(calib))
+        cfg["measurement_noise_stated"] = _set_component_noise(cfg, sigma)
 
 
 def noise_ratio(calib, result) -> Optional[dict]:
@@ -587,6 +648,36 @@ def _start(calib, names):
     return np.array([guess.get(n, 0.0) for n in names])
 
 
+_OLD_LM = tuple(int(v) for v in scipy.__version__.split(".")[:2]) < (1, 16)
+
+
+def _forward_jacobian(fun, x):
+    """Forward differences with the steps that SciPy >= 1.16 uses."""
+    step = np.sqrt(np.finfo(float).eps) * np.maximum(1.0, np.abs(x))
+    step = np.where(x >= 0, step, -step)
+    f0 = np.asarray(fun(x))
+    J = np.empty((len(f0), len(x)))
+    for i in range(len(x)):
+        moved = x.copy()
+        moved[i] += step[i]
+        J[:, i] = (fun(moved) - f0) / (moved[i] - x[i])
+    return J
+
+
+def least_squares_numeric(fun, x0, method: str, max_nfev: int):
+    """``scipy.optimize.least_squares`` with a finite-difference Jacobian.
+
+    Gives ``lm`` the behaviour of SciPy >= 1.16 with every version (#361).
+    Older ones count the calls that estimate the Jacobian in ``max_nfev``,
+    do not scale the parameters, and use steps relative to the parameter,
+    which are lost in rounding for parameters near zero.
+    """
+    options = {}
+    if method == "lm" and _OLD_LM:
+        options = {"jac": lambda x: _forward_jacobian(fun, x), "x_scale": "jac"}
+    return least_squares(fun, x0, method=method, max_nfev=max_nfev, **options)
+
+
 def _fit(calib, names, weights=None, max_nfev=2000):
     """Least squares of the calibrator's objective over ``names``."""
     with _params(calib, names, weights):
@@ -595,7 +686,7 @@ def _fit(calib, names, weights=None, max_nfev=2000):
         method = "lm" if m >= len(names) else "trf"
         if getattr(calib, "_loop_solver", None) is not None:
             return calib._minimise(x0, method, max_nfev)
-        return least_squares(calib._objective, x0, method=method, max_nfev=max_nfev)
+        return least_squares_numeric(calib._objective, x0, method, max_nfev)
 
 
 def _measurement_rms(calib, names, x) -> float:
@@ -863,6 +954,8 @@ def configure(calib) -> dict:
     n_comp = n_components(calib)
     rotation = _noise_rotation(calib, n_comp)
     noise, noise_source = est["noise_std"], "given"
+    if est["measurement_noise"] is not None:
+        noise, noise_source = physical_noise(calib), "given in m and rad"
     per_component = isinstance(noise, str) and noise == PER_COMPONENT
     per_posture = isinstance(noise, str) and noise == PER_POSTURE
     sigma = None  # one noise per component, when not one scalar
@@ -943,6 +1036,7 @@ def configure(calib) -> dict:
             else [float(v) for v in sigma] if whitened else noise
         ),
         "noise_source": noise_source,
+        "measurement_noise": est["measurement_noise"],
         "priors": est["priors"],
         # None: the free fit did not run
         "prelim_converged": None if prelim is None else bool(prelim.success),
