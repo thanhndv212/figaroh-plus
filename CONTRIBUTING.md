@@ -19,17 +19,15 @@ Development commands run in the **`figaroh-dev` conda environment**. Start with
 | Agent environment, commands and implementation pitfalls | `AGENTS.md` |
 
 The site includes root roadmap/architecture documents directly. Update their
-canonical files rather than creating another copy. Keep detailed historical
-planning in the archive with an explicit historical banner.
+canonical files rather than creating another copy.
 
-## Planning discussion
+## Planning
 
-The [identification/calibration delivery plan](docs/source/further_reading/plans.md)
-is a **draft for discussion**, not an implementation mandate. Its proposed
-workflow amendments are reviewed alongside the roadmap before being adopted.
-Current issue/PR/merge rules below continue to apply. Keep new API contracts
-in focused decision records and avoid placing unreviewed proposals in the
-current architecture description.
+Work is planned through GitHub issues, grouped into delivery packages; see
+[how delivery works](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/plans/README.md).
+The roadmap gives the direction and release order. A listed item is not an
+accepted interface: keep new API contracts in focused decision records, and keep
+unreviewed proposals out of the current architecture description.
 
 ## Issue → branch → PR
 
@@ -116,9 +114,9 @@ fields, not a claim that a GitHub Project or branch protection is configured.
 use the behaviour being changed. If an example is affected, open a paired
 examples issue and link it; the core issue closes only when the paired examples
 PR is merged. If none is affected, say so on the core issue with what was
-searched; no paired item is needed. Planned work is listed in the roadmap and
-[delivery plan](docs/source/further_reading/plans.md#coreexamples-pairing-rule)
-before implementation starts.
+searched; no paired item is needed. Planned work has a public issue, with its
+package and release when they are known, before implementation starts. The full
+rule is in [how delivery works](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/plans/README.md#coreexamples-pairing-rule).
 
 Cross-repository work uses linked PRs and records the exact core/examples
 revisions validated together. Land a compatible core API before examples depend

@@ -8,8 +8,7 @@
   [#295](https://github.com/thanhndv212/figaroh-plus/issues/295),
   [#296](https://github.com/thanhndv212/figaroh-plus/issues/296),
   [#297](https://github.com/thanhndv212/figaroh-plus/issues/297)
-  (package F2 of the
-  [delivery plan](../plans/identification-calibration-delivery.md#field-request-packages-f1f6)).
+  (package F2, released in 1.4.0, [tracker #317](https://github.com/thanhndv212/figaroh-plus/issues/317)).
 - Supersedes / superseded by: None. Extends
   [calibration-estimation-methods.md](calibration-estimation-methods.md)
   (which lists `include_non_geometric` as unsupported outside `structural`)

@@ -1,21 +1,9 @@
-# Delivery plans
+# How delivery works
 
-**Document version: 2026-12-29** · checked against core `devel` `ad35b48` and examples `main` `a91a6e3`
-
-The [roadmap](../../ROADMAP.md) owns priorities and milestone outcomes.
-Active plans describe proposed execution order and review gates; task status
-belongs in GitHub issues and design contracts in `docs/decisions/`.
-
-| Plan | Version | Status |
-| --- | --- | --- |
-| [Identification and calibration delivery](identification-calibration-delivery.md) | 2026-12-29 | Active. M1 accepted, 1.6.0 released with closed loops (F4); next is F5 in 1.7.0 |
-| [Calibration studies](calibration-studies-plan.md) | 2026-12-29 | Done; package C5 accepted 2026-10-26 (tracker core #167) |
-| [Archived roadmap v2](archive/roadmap-v2.md) | 2026-09-28 | Historical; dates/completion claims are not current commitments |
-
-**Versions.** The date at the top of a plan is its version. When a plan changes,
-set that date, name the core and examples commits it was checked against, add a
-row to its version table and update the table above. Status refers to what is
-merged at those commits, not to open branches.
+FIGAROH work is planned in the open through GitHub issues. This page explains
+how to read them. The [roadmap](https://github.com/thanhndv212/figaroh-plus/blob/devel/ROADMAP.md)
+gives the direction and the planned release order; issues own scope, acceptance
+criteria and status.
 
 ## How to read delivery issues
 
@@ -26,37 +14,66 @@ the other repository is written `thanhndv212/figaroh-examples#N` or
 `thanhndv212/figaroh-plus#N`; plain `#N` means the same repository. GitHub links
 both forms, and `Closes …` only closes issues written this way.
 
-**Roadmap milestones** (M0–M3) are the outcomes in the [roadmap](../../ROADMAP.md):
-M0 engineering baseline, M1 trustworthy physical-model workflow, M2 composable
-calibration and identification, M3 backend parity. Gates such as M1.3 are steps
-within M1 defined in the [delivery plan](identification-calibration-delivery.md).
+**Roadmap milestones** (M0–M3) are the outcomes in the roadmap: M0 engineering
+baseline, M1 trustworthy model workflows, M2 composable calibration and
+identification, M3 backend parity. Older issues also name the gates of M1: M1.1
+inputs, M1.2 verified estimation, M1.3 faithful export, M1.4 accepted reference
+workflow.
 
 **Delivery packages** group the work toward a milestone. Each has a stable ID, one
-*tracker* issue in figaroh-plus (`type:tracking`) and a GitHub milestone of the same
-name in each repository that has work for it.
+*tracker* issue in figaroh-plus (`type:tracking`) and usually a GitHub milestone of
+the same name in each repository that has work for it.
 
 | Prefix | Area | Example |
 | --- | --- | --- |
-| W | Workflow foundations: fixtures, regressions, data contracts, process | W3 — data/result contracts |
-| D | Dynamic identification | D6 — inertial URDF export |
-| C | Geometric calibration | C2 — calibration held-out reference |
-| S | Shared reporting, diagnostics, experiment design, composition | S1 — minimum reporting contract |
-| U | User onboarding | U1 — general robot/dataset guide |
-| B | Backends | B1 — backend capability review |
-| LC | Log-Cholesky production (outside baseline M1; released in 1.2.0) | LC1 |
-| C5 / D8 | Calibration studies / identification studies (research follow-ups, outside baseline M1) | C5 — calibration studies |
-| Q | Code quality and reliability from the 2026-11-12 review (Q1–Q3 released; Q4 and Q5 planned) | Q1 — correctness fixes |
-| F | Field requests of 2026-12-24 (F1–F3 released; F4–F6 open) | F4 — closed kinematic loops |
+| W | Workflow foundations: fixtures, regressions, data contracts, process | W3: data/result contracts |
+| D | Dynamic identification | D6: inertial URDF export |
+| C | Geometric calibration | C2: calibration held-out reference |
+| S | Shared reporting, diagnostics, experiment design, composition | S1: minimum reporting contract |
+| U | User onboarding | U1: general robot/dataset guide |
+| B | Backends | B1: backend capability review |
+| LC | Log-Cholesky production, released in 1.2.0 | LC1 |
+| C5, D8 | Calibration and identification studies, which hold no release | C5: calibration studies |
+| Q | Code quality and reliability | Q1: correctness fixes |
+| F | Field requests | F4: closed kinematic loops |
 
-A core issue that affects an example is paired with a figaroh-examples issue; see the
-[pairing rule](identification-calibration-delivery.md#coreexamples-pairing-rule).
-
-**Work issues** are the units a PR closes. They are sub-issues of their package
-tracker and state Problem, Goal, Acceptance criteria, Out of scope and Dependencies
-(the *Feature / work item* template). A tracker closes last, under the
-[package closure rules](identification-calibration-delivery.md#work-package-milestone-rules).
+**Work issues** are the units a pull request closes. They are sub-issues of their
+package tracker and state Problem, Goal, Acceptance criteria, Out of scope and
+Dependencies (the *Feature / work item* template).
 
 **Labels**: `type:bug`, `type:feature`, `type:tracking`; `delivery` marks planned
 work; status is one of `status:planned` (scoped, not yet startable),
 `status:ready`, `status:blocked` (see the issue's "blocked by"), `status:in-review`
-(a PR is open). Unscheduled issues carry no package.
+(a pull request is open). Unscheduled issues carry no package.
+
+## Work-package milestone rules
+
+A tracker closes last. Its package is **Cleared** only when:
+
+1. Its issue roster is complete, including linked core and examples issues. Each
+   issue has one owning package; dependencies elsewhere are linked.
+2. Every included issue meets its acceptance criteria, its pull requests are
+   merged and its evidence is linked. Closing an issue as a duplicate, deferred or
+   "not planned" does not count.
+3. Package-level acceptance evidence passes on a recorded core/examples commit pair.
+4. A maintainer reviews the closure record and confirms the outcome.
+
+The closure record keeps the issue and pull request links, tested revisions,
+commands, results and limitations. Deferring an issue needs an explicit, reviewed
+scope change: keep the original issue and reason, and move it to a named package.
+
+## Core/examples pairing rule
+
+A core development or fix is paired with work in `figaroh-examples` whenever an
+example is affected. If none is affected, no paired item is needed.
+
+1. Before a core issue becomes Ready, check `figaroh-examples` for scripts,
+   configs, expected outputs, docs and tests that use the behaviour being
+   changed, and record the result on the issue: the paired examples issue, or
+   "no example affected" with what was searched.
+2. When an example is affected, the core pull request merges first. The examples
+   one follows and records the core commit it was validated against.
+3. Both issues record the tested core/examples commit pair and the `validate.py`
+   result. The core issue closes only when its paired item is merged.
+4. An unpaired core change is still covered by the release evidence, which runs
+   the examples `validate.py` on the release pair.

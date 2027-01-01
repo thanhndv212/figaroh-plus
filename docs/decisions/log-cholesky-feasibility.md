@@ -24,7 +24,7 @@ looking at results and relabeling the original experiment as a pass.
 
 ## Frozen protocol and independent checks
 
-[Private script](../development/spikes/log_cholesky_feasibility.py) contains
+A private script, not published here, contains
 all constants selected before measuring. It generates a deterministic six
 joint manipulator with nonzero first moments and off-diagonal inertias,
 120 training samples and 160 independent held-out samples. Fourier positions,
@@ -152,18 +152,9 @@ experiment and record any revised protocol before remeasurement.
 
 ## Reproduction and evidence
 
-From the core repository in `figaroh-dev`:
-
-```bash
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH=src \
-  python docs/development/spikes/log_cholesky_feasibility.py --output results.json
-```
-
-The script is private research support under docs, not an installed public
-entry point. No production numerical behavior changes in this issue.
-
-- [Pinocchio 3.7 results](../development/spikes/results/log-cholesky-pin37.json)
-- [Pinocchio 4.1 results](../development/spikes/results/log-cholesky-pin41.json)
+The script and its result files for Pinocchio 3.7 and 4.1 are private research
+support, not published here. It ran with single-threaded BLAS. No production
+numerical behavior changes in this issue.
 
 Records include the script SHA256, core base revision `90c8431`, complete
 model placements/inertials, seeds/config, data hashes, dependency versions,

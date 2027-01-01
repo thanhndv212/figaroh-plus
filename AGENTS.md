@@ -41,7 +41,7 @@ or complete. Do not use an old test count as present-day validation evidence.
   `figaroh-examples` for anything that uses the behaviour being changed. If an
   example is affected, a paired examples issue/PR is required and the core
   issue closes only when it merges; if none is, record that on the issue. The
-  work must be listed in ROADMAP and the delivery plan first. See CONTRIBUTING.
+  work must have a public issue first. See CONTRIBUTING.
 - Core CI now has tests and lint in addition to docs. Hosted check results and
   branch protection must be verified independently; a workflow file is not proof
   of a green run or an enforced rule.
