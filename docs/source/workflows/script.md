@@ -106,8 +106,8 @@ check `result.valid`.
 - **Sampling rate:** `signal_processing.sampling_frequency` sets the filter. A
   warning tells you when it does not match `t`.
 - **Velocities and accelerations:** give `dq` and `ddq` in `TrajectoryData` when
-  you can, for example from `np.gradient`. Derived ones can be far off in the
-  first and last samples of a recording.
+  you can, for example from `np.gradient`. Derived ones are least accurate in
+  the first and last samples of a recording.
 
 !!! warning "Unit of `noise_std`"
     `parameters.estimation.noise_std` is not in metres. Residuals are first
