@@ -197,6 +197,32 @@ def test_filter_uses_configured_rate():
     assert gain({"f_butter": fc}) < 0.7
 
 
+@pytest.mark.parametrize("med_fil", [3, 5, 9])
+@pytest.mark.parametrize("slope", [0.5, -0.5])
+@pytest.mark.parametrize("offset", [2.0, -2.0])
+def test_median_filter_leaves_a_steady_motion_unchanged(slope, offset, med_fil):
+    """Zeros beyond the recording must not enter the median (#367).
+
+    They replaced the end samples by others closer to zero. The median of a
+    steadily moving joint is the signal itself, so a window of one sample,
+    which does nothing, must give the same result.
+    """
+    x = offset + slope * np.arange(0, 2, 0.01)
+    ident = object.__new__(_Ident)
+    filtered = ident._apply_filters(x, f_butter=10, med_fil=med_fil)
+    without_median = ident._apply_filters(x, f_butter=10, med_fil=1)
+    np.testing.assert_allclose(filtered, without_median, atol=1e-12)
+
+
+@pytest.mark.parametrize("position", [0, 1, 100, -2, -1])
+def test_median_filter_removes_an_outlier_also_at_the_ends(position):
+    x = np.full(200, 1.5)
+    x[position] = 9.0
+    ident = object.__new__(_Ident)
+    y = ident._apply_filters(x, f_butter=10, med_fil=5)
+    np.testing.assert_allclose(y, 1.5, atol=1e-9)
+
+
 # -- #14 ---------------------------------------------------------------------
 
 

@@ -71,6 +71,29 @@ def _correlation(measured, estimated):
     return float(np.corrcoef(measured, estimated)[0, 1])
 
 
+def _median_filter(x: np.ndarray, window: int) -> np.ndarray:
+    """Running median that uses no sample from beyond the recording.
+
+    ``scipy.signal.medfilt`` takes those samples as 0, which shifts the ends of
+    a moving joint (#367). Here the window shrinks towards each end, and the end
+    sample follows Tukey's end-point rule: the median of itself, its neighbour
+    and the line through the next two. A steady motion stays exact, and a single
+    outlier is still removed, also in the first or last sample.
+    """
+    from scipy import signal
+
+    x = np.asarray(x, dtype=float)
+    y = signal.medfilt(x, window)
+    half = window // 2
+    for i in range(1, half):
+        y[i] = np.median(x[: 2 * i + 1])
+        y[-1 - i] = np.median(x[-2 * i - 1 :])
+    if half:
+        y[0] = np.median([x[0], y[1], 3 * y[1] - 2 * y[2]])
+        y[-1] = np.median([x[-1], y[-2], 3 * y[-2] - 2 * y[-3]])
+    return y
+
+
 class BaseIdentification(ABC):
     """
     Base class for robot dynamic parameter identification.
@@ -1124,7 +1147,7 @@ class BaseIdentification(ABC):
             # Apply filters to each column (joint/channel)
             for j in range(sig.shape[1]):
                 # Apply median filter first
-                sig_med = signal.medfilt(sig[:, j], med_fil)
+                sig_med = _median_filter(sig[:, j], med_fil)
 
                 # Apply Butterworth lowpass filter
                 sig_filtered[:, j] = signal.filtfilt(
