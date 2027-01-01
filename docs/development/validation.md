@@ -89,8 +89,7 @@ The blocking `Lint` job runs:
 - Every configured pre-commit hook on the **full tree**
   (`pre-commit run --all-files`).
 
-Until 2026-10-03 the full tree carried legacy debt (see the
-[2026-09-28 audit](workflow-audit-2026-09-28.md)), so `Lint` gated only changed
+Until 2026-10-03 the full tree carried legacy debt, so `Lint` gated only changed
 files and an advisory `Lint backlog` job audited the full tree. The debt was
 inventoried (below) and cleared in focused PRs, after which the full hook suite
 became blocking and the advisory job was removed. No tests were excluded or

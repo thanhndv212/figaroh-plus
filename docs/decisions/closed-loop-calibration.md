@@ -6,13 +6,12 @@
   ([PR #334](https://github.com/thanhndv212/figaroh-plus/pull/334)).
 - Date: 2026-12-27
 - Issue: [#299](https://github.com/thanhndv212/figaroh-plus/issues/299)
-  (package F4 of the
-  [delivery plan](../plans/identification-calibration-delivery.md#field-request-packages-f1f6),
-  planned for 1.6.0).
+  (package F4, [tracker #337](https://github.com/thanhndv212/figaroh-plus/issues/337), released in 1.6.0).
 - Supersedes / superseded by: None. Extends
   [calibration-estimation-methods.md](calibration-estimation-methods.md) and
   [data-result-contract.md](data-result-contract.md).
-- Research: [published methods and software](../development/research/closed-loop-calibration/README.md).
+- Research: a review of published methods and software, 2026-12-27. The
+  conclusions that shaped the design are stated in this record.
 
 Acceptance settles the design that the prototype tests. It is not
 the go decision for production code, which has its own criteria

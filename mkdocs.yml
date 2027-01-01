@@ -168,6 +168,6 @@ nav:
   - Project:
       - Changelog: further_reading/changelog.md
       - Roadmap: further_reading/roadmap.md
-      - Delivery plans: further_reading/plans.md
+      - How delivery works: further_reading/plans.md
       - Contributing: further_reading/contributing.md
       - Design decisions: further_reading/decisions.md
