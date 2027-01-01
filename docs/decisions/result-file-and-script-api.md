@@ -1,6 +1,6 @@
 # Decision: One result type, its file, and a script API
 
-- Status: Proposed
+- Status: Accepted 2026-12-30 (maintainer, on [PR #359](https://github.com/thanhndv212/figaroh-plus/pull/359))
 - Date: 2026-12-30
 - Issue: [#302](https://github.com/thanhndv212/figaroh-plus/issues/302) (result file) and
   [#301](https://github.com/thanhndv212/figaroh-plus/issues/301) (script API), package F5
@@ -11,9 +11,9 @@
   composition contract ([#67](https://github.com/thanhndv212/figaroh-plus/issues/67),
   [proposal](modular-linear-residual-terms-plan.md)).
 
-Accepting this record settles the contracts below. It does not mean that they
-are implemented. The [points to confirm](#points-to-confirm) are the choices
-where another answer is reasonable.
+This record settles the contracts below. The [validation section](#validation-and-implementation)
+says which parts are implemented. The [confirmed points](#confirmed-points) are
+the choices where another answer was reasonable.
 
 ## Context
 
@@ -311,14 +311,17 @@ Acceptance, besides the criteria on the issues:
 - One script calibrates and then identifies a simulated arm without a subclass
   or a file.
 
-No part of this is implemented yet. The statements about current behaviour come
+Part 1 is implemented with #302, except for its examples work. Parts 2 and 3
+are not started. The statements about current behaviour come
 from reading the code at `4727d44`, not from new experiments.
 
 Q4.1, the cleanup of `utils/error_handling.py`, does not depend on this record.
 
-## Points to confirm
+## Confirmed points
 
-| # | Question | Proposed |
+The maintainer accepted all six proposals on 2026-12-30.
+
+| # | Question | Decision |
 |---|---|---|
 | 1 | One result type, or one per task? | One, `EstimationResult` |
 | 2 | JSON only, or also YAML? | JSON only |

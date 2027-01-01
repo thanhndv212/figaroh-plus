@@ -157,7 +157,8 @@ def add_custom_parameters(model, custom_params):
         model: Robot model
         custom_params (dict): Custom parameter definitions
             Format: {param_name: {values: list, per_joint: bool,
-            default: float}}
+            default: float, unit: str}}. ``unit`` is not used here; the
+            result file needs it (``"1"`` if dimensionless, #302).
 
     Returns:
         dict: Custom parameters with their values
@@ -334,6 +335,7 @@ def get_parameter_info():
                 "values": "list of values",
                 "per_joint": "boolean - if True, creates param for each joint",
                 "default": "default value if not enough values provided",
+                "unit": "unit of the values, needed for result.json",
             }
         },
     }

@@ -38,6 +38,7 @@ is the status of the package as a whole; the sections below give the detail.
 | `figaroh.data` | Supported |
 | `figaroh.backends` | Supported (Pinocchio); MuJoCo is experimental |
 | `figaroh.integration` | Experimental |
+| `figaroh.results` | Experimental |
 
 ## Supported entry points
 
@@ -108,6 +109,9 @@ release, and a call can raise `NotImplementedError`.
   Isaac Sim backends are not shipped; `get_backend` only names them.
 - **`figaroh.integration`.** The one-line `RobotIdentificationSystem`
   workflow.
+- **`figaroh.results`.** The typed result of both tasks and its file (#302).
+  The Python names may change until both reference workflows use them. The
+  meaning of a `schema_version` of the file does not change.
 - **`figaroh.visualisation` and `figaroh.tools.robotvisualization`.**
   Meshcat and plotting helpers.
 - **`figaroh.measurements`.** A measurement container that no shipped
@@ -126,6 +130,7 @@ release, and a call can raise `NotImplementedError`.
 Names in these modules, as they stand today:
 
 - `figaroh.integration`: `RobotIdentificationSystem`, `IdentificationResult`
+- `figaroh.results`: `SCHEMA_VERSION`, `Covariance`, `EstimationResult`, `FrameEstimate`, `HeldParameter`, `InvalidResultError`, `Method`, `Metric`, `ModelIdentity`, `ParameterCombination`, `ParameterEstimate`, `Redundancy`, `ResultError`, `RunIdentity`, `read_result`, `result_schema`, `write_result`
 - `figaroh.visualisation`: `colors`, `MeshcatVisualizer`
 - `figaroh.visualisation.colors`: `rgb2int`, `material`, `red`, `blue`, `green`, `yellow`, `magenta`, `cyan`, `white`, `black`, `grey`, `colormap`
 - `figaroh.backends.mujoco`: `MuJoCoBackend`

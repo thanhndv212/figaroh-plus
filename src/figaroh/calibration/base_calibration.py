@@ -120,6 +120,30 @@ def _measured_components(calib_config: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _fit_rmse_metrics(evaluation: Dict[str, Any], calib_config) -> Dict[str, Any]:
+    """RMSE metrics of the ``fit`` stage, each with its unit.
+
+    ``evaluation["rmse"]`` is a norm over every measured component. When both
+    positions and orientations are measured it has no single unit, so each
+    kind is also given on its own.
+    """
+    rmse = float(evaluation.get("rmse", float("nan")))
+    comps = _measured_components(calib_config)
+    if not comps["orient_rows"]:
+        return {"rmse": (rmse, "m")}
+    if not comps["pos_rows"]:
+        return {"rmse": (rmse, "rad")}
+    metrics = {"rmse": (rmse, "m and rad")}
+    overall = (evaluation.get("per_dof_stats") or {}).get("overall")
+    if overall:
+        metrics["position_rmse"] = (overall["pos_rmse_mm"] / 1000.0, "m")
+        metrics["orientation_rmse"] = (
+            float(np.deg2rad(overall["orient_rmse_deg"])),
+            "rad",
+        )
+    return metrics
+
+
 def _by_component(flat, calib_config: Dict[str, Any], n_samples: int):
     """(component, point x sample) view of a flat measurement vector.
 
@@ -430,7 +454,7 @@ class BaseCalibration(ABC):
             "ok" if getattr(result, "success", True) else "failed",
             str(getattr(result, "message", "")),
             {
-                "rmse": (float(evaluation.get("rmse", float("nan"))), "m"),
+                **_fit_rmse_metrics(evaluation, self.calib_config),
                 "parameters": len(result.x),
                 "excluded_outliers": len(outlier_indices),
                 **(
@@ -2416,6 +2440,40 @@ class BaseCalibration(ABC):
             self.std_pctg = std_pctg
         except Exception as e:
             raise CalibrationError(f"Standard deviation calculation failed: {e}")
+
+    def result_parameters(self) -> Dict[str, Dict[str, str]]:
+        """Meaning of parameters that only this subclass has.
+
+        :meth:`estimation_result` knows FIGAROH's own parameters. A subclass
+        that adds others describes them here, or building the result is an
+        error.
+
+        Returns:
+            ``{name: {"unit": ..., "kind": ..., "description": ...}}``; only
+            ``unit`` is required (``"1"`` if dimensionless).
+        """
+        return {}
+
+    def estimation_result(self, user_metadata: Optional[dict] = None):
+        """The outcome of :meth:`solve` as a typed, unit-labelled result.
+
+        Experimental (#302). Write it with
+        :func:`figaroh.results.write_result`.
+
+        Args:
+            user_metadata: your own data, stored unchanged; JSON types only.
+
+        Returns:
+            EstimationResult: of a failed run too, then
+            without values.
+
+        Raises:
+            ResultError: :meth:`solve` has not run, or a parameter has no
+                known unit (see :meth:`result_parameters`).
+        """
+        from figaroh.results._calibration import calibration_result
+
+        return calibration_result(self, user_metadata)
 
     def redistribute_parameters(self) -> dict:
         """Joint corrections with standard deviations, for export.

@@ -1,0 +1,794 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FIGAROH estimation result",
+  "description": "Outcome of one calibration or identification run. A value that does not exist is null and the matching *_reason says why. Readers ignore keys they do not know.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "task",
+    "status",
+    "status_reason",
+    "method",
+    "model",
+    "run",
+    "parameters",
+    "covariance",
+    "covariance_reason",
+    "frames",
+    "redundancy",
+    "quality",
+    "stages",
+    "user_metadata"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "task": {
+      "enum": [
+        "calibration",
+        "identification"
+      ],
+      "description": "What was estimated."
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "failed",
+        "rejected"
+      ],
+      "description": "failed: the solver did not converge. rejected: the requested estimate did not meet its conditions. Only ok has estimated values."
+    },
+    "status_reason": {
+      "type": "string",
+      "description": "Why the status is not ok; empty otherwise."
+    },
+    "method": {
+      "$ref": "#/$defs/method"
+    },
+    "model": {
+      "$ref": "#/$defs/model"
+    },
+    "run": {
+      "$ref": "#/$defs/run"
+    },
+    "parameters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/parameter"
+      }
+    },
+    "covariance": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/covariance"
+        }
+      ]
+    },
+    "covariance_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Why there is no covariance."
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/frame"
+      }
+    },
+    "redundancy": {
+      "$ref": "#/$defs/redundancy"
+    },
+    "quality": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/metric"
+      },
+      "description": "Metrics named <stage>.<metric>."
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stage"
+      }
+    },
+    "user_metadata": {
+      "type": "object",
+      "description": "Data of the user, stored unchanged."
+    }
+  },
+  "allOf": [
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "covariance": {
+              "type": "null"
+            },
+            "covariance_reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "covariance_reason"
+          ]
+        },
+        {
+          "properties": {
+            "covariance": {
+              "not": {
+                "type": "null"
+              }
+            },
+            "covariance_reason": {
+              "type": "null"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "failed",
+              "rejected"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "status_reason": {
+            "minLength": 1
+          },
+          "covariance": {
+            "type": "null"
+          },
+          "parameters": {
+            "items": {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "estimated"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "estimate": {
+                    "type": "null"
+                  },
+                  "std": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          },
+          "frames": {
+            "items": {
+              "if": {
+                "properties": {
+                  "state": {
+                    "not": {
+                      "const": "fixed"
+                    }
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "xyz": {
+                    "type": "null"
+                  },
+                  "quaternion_xyzw": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "method": {
+      "type": "object",
+      "required": [
+        "name",
+        "stage",
+        "settings"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Estimator."
+        },
+        "stage": {
+          "type": "string",
+          "description": "The stage whose values are reported."
+        },
+        "settings": {
+          "type": "object",
+          "description": "Settings that change what the values mean."
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": [
+        "name",
+        "urdf_sha256"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the nominal model."
+        },
+        "urdf_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "SHA-256 of its URDF file."
+        },
+        "urdf_sha256_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "urdf_sha256": {
+                  "type": "null"
+                },
+                "urdf_sha256_reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "urdf_sha256_reason"
+              ]
+            },
+            {
+              "properties": {
+                "urdf_sha256": {
+                  "not": {
+                    "type": "null"
+                  }
+                },
+                "urdf_sha256_reason": {
+                  "type": "null"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "run": {
+      "type": "object",
+      "required": [
+        "run_id",
+        "started",
+        "finished",
+        "figaroh_version",
+        "data"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "started": {
+          "type": "string",
+          "description": "ISO 8601, UTC."
+        },
+        "finished": {
+          "type": "string",
+          "description": "ISO 8601, UTC."
+        },
+        "figaroh_version": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "description": "SHA-256 of each input file by its configuration key.",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "required": [
+        "name",
+        "kind",
+        "description",
+        "unit",
+        "state",
+        "nominal",
+        "estimate",
+        "std"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "description": "joint_placement, joint_offset, compliance, loop_frame, base_frame, camera_frame, tool_frame, mass, first_moment, inertia, viscous_friction, coulomb_friction, actuator_inertia, effort_offset, base_parameter, custom, or one of a workflow."
+        },
+        "description": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "SI unit; 1 if dimensionless."
+        },
+        "state": {
+          "enum": [
+            "estimated",
+            "fixed"
+          ],
+          "description": "fixed: the run did not determine it."
+        },
+        "joint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Joint it belongs to."
+        },
+        "body": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Body or frame it belongs to."
+        },
+        "nominal": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Value before the run."
+        },
+        "nominal_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "estimate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Complete value after the run, not a correction to nominal."
+        },
+        "estimate_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "std": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Standard deviation, in unit."
+        },
+        "std_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "nominal": {
+                  "type": "null"
+                },
+                "nominal_reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "nominal_reason"
+              ]
+            },
+            {
+              "properties": {
+                "nominal": {
+                  "not": {
+                    "type": "null"
+                  }
+                },
+                "nominal_reason": {
+                  "type": "null"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "estimate": {
+                  "type": "null"
+                },
+                "estimate_reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "estimate_reason"
+              ]
+            },
+            {
+              "properties": {
+                "estimate": {
+                  "not": {
+                    "type": "null"
+                  }
+                },
+                "estimate_reason": {
+                  "type": "null"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "std": {
+                  "type": "null"
+                },
+                "std_reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "std_reason"
+              ]
+            },
+            {
+              "properties": {
+                "std": {
+                  "not": {
+                    "type": "null"
+                  }
+                },
+                "std_reason": {
+                  "type": "null"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "covariance": {
+      "type": "object",
+      "required": [
+        "kind",
+        "names",
+        "matrix"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "least_squares",
+            "weighted_least_squares",
+            "posterior"
+          ],
+          "description": "posterior includes the priors."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Order of the rows and columns."
+        },
+        "matrix": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "description": "An entry has the product of the units of its two parameters."
+        }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "required": [
+        "role",
+        "parent",
+        "child",
+        "state",
+        "xyz",
+        "quaternion_xyzw"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "base",
+            "tool",
+            "camera"
+          ],
+          "description": "What the frame is."
+        },
+        "parent": {
+          "type": "string"
+        },
+        "child": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "estimated",
+            "partly_estimated",
+            "fixed"
+          ],
+          "description": "partly_estimated: the components in held stayed at 0."
+        },
+        "xyz": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Origin of child in parent, m."
+        },
+        "quaternion_xyzw": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Rotation R of child in parent: p_parent = R p_child + xyz."
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why there is no pose."
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Fitted parameters behind the pose."
+        },
+        "held": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Components that stayed at 0."
+        },
+        "marker": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "session": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "redundancy": {
+      "type": "object",
+      "required": [
+        "combinations",
+        "held"
+      ],
+      "properties": {
+        "combinations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "terms"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "terms": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              }
+            }
+          },
+          "description": "The value of name is the sum of coefficient * parameter over terms."
+        },
+        "held": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "reason"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Candidates that were not fitted."
+        }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "required": [
+        "name",
+        "unit",
+        "value"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "value_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "value": {
+                  "type": "null"
+                },
+                "value_reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "value_reason"
+              ]
+            },
+            {
+              "properties": {
+                "value": {
+                  "not": {
+                    "type": "null"
+                  }
+                },
+                "value_reason": {
+                  "type": "null"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "stage": {
+      "type": "object",
+      "required": [
+        "stage",
+        "status",
+        "reason",
+        "metrics",
+        "artifacts"
+      ],
+      "properties": {
+        "stage": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "value",
+              "unit"
+            ],
+            "properties": {
+              "value": {},
+              "unit": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "File names."
+        }
+      }
+    }
+  }
+}
