@@ -5,6 +5,9 @@ including the [reporting & verification suite](../reporting_and_verification.md)
 (`print_quality_report()`, `export_html_report()`, `verify()`,
 `export_verification_report()`) attached directly to `BaseCalibration`.
 
+To run it from a script without a subclass, see `calibrate()` and `calibrated_model()` in
+[Use FIGAROH from a script](../workflows/script.md).
+
 ## base_calibration
 
 ::: figaroh.calibration.base_calibration
