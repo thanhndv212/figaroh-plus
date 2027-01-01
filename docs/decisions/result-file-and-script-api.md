@@ -311,9 +311,9 @@ Acceptance, besides the criteria on the issues:
 - One script calibrates and then identifies a simulated arm without a subclass
   or a file.
 
-Part 1 is implemented with #302, except for its examples work. Parts 2 and 3
-are not started. The statements about current behaviour come
-from reading the code at `4727d44`, not from new experiments.
+Parts 1 and 3 are implemented with #302. Part 2 is implemented with #301, except
+for its examples work. The statements about current behaviour come from reading
+the code at `4727d44`, not from new experiments.
 
 Q4.1, the cleanup of `utils/error_handling.py`, does not depend on this record.
 

@@ -33,9 +33,9 @@ from figaroh.identification.identification_tools import (
     unified_to_legacy_identif_config,
 )
 from figaroh.utils.config_parser import (
-    UnifiedConfigParser,
+    SETTINGS_LABEL,
     create_task_config,
-    require_unified_config,
+    load_configuration,
 )
 from figaroh.tools.regressor import (
     build_regressor_basic,
@@ -159,12 +159,22 @@ class BaseIdentification(ABC):
         # If a held-out validation dataset is configured, load and process
         # it now (mirrors BaseCalibration.load_data_set()). Never fails
         # initialization if validation data is missing/unavailable.
-        val_data_source = self.identif_config.get("validation_data_file")
+        val_data_source = self._validation_source()
         if val_data_source:
             try:
                 self._load_validation_data(val_data_source)
             except Exception as e:
+                if self._validation_required:
+                    raise
                 logger.warning(f"Validation data unavailable: {e}")
+
+    # What the script API replaces to take data from memory (#301)
+    _data_origin = ""
+    _validation_required = False
+
+    def _validation_source(self) -> Optional[str]:
+        """What :meth:`load_trajectory_data` loads as held-out data."""
+        return self.identif_config.get("validation_data_file")
 
     def solve(
         self,
@@ -510,6 +520,8 @@ class BaseIdentification(ABC):
     def load_param(self, config_file, setting_type="identification"):
         """Load the identification parameters from the yaml file.
 
+        A dictionary with the content of the file is accepted too (#301).
+
         Only the unified configuration format is supported; a legacy flat
         config raises an error naming ``figaroh.utils.config_migration``.
 
@@ -517,14 +529,12 @@ class BaseIdentification(ABC):
             config_file (str): Path to a unified configuration file
             setting_type (str): Configuration section to load
         """
-        self._config_file_path = config_file
+        given = isinstance(config_file, dict)
+        label = SETTINGS_LABEL if given else config_file
+        self._config_file_path = None if given else config_file
         try:
-            logger.info(f"Loading config from {config_file}")
-
-            # The legacy flat format was removed in 1.0
-            require_unified_config(config_file)
-            parser = UnifiedConfigParser(config_file)
-            unified_config = parser.parse()
+            logger.info(f"Loading config from {label}")
+            unified_config = load_configuration(config_file)
             unified_identif_config = create_task_config(
                 self.robot, unified_config, setting_type
             )
@@ -533,7 +543,7 @@ class BaseIdentification(ABC):
                 self.robot, unified_identif_config
             )
         except Exception as e:
-            logger.error(f"Error loading config {config_file}: {e}")
+            logger.error(f"Error loading config {label}: {e}")
             raise
 
     @abstractmethod
@@ -642,7 +652,10 @@ class BaseIdentification(ABC):
         reason = "legacy dict"
         if trajectory is not None:
             kinds = sorted(set(trajectory.effort_kind))
-            reason = f"TrajectoryData, clock {trajectory.clock}, effort {kinds}"
+            reason = (
+                f"TrajectoryData{self._data_origin}, clock {trajectory.clock}, "
+                f"effort {kinds}"
+            )
             if trajectory.effort_conversion:
                 reason += f" ({trajectory.effort_conversion})"
         record_stage(self, "data", "ok", reason, metrics)
@@ -1764,6 +1777,10 @@ class BaseIdentification(ABC):
 
         self._run_provenance = collect_run_provenance(self, "identification")
 
+        self._create_results_manager()
+
+    def _create_results_manager(self):
+        """Prepare plots and files of the results."""
         # Initialize ResultsManager for identification task
         try:
             from figaroh.utils.results_manager import ResultsManager

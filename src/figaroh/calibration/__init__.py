@@ -19,9 +19,12 @@ from .base_calibration import BaseCalibration
 from . import calibration_tools
 from . import data_loader
 from . import parameter
+from .script import calibrate, calibrated_model
 
 __all__ = [
     "BaseCalibration",
+    "calibrate",
+    "calibrated_model",
     "calibration_tools",
     "data_loader",
     "parameter",

@@ -228,6 +228,9 @@ files = [
     "src/figaroh/utils/cubic_spline.py",
     "src/figaroh/visualisation/colors.py",
     "src/figaroh/visualisation/visualizer.py",
+    "src/figaroh/calibration/script.py",
+    "src/figaroh/identification/script.py",
+    "src/figaroh/tools/_script.py",
 ]
 
 [tool.black]

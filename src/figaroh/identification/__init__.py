@@ -54,12 +54,14 @@ from .cad_constraints import (  # noqa: F401
 from . import identification_tools  # noqa: F401
 from . import parameter  # noqa: F401
 from . import physical_fit  # noqa: F401
+from .script import identify  # noqa: F401
 
 __all__ = [
     "identification_tools",
     "parameter",
     "physical_fit",
     "BaseIdentification",
+    "identify",
     "BaseResult",
     "ReconstructionResult",
     "prior_vector_from_dict",

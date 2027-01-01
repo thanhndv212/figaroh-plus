@@ -70,9 +70,9 @@ from figaroh.calibration.sessions import (
     validation_frame_postures,
 )
 from figaroh.utils.config_parser import (
-    UnifiedConfigParser,
+    SETTINGS_LABEL,
     create_task_config,
-    require_unified_config,
+    load_configuration,
 )
 import pinocchio as pin
 
@@ -326,7 +326,9 @@ class BaseCalibration(ABC):
         self.calib_config = None
         self.load_param(config_file)
         self.nvars = len(self.calib_config["param_name"])
-        self._data_path = abspath(self.calib_config["data_file"])
+        data_file = self.calib_config["data_file"]
+        # None: a dictionary of settings may have no data file (#301)
+        self._data_path = None if data_file is None else abspath(data_file)
         self.STATUS = "NOT CALIBRATED"
         self._val_available = False
         # Data contract (#55): the observations read, and stage records
@@ -542,6 +544,8 @@ class BaseCalibration(ABC):
     def load_param(self, config_file: str, setting_type: str = "calibration"):
         """Load calibration parameters from YAML configuration file.
 
+        A dictionary with the content of the file is accepted too (#301).
+
         Only the unified configuration format is supported; a legacy flat
         config raises an error naming ``figaroh.utils.config_migration``.
 
@@ -549,14 +553,13 @@ class BaseCalibration(ABC):
             config_file (str): Path to a unified configuration file
             setting_type (str): Configuration section to load
         """
-        self._config_file_path = config_file
+        given = isinstance(config_file, dict)
+        self._config_file_path = None if given else config_file
         try:
-            logger.info(f"Loading config from {config_file}")
-
-            # The legacy flat format was removed in 1.0
-            require_unified_config(config_file)
-            parser = UnifiedConfigParser(config_file)
-            unified_config = parser.parse()
+            logger.info(
+                "Loading config from %s", SETTINGS_LABEL if given else config_file
+            )
+            unified_config = load_configuration(config_file)
             unified_calib_config = create_task_config(
                 self.robot, unified_config, setting_type
             )
@@ -907,6 +910,36 @@ class BaseCalibration(ABC):
         cfg["absorbed_param_name"] = dropped
         return dropped
 
+    # What the script API replaces to take data from memory (#301)
+    _data_origin = "CSV"
+    _validation_required = False
+
+    def _read_observations(self):
+        """The training :class:`PoseObservations`."""
+        from figaroh.data.observations import PoseObservations
+
+        if self._data_path is None:
+            raise CalibrationError("the configuration has no data.source_file")
+        # Same CSV layout and arrays as load_data(); del_list rows are
+        # masked rather than deleted, and the config is not written by the
+        # loader (#55, #105)
+        return PoseObservations.from_csv(
+            self._data_path,
+            self.model,
+            self.calib_config,
+            del_list=self.del_list_ or (),
+        )
+
+    def _validation_source(self) -> Optional[str]:
+        """Path of the held-out measurements, or ``None``."""
+        return self.calib_config.get("validation_data_file")
+
+    def _read_validation_observations(self, path: str):
+        """The held-out :class:`PoseObservations`."""
+        from figaroh.data.observations import PoseObservations
+
+        return PoseObservations.from_csv(abspath(path), self.model, self.calib_config)
+
     def load_data_set(self):
         """Load experimental measurement data for calibration.
 
@@ -941,19 +974,10 @@ class BaseCalibration(ABC):
         See Also:
             load_data: Core data loading and processing function
         """
-        from figaroh.data.observations import PoseObservations
         from figaroh.tools.stages import record_stage
 
-        # Same CSV layout and arrays as load_data(); del_list rows are
-        # masked rather than deleted, and the config is not written by the
-        # loader (#55, #105)
         try:
-            self.observations = PoseObservations.from_csv(
-                self._data_path,
-                self.model,
-                self.calib_config,
-                del_list=self.del_list_ or (),
-            )
+            self.observations = self._read_observations()
             self.PEE_measured, self.q_measured = self.observations.to_legacy(
                 self.model, self.calib_config
             )
@@ -991,7 +1015,7 @@ class BaseCalibration(ABC):
         self.calib_config["NbSample"] = len(self.q_measured)
         self.calib_config["sample_payload"] = payload
         set_sample_sessions(self.calib_config, sessions)
-        detail = "PoseObservations from CSV"
+        detail = f"PoseObservations from {self._data_origin}"
         if payload is not None:
             labels, counts = np.unique(payload.astype(str), return_counts=True)
             detail += "; postures per payload: " + ", ".join(
@@ -1026,7 +1050,7 @@ class BaseCalibration(ABC):
         record_stage(self, "data", "ok", detail, metrics)
 
         # If validation data path is specified in config, load it
-        val_data_path = self.calib_config.get("validation_data_file")
+        val_data_path = self._validation_source()
         if val_data_path:
             try:
                 self._load_validation_data(val_data_path)
@@ -1034,6 +1058,8 @@ class BaseCalibration(ABC):
                 # wrong labels or postures are a mistake, not missing data (#294)
                 raise
             except Exception as e:
+                if self._validation_required:
+                    raise
                 # Don't fail calibration if validation data is unavailable
                 logger.warning("Validation data %s not loaded: %s", val_data_path, e)
         elif (self.calib_config.get("sessions") or {}).get("validation_frames"):
@@ -1054,14 +1080,10 @@ class BaseCalibration(ABC):
             - Sets self._PEE_val with validation measured poses
             - Sets self._val_available = True
         """
-        from figaroh.data.observations import PoseObservations
-
         # PoseObservations does not write calib_config, so the training
         # sample count is untouched (#105)
         try:
-            self._val_observations = PoseObservations.from_csv(
-                abspath(path), self.model, self.calib_config
-            )
+            self._val_observations = self._read_validation_observations(path)
             self._PEE_val, self._q_val = self._val_observations.to_legacy(
                 self.model, self.calib_config
             )
@@ -1484,6 +1506,10 @@ class BaseCalibration(ABC):
             stacklevel=2,
         )
 
+        return self._default_cost(var)
+
+    def _default_cost(self, var: np.ndarray) -> np.ndarray:
+        """The residuals of :meth:`cost_function`, without its warning."""
         # Default implementation: basic residual calculation using SE3 log map
         if self._loop_solver is not None:
             PEEe = self.get_pose_from_measure(var)
@@ -2248,6 +2274,13 @@ class BaseCalibration(ABC):
 
         self._run_provenance = collect_run_provenance(self, "calibration")
 
+        self._create_results_manager()
+
+        # Update status: the solver outcome, as the fit stage records it
+        self.STATUS = "CALIBRATED" if getattr(result, "success", True) else "FAILED"
+
+    def _create_results_manager(self):
+        """Prepare plots and files of the results."""
         # Initialize ResultsManager for calibration task
         try:
             from figaroh.utils.results_manager import ResultsManager
@@ -2270,9 +2303,6 @@ class BaseCalibration(ABC):
         except ImportError as e:
             logger.warning(f"ResultsManager not available: {e}")
             self.results_manager = None
-
-        # Update status: the solver outcome, as the fit stage records it
-        self.STATUS = "CALIBRATED" if getattr(result, "success", True) else "FAILED"
 
     def solve_optimisation(
         self,

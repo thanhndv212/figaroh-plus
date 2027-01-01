@@ -123,6 +123,7 @@ nav:
       - Overview: workflows/index.md
       - Calibrate a robot: workflows/calibration.md
       - Identify dynamics: workflows/identification.md
+      - Use from a script: workflows/script.md
       - Add your robot: workflows/new-robot.md
       - Plan, fit & verify: example_workflow.md
       - Reports & verdicts: reporting_and_verification.md

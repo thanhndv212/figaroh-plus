@@ -6,6 +6,9 @@ identification of robots, including the
 (`print_quality_report()`, `export_html_report()`, `verify()`,
 `export_verification_report()`) attached directly to `BaseIdentification`.
 
+To run it from a script without a subclass, see `identify()` in
+[Use FIGAROH from a script](../workflows/script.md).
+
 ## base_identification
 
 ::: figaroh.identification.base_identification
