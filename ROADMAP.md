@@ -76,6 +76,6 @@ before they enter the release plan.
 | Online identification, richer friction models, information-based experiment design | [Linear terms proposal](https://github.com/thanhndv212/figaroh-plus/blob/main/docs/decisions/modular-linear-residual-terms-plan.md) |
 | Further simulation backends, benchmarks and a command line | [Backend boundary](https://github.com/thanhndv212/figaroh-plus/blob/main/ARCHITECTURE.md#backend-boundary) |
 | Composable calibration: residuals, priors, camera intrinsics | [External tool comparisons](https://github.com/thanhndv212/figaroh-plus/blob/main/docs/decisions/external-tool-comparisons.md) |
-| Model-based control and sim-to-real use of identified models | [Deployment proposal](https://github.com/thanhndv212/figaroh-plus/blob/main/docs/decisions/sim2real-modelbased-deployment.md) |
+| Model-based control and sim-to-real use of identified models | None yet |
 
 To propose work, [open an issue](https://github.com/thanhndv212/figaroh-plus/issues/new/choose).
