@@ -76,6 +76,7 @@ from contextlib import contextmanager
 from typing import Dict, List, Optional, Sequence
 
 import numpy as np
+import scipy
 from scipy.optimize import least_squares
 
 from figaroh.data.observations import DOF
@@ -587,6 +588,36 @@ def _start(calib, names):
     return np.array([guess.get(n, 0.0) for n in names])
 
 
+_OLD_LM = tuple(int(v) for v in scipy.__version__.split(".")[:2]) < (1, 16)
+
+
+def _forward_jacobian(fun, x):
+    """Forward differences with the steps that SciPy >= 1.16 uses."""
+    step = np.sqrt(np.finfo(float).eps) * np.maximum(1.0, np.abs(x))
+    step = np.where(x >= 0, step, -step)
+    f0 = np.asarray(fun(x))
+    J = np.empty((len(f0), len(x)))
+    for i in range(len(x)):
+        moved = x.copy()
+        moved[i] += step[i]
+        J[:, i] = (fun(moved) - f0) / (moved[i] - x[i])
+    return J
+
+
+def least_squares_numeric(fun, x0, method: str, max_nfev: int):
+    """``scipy.optimize.least_squares`` with a finite-difference Jacobian.
+
+    Gives ``lm`` the behaviour of SciPy >= 1.16 with every version (#361).
+    Older ones count the calls that estimate the Jacobian in ``max_nfev``,
+    do not scale the parameters, and use steps relative to the parameter,
+    which are lost in rounding for parameters near zero.
+    """
+    options = {}
+    if method == "lm" and _OLD_LM:
+        options = {"jac": lambda x: _forward_jacobian(fun, x), "x_scale": "jac"}
+    return least_squares(fun, x0, method=method, max_nfev=max_nfev, **options)
+
+
 def _fit(calib, names, weights=None, max_nfev=2000):
     """Least squares of the calibrator's objective over ``names``."""
     with _params(calib, names, weights):
@@ -595,7 +626,7 @@ def _fit(calib, names, weights=None, max_nfev=2000):
         method = "lm" if m >= len(names) else "trf"
         if getattr(calib, "_loop_solver", None) is not None:
             return calib._minimise(x0, method, max_nfev)
-        return least_squares(calib._objective, x0, method=method, max_nfev=max_nfev)
+        return least_squares_numeric(calib._objective, x0, method, max_nfev)
 
 
 def _measurement_rms(calib, names, x) -> float:

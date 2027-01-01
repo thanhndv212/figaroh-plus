@@ -126,18 +126,6 @@ def _check(calib, tmp_path, labels=None):
     return result
 
 
-@pytest.fixture(autouse=True)
-def _enough_evaluations(monkeypatch):
-    """SciPy < 1.16 counts the calls of the numerical Jacobian, so the default
-    limit of 1000 can stop these fits after about 20 iterations."""
-    minimise = BaseCalibration._minimise
-    monkeypatch.setattr(
-        BaseCalibration,
-        "_minimise",
-        lambda self, x0, method, max_nfev: minimise(self, x0, method, 100 * max_nfev),
-    )
-
-
 # ── every kind of calibration ───────────────────────────────────
 
 

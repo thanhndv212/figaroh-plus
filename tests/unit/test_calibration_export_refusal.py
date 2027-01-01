@@ -17,7 +17,7 @@ try:
 except ImportError:
     pytest.skip("Pinocchio not available", allow_module_level=True)
 
-import figaroh.calibration.base_calibration as bc
+from figaroh.calibration import estimation
 from figaroh.calibration.base_calibration import BaseCalibration
 from figaroh.calibration.calibration_tools import (
     calc_updated_fkm,
@@ -97,7 +97,7 @@ def make_calib(tiago_model):
 @pytest.fixture
 def failed_fit(make_calib, monkeypatch):
     """A fit whose solver reports ``success=False``."""
-    real = bc.least_squares
+    real = estimation.least_squares_numeric
 
     def not_converged(*args, **kwargs):
         result = real(*args, **kwargs)
@@ -105,7 +105,7 @@ def failed_fit(make_calib, monkeypatch):
         result.message = "forced non-convergence"
         return result
 
-    monkeypatch.setattr(bc, "least_squares", not_converged)
+    monkeypatch.setattr(estimation, "least_squares_numeric", not_converged)
     calib = make_calib()
     calib.solve(plotting=False, enable_logging=False)
     return calib
