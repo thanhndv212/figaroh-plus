@@ -37,7 +37,7 @@ Robot-specific script + YAML + measurements + URDF
 | Module | Owns | Reference |
 |---|---|---|
 | `calibration/` | Config, measured poses, kinematic residuals, parameter selection and priors, sessions, payloads, closed loops, fitting and validation | [BaseCalibration](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/calibration/base_calibration.py) |
-| `identification/` | Signal processing, dynamic regressors, identifiable parameters, optional physical fit, projection and reconstruction, result-stage selection | [BaseIdentification](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/identification/base_identification.py) |
+| `identification/` | Signal processing, dynamic regressors, identifiable parameters, optional physical fit, projection and reconstruction, result-stage selection, payload identification | [BaseIdentification](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/identification/base_identification.py) |
 | `optimal/` | Excitation trajectories and calibration posture selection | [trajectory workflow](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/optimal/base_optimal_trajectory.py), [configuration workflow](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/optimal/base_optimal_calibration.py) |
 | `data/` | Typed samples and provenance: `TrajectoryData`, `PoseObservations`, `DataSource`, `Protocol`; the dictionary interfaces remain | [contract](https://github.com/thanhndv212/figaroh-plus/blob/main/docs/decisions/data-result-contract.md) |
 | `backends/` | Common dynamics operations and Pinocchio/MuJoCo implementations | [DynamicsBackend](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/backends/base.py) |
@@ -133,6 +133,11 @@ posture when the data are loaded and names the CSV rows that cannot be used.
 derivatives, checks the measured poses, and propagates the noise of the measured
 joints. Functions that work only on open chains refuse such a configuration.
 The report adds how well the loops close, and the result is a parameter file.
+
+`identification/payload.py` estimates only the body a robot carries and holds the
+robot model fixed. It works on `TrajectoryData`, outside `BaseIdentification`.
+Its private modules are `identification/_body_fit.py` (regressor and fit of one
+body) and `results/_body.py` (the result parameters of one body).
 
 Calibration fits geometric parameters through the workflow and helpers in
 `calibration/`. `estimation.method` selects how parameters are chosen:

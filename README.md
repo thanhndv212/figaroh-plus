@@ -101,6 +101,10 @@ exported; a requested stage that fails is rejected rather than replaced.
 `problem.torque_fit_joints` restricts the fit to the joints whose effort you
 trust.
 
+To identify only what the robot carries, with the robot model held fixed, use
+`identify_payload()` (experimental). See
+[Identify a payload](https://thanhndv212.github.io/figaroh-plus/workflows/payload/).
+
 **Optimal experiment design** (`figaroh.optimal`) selects well-conditioned
 calibration postures and generates exciting identification trajectories
 (cubic splines optimised with IPOPT under joint, velocity, torque and collision
