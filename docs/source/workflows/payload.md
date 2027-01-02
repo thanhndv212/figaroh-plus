@@ -107,6 +107,9 @@ deflection of the joints is part of [calibration](calibration.md).
 
 ## Reference
 
+The reasons for this design are in the
+[decision record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/payload-identification.md).
+
 ::: figaroh.identification.payload
     options:
       show_root_heading: false
