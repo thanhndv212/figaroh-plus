@@ -37,7 +37,7 @@ Robot-specific script + YAML + measurements + URDF
 | Module | Owns | Reference |
 |---|---|---|
 | `calibration/` | Config, measured poses, kinematic residuals, parameter selection and priors, sessions, payloads, closed loops, fitting and validation | [BaseCalibration](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/calibration/base_calibration.py) |
-| `identification/` | Signal processing, dynamic regressors, identifiable parameters, optional physical fit, projection and reconstruction, result-stage selection, payload identification | [BaseIdentification](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/identification/base_identification.py) |
+| `identification/` | Signal processing, dynamic regressors, identifiable parameters, optional physical fit, projection and reconstruction, result-stage selection, payload identification, force/torque-sensor load and bias | [BaseIdentification](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/identification/base_identification.py) |
 | `optimal/` | Excitation trajectories and calibration posture selection | [trajectory workflow](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/optimal/base_optimal_trajectory.py), [configuration workflow](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/optimal/base_optimal_calibration.py) |
 | `data/` | Typed samples and provenance: `TrajectoryData`, `PoseObservations`, `DataSource`, `Protocol`; the dictionary interfaces remain | [contract](https://github.com/thanhndv212/figaroh-plus/blob/main/docs/decisions/data-result-contract.md) |
 | `backends/` | Common dynamics operations and Pinocchio/MuJoCo implementations | [DynamicsBackend](https://github.com/thanhndv212/figaroh-plus/blob/main/src/figaroh/backends/base.py) |
@@ -138,6 +138,12 @@ The report adds how well the loops close, and the result is a parameter file.
 robot model fixed. It works on `TrajectoryData`, outside `BaseIdentification`.
 Its private modules are `identification/_body_fit.py` (regressor and fit of one
 body) and `results/_body.py` (the result parameters of one body).
+
+`identification/force_torque.py` uses the same fit for the load and the bias of a
+force/torque sensor. `SensorMotion` holds the motion of the sensor frame, from
+joints or from measured poses, so the fit needs no robot. It is separate from the
+external-wrench mode of `tools/regressor.py`, which fits all bodies of a
+floating-base robot to the wrench at its base.
 
 Calibration fits geometric parameters through the workflow and helpers in
 `calibration/`. `estimation.method` selects how parameters are chosen:

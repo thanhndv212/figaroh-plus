@@ -179,7 +179,7 @@ reference posture and the errors.
 | `is_external_wrench` | Build the base-wrench regressor (inertial columns only) instead of the joint-torque one. Takes effect only when `is_joint_torques` is `False`; `has_friction`, `has_actuator_inertia` and `has_joint_offset` must then be `False` or the build raises `ValueError` | `problem.include_external_forces` |
 | `is_joint_torques` | Regress against joint torque signals (standard inverse-dynamics identification; almost always `True`) | `problem.use_joint_torques` |
 | `force_torque` | Which wrench components to fit: a non-empty list from `Fx`, `Fy`, `Fz`, `Mx`, `My`, `Mz`. Read only in external-wrench mode, which raises `ValueError` for anything else | `problem.force_torque_sensors` |
-| `external_wrench_offsets` | Intended to add a constant bias on the F/T reading — **parsed but not read by the regressor** | `problem.external_wrench_offsets` |
+| `external_wrench_offsets` | **Deprecated, removed in 2.0.** Never had an effect. For the bias of a sensor, see [Calibrate a force/torque sensor](../workflows/force-torque.md) | `problem.external_wrench_offsets` |
 | `has_friction` | Include the `fv`/`fs` columns in the regressor | `problem.model_components.friction` |
 | `has_actuator_inertia` | Include the `Ia` column in the regressor | `problem.model_components.actuator_inertia` |
 | `has_joint_offset` | Include the `offset` column in the regressor | `problem.model_components.joint_offset` |

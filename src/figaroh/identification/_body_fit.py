@@ -96,10 +96,9 @@ def fit_body(A, b, scale, weight=None) -> BodyFit:
         Aw = np.vstack([Aw, np.zeros((empty, len(scale)))])
         bw = np.append(bw, np.zeros(empty))
     U, s, Vt = np.linalg.svd(Aw, full_matrices=False)
-    rank = int(np.sum(s > max(RANK_RTOL * s[0], RANK_ATOL * np.linalg.norm(w))))
+    rank, determined = _rank(s, Vt, w)
     V = Vt[:rank].T
     null = Vt[rank:].T
-    determined = np.linalg.norm(null, axis=1) <= NULL_SHARE
     gain = scale[:, None] * (V / s[:rank]) @ (U[: len(b), :rank].T * w)
     x = gain @ b
     residual = b - A @ x
@@ -126,6 +125,19 @@ def fit_body(A, b, scale, weight=None) -> BodyFit:
         return BodyFit(x=x, residual=residual, **fit)
     y = y * scale
     return BodyFit(x=y, residual=b - A @ y, limited=True, **fit)
+
+
+def _rank(s, Vt, w):
+    rank = int(np.sum(s > max(RANK_RTOL * s[0], RANK_ATOL * np.linalg.norm(w))))
+    return rank, np.linalg.norm(Vt[rank:].T, axis=1) <= NULL_SHARE
+
+
+def determined_by(A, scale, weight):
+    """Which values the rows determine (bool, per value), without any data."""
+    R = np.linalg.qr(A * weight[:, None] * scale, mode="r")
+    R = np.vstack([R, np.zeros((len(scale) - len(R), len(scale)))])
+    _, s, Vt = np.linalg.svd(R)
+    return _rank(s, Vt, weight)[1]
 
 
 def _possible(p10, determined, null) -> bool:

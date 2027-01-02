@@ -9,7 +9,9 @@ identification of robots, including the
 To run it from a script without a subclass, see `identify()` in
 [Use FIGAROH from a script](../workflows/script.md). To identify only what a
 robot carries, see `identify_payload()` in
-[Identify a payload](../workflows/payload.md).
+[Identify a payload](../workflows/payload.md). For a force/torque sensor, see
+`identify_sensor_load()` in
+[Calibrate a force/torque sensor](../workflows/force-torque.md).
 
 ## base_identification
 

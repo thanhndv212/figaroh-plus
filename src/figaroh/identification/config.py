@@ -25,6 +25,7 @@ This module handles all configuration-related functionality including:
 
 import dataclasses
 import logging
+import warnings
 
 logger = logging.getLogger(__name__)
 logger.addHandler(logging.NullHandler())
@@ -333,9 +334,16 @@ def _extract_problem_config(identif_config, problem):
     # External forces and torques
     identif_config["is_external_wrench"] = problem.get("include_external_forces", False)
     identif_config["is_joint_torques"] = problem.get("use_joint_torques", True)
-    identif_config["external_wrench_offsets"] = problem.get(
-        "external_wrench_offsets", False
-    )
+    offsets = problem.get("external_wrench_offsets", False)
+    if offsets:
+        warnings.warn(
+            "problem.external_wrench_offsets has never had an effect and will be "
+            "removed in 2.0: delete it. To estimate the bias of a force/torque "
+            "sensor, use figaroh.identification.identify_sensor_load().",
+            FutureWarning,
+            stacklevel=2,
+        )
+    identif_config["external_wrench_offsets"] = offsets
 
     # Force/torque sensor
     ft_sensors = problem.get("force_torque_sensors", [])
