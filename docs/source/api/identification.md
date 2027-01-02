@@ -7,7 +7,9 @@ identification of robots, including the
 `export_verification_report()`) attached directly to `BaseIdentification`.
 
 To run it from a script without a subclass, see `identify()` in
-[Use FIGAROH from a script](../workflows/script.md).
+[Use FIGAROH from a script](../workflows/script.md). To identify only what a
+robot carries, see `identify_payload()` in
+[Identify a payload](../workflows/payload.md).
 
 ## base_identification
 
