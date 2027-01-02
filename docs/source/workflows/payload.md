@@ -102,6 +102,9 @@ Small wrist joints then count as they should.
 
 ## Limits
 
+If the robot has a force/torque sensor at the wrist, use
+[that sensor](force-torque.md) instead: joint friction does not disturb it.
+
 Moving loads, liquids and online estimation are not supported. Payload
 deflection of the joints is part of [calibration](calibration.md).
 

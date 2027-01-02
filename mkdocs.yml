@@ -125,6 +125,7 @@ nav:
       - Identify dynamics: workflows/identification.md
       - Use from a script: workflows/script.md
       - Identify a payload: workflows/payload.md
+      - Calibrate a force/torque sensor: workflows/force-torque.md
       - Add your robot: workflows/new-robot.md
       - Plan, fit & verify: example_workflow.md
       - Reports & verdicts: reporting_and_verification.md

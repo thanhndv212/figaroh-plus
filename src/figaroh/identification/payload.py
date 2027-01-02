@@ -28,6 +28,7 @@ from figaroh.identification._body_fit import (
     body_wrench_regressor,
     fit_body,
 )
+from figaroh.identification._joint_states import joint_states, one_dof_joint
 from figaroh.results._body import NO_NOMINAL, body_parameters
 from figaroh.results._common import Meaning, build, covariance, joint_motion, parameter
 from figaroh.results._identification import _JOINT
@@ -45,22 +46,12 @@ class _Recording:
     """The rows of one recording, joint by joint (all samples of a joint)."""
 
     def __init__(self, model, q0, frame, data, joints, static, links):
-        n, nv = data.n_samples, model.nv
-        moving = [_joint(model, name) for name in data.joint_names]
-        rows = [_joint(model, name).idx_v for name in joints]
+        rows = [one_dof_joint(model, name).idx_v for name in joints]
         columns = [data.joint_names.index(name) for name in joints]
         zero = np.zeros_like(data.q)
         dq, ddq = (zero, zero) if static else (data.dq, data.ddq)
 
-        base = np.array(q0, dtype=float)
-        neutral = pin.neutral(model)
-        for joint in moving:
-            base[joint.idx_q : joint.idx_q + joint.nq] = neutral[
-                joint.idx_q : joint.idx_q + joint.nq
-            ]
-        index = [joint.idx_v for joint in moving]
-        pose, v, a = np.zeros((n, nv)), np.zeros((n, nv)), np.zeros((n, nv))
-        pose[:, index], v[:, index], a[:, index] = data.q, dq, ddq
+        states = joint_states(model, q0, data.joint_names, data.q, dq, ddq)
 
         samples = np.flatnonzero(data.mask)
         shape = (len(samples), len(rows))
@@ -70,11 +61,9 @@ class _Recording:
         work = model.createData()
         inertias = [body.toDynamicParameters() for body in model.inertias[1:]]
         for k, i in enumerate(samples):
-            q = pin.integrate(model, base, pose[i])
-            effort[k] = (
-                data.effort[i, columns] - pin.rnea(model, work, q, v[i], a[i])[rows]
-            )
-            pin.forwardKinematics(model, work, q, v[i], a[i])
+            q, v, a = states(i)
+            effort[k] = data.effort[i, columns] - pin.rnea(model, work, q, v, a)[rows]
+            pin.forwardKinematics(model, work, q, v, a)
             pin.updateFramePlacement(model, work, frame)
             Y = body_wrench_regressor(
                 pin.getFrameVelocity(model, work, frame, pin.LOCAL),
@@ -84,7 +73,7 @@ class _Recording:
             J = pin.computeFrameJacobian(model, work, q, frame, pin.LOCAL)
             self.body[k] = J[:, rows].T @ Y
             if links:
-                W = pin.computeJointTorqueRegressor(model, work, q, v[i], a[i])[rows]
+                W = pin.computeJointTorqueRegressor(model, work, q, v, a)[rows]
                 for j, p in enumerate(inertias):
                     self.links[k, :, j] = W[:, 10 * j : 10 * j + 10] @ p
         self.n = len(samples)
@@ -108,17 +97,6 @@ class _Recording:
                 block[j * self.n : (j + 1) * self.n, j] = shapes[term][:, j]
             out = np.hstack([out, block])
         return out
-
-
-def _joint(model, name):
-    if not model.existJointName(name):
-        raise ValueError(
-            f"joint '{name}' is not in the model, which has {list(model.names)[1:]}"
-        )
-    joint = model.joints[model.getJointId(name)]
-    if joint.nv != 1:
-        raise ValueError(f"joint '{name}' has {joint.nv} degrees of freedom, not 1")
-    return joint
 
 
 def _check_recording(what, data, model, joints, static):

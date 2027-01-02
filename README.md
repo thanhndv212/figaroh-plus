@@ -104,6 +104,8 @@ trust.
 To identify only what the robot carries, with the robot model held fixed, use
 `identify_payload()` (experimental). See
 [Identify a payload](https://thanhndv212.github.io/figaroh-plus/workflows/payload/).
+For the load and bias of a force/torque sensor, and the contact wrench, see
+[Calibrate a force/torque sensor](https://thanhndv212.github.io/figaroh-plus/workflows/force-torque/).
 
 **Optimal experiment design** (`figaroh.optimal`) selects well-conditioned
 calibration postures and generates exciting identification trajectories

@@ -6,7 +6,7 @@ hide: [toc]
 
 <p class="fg-lead">Fit masses, inertias, friction and actuator inertia from recorded motion and joint torques. Five steps, each with the choices you make and how you know it worked.</p>
 
-To find only the mass, centre of mass and inertia of what the robot carries, see [Identify a payload](payload.md).
+To find only the mass, centre of mass and inertia of what the robot carries, see [Identify a payload](payload.md). For what is mounted on a force/torque sensor, and the bias of the sensor, see [Calibrate a force/torque sensor](force-torque.md).
 
 Use the toggle below to read the steps for the bundled UR10 example or for your own robot. Each choice card lists the options FIGAROH supports, and the badge marks the usual starting point.
 
@@ -71,7 +71,7 @@ If your robot has no folder under `figaroh-examples/examples/` yet, do [Add your
 
 === "include_external_forces"
 
-    Fits base wrenches from force/torque sensors (`force_torque_sensors`, `external_wrench_offsets`). Use it for floating-base robots. No template turns it on; the humanoid template explains how, together with `use_joint_torques: false`.
+    Fits base wrenches from force/torque sensors (`force_torque_sensors`). Use it for floating-base robots. No template turns it on; the humanoid template explains how, together with `use_joint_torques: false`.
 
     The wrench regressor has the ten inertial columns of each body and nothing else. Joint friction, actuator inertia and joint torque offsets act inside the joints and do not appear in the base wrench, so asking for them in this mode raises `ValueError`; identify them from joint torques. The mode runs only when `use_joint_torques` is false: with both set, the joint-torque regressor is built and this setting has no effect.
 </div>
