@@ -6,6 +6,8 @@ hide: [toc]
 
 <p class="fg-lead">Fit masses, inertias, friction and actuator inertia from recorded motion and joint torques. Five steps, each with the choices you make and how you know it worked.</p>
 
+To find only the mass, centre of mass and inertia of what the robot carries, see [Identify a payload](payload.md).
+
 Use the toggle below to read the steps for the bundled UR10 example or for your own robot. Each choice card lists the options FIGAROH supports, and the badge marks the usual starting point.
 
 <div class="fg-guide" markdown>
