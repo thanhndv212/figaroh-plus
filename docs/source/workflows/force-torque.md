@@ -100,6 +100,9 @@ motions, a `SensorMotion` with `static=True` neglects the inertial forces.
 Cross-talk between channels, temperature drift and moving loads are not modelled.
 The bias of many sensors drifts: identify it again in each session.
 
+The reasons behind these choices are in the
+[decision record](https://github.com/thanhndv212/figaroh-plus/blob/devel/docs/decisions/force-torque-sensor-load.md).
+
 ## Reference
 
 ::: figaroh.identification.force_torque

@@ -9,7 +9,7 @@
 
 The record covers the payload from joint torques. Load and bias from a
 force/torque sensor ([#304](https://github.com/thanhndv212/figaroh-plus/issues/304))
-are not decided here.
+are decided in [force-torque-sensor-load.md](force-torque-sensor-load.md).
 
 ## Context
 
